@@ -152,7 +152,6 @@ test('v3 framing round-trips embedded artifacts and rejects truncated/invalid su
     const build = new CalcSet();
     build.setChar(DB.Chars.getFirst());
     build.setWeapon(DB.Weapons.get(DB.Chars.getFirst().weapon).getFirst());
-    build.setEnemy(DB.Enemies.getFirst().getFirst());
     build.setArtifact(art);
     const packed = Serializer.pack(build);
     expect(CalcSet.deserialize(Serializer.unpack(packed)).getArtifacts().goblet.getMetadata()).toEqual(art.getMetadata());
@@ -429,7 +428,6 @@ test('v3 serialization, build save/load, Enka import and GOOD round-trip preserv
     const build = new CalcSet();
     build.setChar(DB.Chars.getFirst());
     build.setWeapon(DB.Weapons.get(DB.Chars.getFirst().weapon).getFirst());
-    build.setEnemy(DB.Enemies.getFirst().getFirst());
     build.setArtifact(flower);
     const characters = new StorageItemChar();
     characters.add(build.clone(), {title: 'order test'});
