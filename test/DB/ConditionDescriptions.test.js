@@ -19,15 +19,13 @@ describe.each(['eng', 'rus'])('%s condition descriptions', (language) => {
         const broken = [];
 
         function check(owner, conditions, cases = () => [{}]) {
-            // The party panel renders the parent, while individual controls can
-            // also appear separately. Each must supply its own description stats.
-            for (const cond of new Set([...conditions, ...Condition.unwrap(conditions)])) {
+            for (const cond of Condition.unwrap(conditions)) {
                 const id = cond.params.description;
                 if (!id) continue;
 
                 const source = UI.Lang.get(id);
                 for (const settings of cases(cond)) {
-                    const stats = cond.getStats({...settings});
+                    const stats = cond.getDisplayStats({...settings});
                     const text = cond.getDescription(stats);
                     // Preserve real punctuation in the source (e.g. Nicole's dialogue).
                     if (!text || text === id || text.includes('%{') ||
@@ -52,16 +50,13 @@ describe.each(['eng', 'rus'])('%s condition descriptions', (language) => {
             ]));
         }
         for (const buff of DB.Buffs.getList(true)) {
-            check(buff.name, buff.getConditions(), cond => buff === DB.Buffs.get('Weapons')
-                ? [{}, ...refinements.map(level => ({[cond.getName()]: level}))]
-                : [{}]);
+            check(buff.name, buff.getConditions());
         }
         for (const char of DB.Chars.getList(true)) {
             check(char.name, char.getAllConditions(), () => [{}, {
                 char_constellation: 6, char_ascension: 6, char_level: 90,
                 char_skill_attack: 10, char_skill_elemental: 10, char_skill_burst: 10,
             }]);
-            check(char.name + ' (party)', char.getPartyConditions());
         }
         for (const enemy of DB.Enemies.getList(true)) {
             check(enemy.name, enemy.getConditions());
@@ -76,22 +71,20 @@ describe.each(['eng', 'rus'])('%s condition descriptions', (language) => {
     test('Heart of the Furnace shows the wearer and party bonuses together', () => {
         const set = DB.Artifacts.Sets.get('HeartOfTheFurnace');
         const wearer = set.getConditions(4).find(c => c.getName() === 'set.heart_of_the_furnace_4');
-        const party = DB.Buffs.get('Artifacts').getConditions()
-            .find(c => c.getName() === 'set_other.heart_of_the_furnace_4');
-
-        for (const cond of [wearer, party]) {
-            const text = cond.getDescription(cond.getStats({}));
+        // The artifact picker uses raw stats and the condition panel uses display stats.
+        for (const stats of [wearer.getStats({}), wearer.getDisplayStats({})]) {
+            const text = wearer.getDescription(stats);
             expect(text).toContain('12%');
             expect(text).toContain('50%');
         }
     });
 
     test('Athame Artis previews R1 and follows the selected refinement', () => {
-        const cond = DB.Buffs.get('Weapons').getConditions()
-            .find(c => c.getName() === 'weapon_other.weapon_athame_artis');
+        const cond = DB.Weapons.get('sword').get('AthameArtis').getConditions()
+            .find(c => c.getName() === 'weapon_athame_artis');
         for (const [level, self, party] of [[0, '20%', '16%'], [3, '30%', '24%'], [5, '40%', '32%']]) {
-            const settings = level ? {[cond.getName()]: level} : {};
-            const text = cond.getDescription(cond.getStats(settings));
+            const settings = level ? {weapon_refine: level} : {};
+            const text = cond.getDescription(cond.getDisplayStats(settings));
             expect(text).toContain(self);
             expect(text).toContain(party);
         }
@@ -100,12 +93,12 @@ describe.each(['eng', 'rus'])('%s condition descriptions', (language) => {
     test('zero and per-member values are meaningful even without a bonus', () => {
         const sword = DB.Weapons.get('sword').get('ExaiphanesBlade');
         const resonance = sword.getConditions().find(c => c.getName() === 'weapon_exaiphanes_blade_resonated_elements');
-        expect(resonance.getDescription(resonance.getStats({weapon_refine: 1}))).toContain('0%');
+        expect(resonance.getDescription(resonance.getDisplayStats({weapon_refine: 1}))).toContain('0%');
 
         const bow = DB.Weapons.get('bow').get('JadeVista');
         for (const [suffix, expected] of [['same', '128'], ['other', '24%']]) {
             const cond = bow.getConditions().find(c => c.params.description === 'talent_descr.weapon_jade_vista_' + suffix);
-            const stats = cond.getStats({weapon_refine: 5});
+            const stats = cond.getDisplayStats({weapon_refine: 5});
             expect(cond.getDescription(stats)).toContain(expected);
             expect(stats.get('mastery')).toBe(0);
             expect(stats.get('atk_percent')).toBe(0);

@@ -12,7 +12,7 @@ const FIELD_NAMES = process.env.NODE_ENV !== 'production' ? [
     'damageBonuses', 'critRateBonuses', 'critDamageBonuses', 'reactionBonuses',
     'subtractBoL', 'partyHeal', 'noSelfHeal',
     'rotationHitCount', 'rotationHitDescription',
-    'dmgStats', 'elementSetting',
+    'dmgStats', 'elementSetting', 'receivers',
 ] : [];
 
 export class Feature2 {
@@ -39,6 +39,7 @@ export class Feature2 {
         this.rotationHitCount = params.rotationHitCount || 1;
         this.critRateBonuses = params.critRateBonuses || [];
         this.critDamageBonuses = params.critDamageBonuses || [];
+        this.receivers = params.receivers;
     }
 
     getDamageType() {
@@ -86,6 +87,22 @@ export class Feature2 {
      */
     isRotation() {
         return false;
+    }
+
+    /**
+     * @returns {boolean} whether the whole team deals it, not one member
+     *     (Feature2/Reaction/Team)
+     */
+    isTeamHit() {
+        return false;
+    }
+
+    /**
+     * @returns {boolean} whether new rotation hits are offered it; a hit a
+     *     saved rotation has is kept either way
+     */
+    isRotationChoice() {
+        return true;
     }
 
     /**
@@ -211,14 +228,15 @@ export class Feature2 {
 
     /**
      * @param {BuildData} data
+     * @param {FeatureCompiler} [compiler] prepared for these settings; only stats may vary
      * @returns {Object}
      */
-    getResult(data) {
+    getResult(data, compiler) {
         if (!this.checkConditions(data)) {
             return {};
         }
 
-        let compiler = this.getCompiled(data);
+        compiler ||= this.getCompiled(data);
         let [normal, crit, average] = compiler.execute(data);
 
         return {

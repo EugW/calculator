@@ -3,15 +3,16 @@ import { parseCustomHitFeatureName } from "../classes/CustomHit";
 
 /**
  * Builds the dropdown items list for the feature picker.
- * Moved out of Feature2 (classes) so the engine stays free of UI imports;
- * previously Feature2.buildDropdown(build, opts).
+ * @param {MemberView|CalcSet} build
+ * @param {Object} [opts] Pass features to list preselected hits for a rotation,
+ *     or checkCallback to filter the build's features.
  */
 export function buildDropdown(build, opts) {
     opts = Object.assign({}, opts);
 
     let result = [];
     let buildData = build.getBuildData();
-    let features = build.getFeaturesHash(buildData, opts);
+    let features = opts.features || build.getFeaturesHash(buildData, opts);
     let tree = Feature2.getTree(features);
 
     for (let section of Object.keys(tree)) {
