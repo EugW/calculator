@@ -933,6 +933,16 @@ export const Rotation = new DbObjectRotation({
     'burst.anastasya_doom_3_stellarswirl': 993,
     'burst.anastasya_c6_doom_3_stellarconduct': 994,
     'burst.anastasya_c6_doom_3_stellarswirl': 995,
+    // Rows only the team model has start at 10000, apart from the numbers
+    // the released calculator gives out: its 7.2 gave 950-952, which the
+    // first three below had before this model was released, to Mitya and
+    // Valeriy.
+    // Reactions the team deals together (Feature2/Reaction/Team): 10000-10004
+    'reaction.lunarcharged': 10000,
+    'reaction.lunarcrystallize': 10001,
+    'reaction.stellarswirl_anemo': 10002,
+    'reaction.stellarswirl_vortex_1': 10003,
+    'reaction.stellarswirl_vortex_2': 10004,
 }, {
     // Zibai Lunar Phase Shift NA/CA moved from 'skill.zibai_lunar_phase_shift_*' into the
     // generic attack rows (switched by the 'zibai_lunar_phase_shift' condition)

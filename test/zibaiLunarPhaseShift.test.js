@@ -129,5 +129,7 @@ test.each([
     const rotation = Rotation.deserialize([3, 0, 1, 0, 0, 1, oldId, 2, 0]);
     expect(rotation.getItems()).toHaveLength(1);
     expect(rotation.getItems()[0].feature).toBe(name);
-    expect(rotation.serialize()).toEqual([3, 0, 1, 0, 0, 1, newId, 2, 0]);
+    // The team model saves version 5: a hit also says whose it is, before
+    // its id (0: the member the released rotation belonged to).
+    expect(rotation.serialize()).toEqual([5, 0, 1, 0, 0, 1, 0, newId, 2, 0]);
 });
