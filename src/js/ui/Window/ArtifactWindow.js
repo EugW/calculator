@@ -793,7 +793,7 @@ export class ArtifactWindow extends Window{
 
             const metadata = artifact.getMetadata();
             const pair = metadata.definedSubstats || [];
-            // Stored lines are sorted: move a crafted pair to rows 1–2; an unactivated line goes last.
+            // Keep stored order; move a crafted pair to rows 1–2 if needed (e.g. legacy sorted v3); an unactivated line goes last.
             const ordered = [...artifact.getSubStats()]
                 .sort((a, b) => Number(pair.includes(b.stat)) - Number(pair.includes(a.stat)))
                 .concat(artifact.getUnactivatedSubStats());

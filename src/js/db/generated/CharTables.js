@@ -4391,7 +4391,7 @@ export const charTables = {
 		}),
 		new StatTableAscensionScale({
 			stat: 'mastery_base',
-			base: 0,
+			base: 200,
 			ascension: new StatTable('', [0, 28.8, 57.6, 57.6, 86.4, 115.2]),
 		}),
 		new StatTableAscensionScale({
@@ -4520,6 +4520,10 @@ export const charTables = {
 			base: 988.9742,
 			ascension: new StatTable('', [847.9559, 1450.4509, 2253.7776, 2856.2727, 3458.7676, 4061.2627]),
 			scale: charScales.s5hp,
+		}),
+		new StatTableAscensionScale({
+			stat: 'mastery_base',
+			base: 100,
 		}),
 		new StatTableAscensionScale({
 			stat: 'recharge_base',
@@ -5016,6 +5020,10 @@ export const charTables = {
 			base: 905.654,
 			ascension: new StatTable('', [776.5164, 1328.2517, 2063.899, 2615.6343, 3167.3696, 3719.105]),
 			scale: charScales.s5hp,
+		}),
+		new StatTableAscensionScale({
+			stat: 'mastery_base',
+			base: 100,
 		}),
 		new StatTableAscensionScale({
 			stat: 'recharge_base',

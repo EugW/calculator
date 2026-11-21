@@ -87,9 +87,11 @@ export async function evaluateArtifactActionPredictions(params) {
     const outcomeInventory = inventory.slice();
     const inventoryIds = new Map(inventory.map((artifact, index) => [artifact, index]));
     const inventoryHashIds = new Map(inventory.map((artifact, index) => [artifact.getHash(), index]));
+    const inventoryCanonicalIds = new Map(inventory.map((artifact, index) => [artifact.getCanonicalHash(), index]));
     const artifactId = artifact => {
         if (!artifact || artifact.isEmpty) return -1;
-        let id = inventoryIds.get(artifact) ?? inventoryHashIds.get(artifact.getHash());
+        let id = inventoryIds.get(artifact) ?? inventoryHashIds.get(artifact.getHash())
+            ?? inventoryCanonicalIds.get(artifact.getCanonicalHash());
         // Equipped fallbacks can legitimately be outside the optimizer's
         // filtered inventory. Save them for baseline/loadout reconstruction
         // without putting them into any filtered search pool.
@@ -98,6 +100,7 @@ export async function evaluateArtifactActionPredictions(params) {
             outcomeInventory.push(artifact);
             inventoryIds.set(artifact, id);
             inventoryHashIds.set(artifact.getHash(), id);
+            inventoryCanonicalIds.set(artifact.getCanonicalHash(), id);
         }
         return id;
     };

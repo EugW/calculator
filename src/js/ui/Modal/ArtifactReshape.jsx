@@ -130,7 +130,7 @@ export class ArtifactReshapeModal extends React.Component {
         const stored = this.props.app.storage.artifacts.getByHash(hash);
         try { getReshapeInputs(stored); } catch (error) { return; }
         this.setState(state => {
-            if (this.sources(state).some(source => source.artifact?.getHash() === hash && !source.error)) return null;
+            if (this.sources(state).some(source => source.artifact?.getCanonicalHash() === stored.getCanonicalHash() && !source.error)) return null;
             return {targets: state.targets.concat({id: 'candidate-' + this.nextTargetId++, slot: stored.slot,
                 origin: 'storage', hash, artifact: stored.clone()}), error: '', result: null};
         });
@@ -296,7 +296,7 @@ export class ArtifactReshapeModal extends React.Component {
                     row={outcomeRow} result={this.state.result} onClose={() => this.setState({outcomeRow: null})} />}
             {isVisible && stage === 'parameters' && this.state.pickerOpen && <ArtifactReshapePicker
                 artifacts={this.props.app.storage.artifacts.listArtifacts()}
-                selectedHashes={new Set(this.sources().filter(source => !source.error).map(source => source.artifact.getHash()))}
+                selectedHashes={new Set(this.sources().filter(source => !source.error).map(source => source.artifact.getCanonicalHash()))}
                 onAdd={artifact => this.addTarget(artifact)} onClose={() => this.setState({pickerOpen: false})} />}
         </>;
     }
@@ -373,7 +373,7 @@ class ArtifactReshapePicker extends React.Component {
                     <div className="reshape-picker-grid">
                         {visible.map(artifact => {
                             const hash = artifact.getHash();
-                            const selected = selectedHashes.has(hash);
+                            const selected = selectedHashes.has(artifact.getCanonicalHash());
                             let error;
                             try { getReshapeInputs(artifact); } catch (reason) { error = reason.message; }
                             const disabled = selected || !!error;

@@ -44,11 +44,22 @@ export class Artifact {
         return copy.getHash();
     }
 
+    // Order-independent full identity (combat stats + metadata) for
+    // cross-source matching/deduplication without altering stored display order.
+    getCanonicalHash() {
+        const copy = new Artifact(this.rarity, this.level, this.slot, this.set, this.mainStat,
+            [...this.subStats].sort((a, b) => a.stat.localeCompare(b.stat)),
+            [...this.getUnactivatedSubStats()]);
+        copy.setMetadata(this.getMetadata());
+        return copy.getHash();
+    }
+
     enrichFrom(artifact) {
         if (this.getStatsHash() !== artifact.getStatsHash()) return null;
         const metadata = mergeArtifactMetadata(this.getMetadata(), artifact.getMetadata(), this.rarity);
         if (!metadata) return null;
         const result = this.clone();
+        result.subStats = artifact.subStats.map(({stat, value}) => ({stat, value}));
         result.setMetadata(metadata);
         return result;
     }
@@ -496,10 +507,9 @@ export class Artifact {
         const metadata = this.getMetadata();
         const hasMetadata = Object.keys(metadata).length > 0;
         let result = [hasMetadata ? 3 : 2];
-        // Metadata stores the defined pair explicitly, so v3 active rows can
-        // have a canonical order across importers. Legacy v2 stays byte-stable.
-        // Inactive row order still determines reveal order and is not sorted.
-        const active = hasMetadata ? [...this.subStats].sort((a, b) => a.stat.localeCompare(b.stat)) : this.subStats;
+        // Preserve active and inactive display order in both v2 and v3.
+        // Order-independent identity uses getStatsHash() / getCanonicalHash().
+        const active = this.subStats;
 
         result.push(DB.Artifacts.Sets.getId(this.set));
         result.push(this.rarity);

@@ -1,14 +1,13 @@
-"""Shared, revision-checked access to the game-data checkout.
+"""Shared access to the game-data checkout.
 
-Import scripts may select a checkout with either command-line flags or the
-matching environment variables::
+Import scripts select a checkout with either a command-line flag or the
+matching environment variable::
 
     --data-root PATH                 GENSHIN_DATA_ROOT=PATH
-    --expected-data-revision REV     GENSHIN_DATA_REVISION=REV
 
-Both values are required so a generator can never select a different snapshot
-implicitly. The command-line options are removed from ``sys.argv`` so existing
-scripts with their own positional arguments keep working.
+The value is required so a generator never reads an implicit default
+location. The option is removed from ``sys.argv`` so existing scripts with
+their own positional arguments keep working.
 """
 
 from __future__ import annotations
@@ -18,17 +17,15 @@ import json
 import os
 from dataclasses import dataclass
 from pathlib import Path
-import subprocess
 import sys
 from typing import Any, Mapping, MutableMapping
 
 
 DATA_ROOT_ENV = 'GENSHIN_DATA_ROOT'
-DATA_REVISION_ENV = 'GENSHIN_DATA_REVISION'
 
 
 class DataSourceError(RuntimeError):
-    """The selected data checkout cannot safely be used."""
+    """The selected data checkout cannot be used."""
 
 
 class SourceSchemaError(ValueError):
@@ -38,8 +35,6 @@ class SourceSchemaError(ValueError):
 @dataclass(frozen=True)
 class DataSource:
     root: Path
-    expected_revision: str
-    revision: str
 
     @property
     def excel_dir(self) -> Path:
@@ -67,51 +62,8 @@ def _pop_cli_value(argv: list[str], option: str) -> str | None:
     return None
 
 
-def _git_revision(root: Path, revision: str = 'HEAD') -> str:
-    try:
-        result = subprocess.run(
-            ['git', '-C', str(root), 'rev-parse', '--verify', f'{revision}^{{commit}}'],
-            check=True,
-            capture_output=True,
-            text=True,
-        )
-    except (OSError, subprocess.CalledProcessError) as exc:
-        detail = getattr(exc, 'stderr', '') or str(exc)
-        raise DataSourceError(
-            f'Cannot resolve git revision {revision!r} in data root {root}: '
-            f'{detail.strip()}'
-        ) from exc
-    return result.stdout.strip().lower()
-
-
-def _require_clean_worktree(root: Path) -> None:
-    try:
-        result = subprocess.run(
-            [
-                'git', '-C', str(root), 'status', '--porcelain=v1',
-                '--untracked-files=all',
-            ],
-            check=True,
-            capture_output=True,
-            text=True,
-        )
-    except (OSError, subprocess.CalledProcessError) as exc:
-        detail = getattr(exc, 'stderr', '') or str(exc)
-        raise DataSourceError(
-            f'Cannot inspect game-data worktree {root}: {detail.strip()}'
-        ) from exc
-
-    dirty_paths = result.stdout.strip()
-    if dirty_paths:
-        preview = '\n'.join(dirty_paths.splitlines()[:10])
-        raise DataSourceError(
-            f'Data root {root} has uncommitted or untracked files:\n{preview}'
-        )
-
-
 def resolve_data_source(
     root: str | os.PathLike[str],
-    expected_revision: str,
     *,
     announce: bool = False,
 ) -> DataSource:
@@ -125,21 +77,9 @@ def resolve_data_source(
                 f'Data root {root_path} is missing required directory {required_dir}'
             )
 
-    actual_revision = _git_revision(root_path)
-    expected_full_revision = _git_revision(root_path, expected_revision)
-    if actual_revision != expected_full_revision:
-        raise DataSourceError(
-            f'Data root {root_path} is at {actual_revision}, expected '
-            f'{expected_full_revision} ({expected_revision})'
-        )
-    _require_clean_worktree(root_path)
-
-    source = DataSource(root_path, expected_full_revision, actual_revision)
+    source = DataSource(root_path)
     if announce:
-        print(
-            f'[data-source] root={source.root} revision={source.revision}',
-            file=sys.stderr,
-        )
+        print(f'[data-source] root={source.root}', file=sys.stderr)
     return source
 
 
@@ -149,16 +89,16 @@ def get_data_source() -> DataSource:
         return _cached_source
 
     data_root = _pop_cli_value(sys.argv, '--data-root')
-    expected_revision = _pop_cli_value(sys.argv, '--expected-data-revision')
+    # Revision pinning was removed; drop the old flag so existing commands
+    # don't leak it into scripts that read their own positional arguments.
+    _pop_cli_value(sys.argv, '--expected-data-revision')
     data_root = data_root or os.environ.get(DATA_ROOT_ENV)
-    expected_revision = expected_revision or os.environ.get(DATA_REVISION_ENV)
-    if not data_root or not expected_revision:
+    if not data_root:
         raise DataSourceError(
-            'Game-data source selection is required. Pass both --data-root '
-            'and --expected-data-revision, or set both GENSHIN_DATA_ROOT and '
-            'GENSHIN_DATA_REVISION.'
+            'Game-data source selection is required. Pass --data-root or set '
+            'GENSHIN_DATA_ROOT.'
         )
-    _cached_source = resolve_data_source(data_root, expected_revision, announce=True)
+    _cached_source = resolve_data_source(data_root, announce=True)
     return _cached_source
 
 

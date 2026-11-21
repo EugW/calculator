@@ -110,8 +110,11 @@ export class StorageItemArtifacts extends StorageItem {
         this.requireCache();
         const exact = this.indexByHash[artifact.getHash()];
         if (exact !== undefined) return this.artifactsCache[exact];
-        const matches = (this.indexByStatsHash[artifact.getStatsHash()] || [])
-            .filter(item => item.enrichFrom(artifact));
+        const statsMatches = this.indexByStatsHash[artifact.getStatsHash()] || [];
+        const canonicalHash = artifact.getCanonicalHash();
+        const canonicalMatches = statsMatches.filter(item => item.getCanonicalHash() === canonicalHash);
+        if (canonicalMatches.length === 1) return canonicalMatches[0];
+        const matches = statsMatches.filter(item => item.enrichFrom(artifact));
         return matches.length === 1 ? matches[0] : undefined;
     }
 
@@ -141,7 +144,7 @@ export class StorageItemArtifacts extends StorageItem {
     addArtifacts(items, replace) {
         if (this.error) return;
         this.requireCache();
-        const unique = [...new Map(items.map(art => [art.getHash(), art])).values()];
+        const unique = [...new Map(items.map(art => [art.getCanonicalHash(), art])).values()];
         const plan = planArtifactImport(replace ? [] : this.artifactsCache, unique);
         for (const {previous, artifact} of plan.updated) {
             this.items[this.indexByHash[previous.getHash()]].data = artifact.getHash();

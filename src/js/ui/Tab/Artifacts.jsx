@@ -180,14 +180,13 @@ export class ArtifactsView extends React.Component {
 
         let artifacts = [];
         let artData = this.props.app.getArtifacts();
-        let storageHashes = this.props.app.storage.artifacts.storageHashes();
 
         for (let slot of Object.keys(artData)) {
             let artifact = artData[slot];
             artifacts.push({
                 slot: slot,
                 artifact: artifact,
-                inStorage: artifact && storageHashes[artifact.getHash()],
+                inStorage: !!(artifact && this.props.app.storage.artifacts.findMatching(artifact)),
             });
         }
 

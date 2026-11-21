@@ -63,11 +63,13 @@ test('metadata survives storage, clone, replacement, GOOD export and reordered s
     });
     const clone = art.clone();
     expect(clone.getHash()).toBe(art.getHash());
+    expect(clone.getSubStats().map(sub => sub.stat)).toEqual(['crit_rate', 'crit_dmg', 'atk', 'recharge']);
     expect(clone.getGroups()).toEqual(['Crafted']);
     expect(clone.isLocked()).toBe(true);
     clone.subStats.reverse();
     expect(clone.getStatsHash()).toBe(art.getStatsHash());
-    expect(clone.getHash()).toBe(art.getHash());
+    expect(clone.getCanonicalHash()).toBe(art.getCanonicalHash());
+    expect(clone.getHash()).not.toBe(art.getHash());
     const exported = ImporterGood.export([clone]);
     expect(exported.version).toBe(3);
     expect(exported.artifacts[0].elixirCrafted).toBe(true);
@@ -408,4 +410,125 @@ test('public-main v1/v2 records keep only what their level and stored lines prov
     const plain = Artifact.deserialize([2, ...header(20), 4, ...rows, id('recharge'), 65, 0]);
     expect(plain.getMetadata()).toEqual({});
     expect(plain.serialize()[0]).toBe(2);
+});
+
+test('v3 serialization, build save/load, Enka import and GOOD round-trip preserve substat display order', () => {
+    // Non-alphabetical order matching the reported flower case.
+    const order = ['recharge', 'crit_rate', 'crit_dmg', 'atk_percent'];
+    const flower = new Artifact(5, 20, 'flower', 'EmblemofSeveredFate', 'hp', [
+        {stat: 'recharge', value: 6.5},
+        {stat: 'crit_rate', value: 15.6},
+        {stat: 'crit_dmg', value: 23.3},
+        {stat: 'atk_percent', value: 5.8},
+    ]);
+    flower.setMetadata({initialValues: {recharge: 6.5, atk_percent: 5.8}});
+    expect(flower.serialize()[0]).toBe(3);
+    expect(flower.clone().getSubStats().map(sub => sub.stat)).toEqual(order);
+
+    // CalcSet save/load round-trip preserves order.
+    const build = new CalcSet();
+    build.setChar(DB.Chars.getFirst());
+    build.setWeapon(DB.Weapons.get(DB.Chars.getFirst().weapon).getFirst());
+    build.setEnemy(DB.Enemies.getFirst().getFirst());
+    build.setArtifact(flower);
+    const characters = new StorageItemChar();
+    characters.add(build.clone(), {title: 'order test'});
+    const reloaded = characters.listDecoded(true)[0].data;
+    expect(reloaded.getArtifacts().flower.getSubStats().map(sub => sub.stat)).toEqual(order);
+
+    // GOOD export -> import round-trip stays order-stable for both ordinary and crafted artifacts.
+    const ordinaryRoundTrip = Artifact.fromGood(flower.toGood());
+    expect(ordinaryRoundTrip.getSubStats().map(sub => sub.stat)).toEqual(order);
+    expect(ordinaryRoundTrip.getHash()).toBe(flower.getHash());
+
+    const crafted = Artifact.fromGood(craftedGood());
+    const craftedOrder = crafted.getSubStats().map(sub => sub.stat);
+    expect(craftedOrder).toEqual(['crit_rate', 'crit_dmg', 'atk', 'recharge']);
+    const craftedRoundTrip = Artifact.fromGood(crafted.toGood());
+    expect(craftedRoundTrip.getSubStats().map(sub => sub.stat)).toEqual(craftedOrder);
+    expect(craftedRoundTrip.getHash()).toBe(crafted.getHash());
+
+    // Enka import + clone preserves in-game substat order.
+    const enkaArt = importEnkaArtifact(enkaItem());
+    expect(enkaArt.clone().getSubStats().map(sub => sub.stat)).toEqual(['crit_rate', 'crit_dmg', 'atk', 'recharge']);
+});
+
+test('re-importing restores substat order on previously flipped v3 storage artifacts while keeping metadata, locks and groups', () => {
+    const incoming = Artifact.fromGood(craftedGood({lock: false}));
+    // Simulate a legacy v3 artifact whose active substats were previously sorted alphabetically.
+    const flipped = incoming.clone();
+    flipped.subStats = [...flipped.subStats].sort((a, b) => a.stat.localeCompare(b.stat));
+    flipped.setLocked(true);
+    flipped.setGroups(['Keep']);
+    expect(flipped.getSubStats().map(sub => sub.stat)).toEqual(['atk', 'crit_dmg', 'crit_rate', 'recharge']);
+    expect(flipped.getCanonicalHash()).toBe(incoming.getCanonicalHash());
+    expect(flipped.getHash()).not.toBe(incoming.getHash());
+
+    const store = new StorageItemArtifacts();
+    store.addArtifacts([flipped]);
+
+    // Matching works across differing substat orders before healing, and enrichBuild keeps the build's order.
+    expect(store.findMatching(incoming).getHash()).toBe(flipped.getHash());
+    expect(store.getByHash(incoming.getHash()).isLocked()).toBe(true);
+    const v2BuildArt = legacyArtifact();
+    store.enrichBuild({getArtifacts: () => ({goblet: v2BuildArt})});
+    expect(v2BuildArt.getMetadata()).toEqual(incoming.getMetadata());
+    expect(v2BuildArt.getSubStats().map(sub => sub.stat)).toEqual(['crit_rate', 'crit_dmg', 'atk', 'recharge']);
+
+    // GOOD re-import marks the flipped entry as updated and restores incoming order without losing locks/groups.
+    const plan = planArtifactImport(store.listArtifacts(), [incoming]);
+    expect(plan.updated).toHaveLength(1);
+    expect(plan.added).toHaveLength(0);
+    expect(plan.missing).toHaveLength(0);
+    store.updateMetadata(plan.updated);
+    const healed = new StorageItemArtifacts().listArtifacts()[0];
+    expect(healed.getSubStats().map(sub => sub.stat)).toEqual(['crit_rate', 'crit_dmg', 'atk', 'recharge']);
+    expect(healed.getMetadata()).toEqual(incoming.getMetadata());
+    expect(healed.isLocked()).toBe(true);
+    expect(healed.getGroups()).toEqual(['Keep']);
+
+    // Subsequent re-import is a clean no-op.
+    const secondPlan = planArtifactImport(store.listArtifacts(), [incoming]);
+    expect(secondPlan.updated).toHaveLength(0);
+    expect(secondPlan.added).toHaveLength(0);
+    expect(secondPlan.matched).toHaveLength(1);
+
+    // Enka / direct addArtifacts also heals a flipped storage entry while preserving metadata, locks and groups.
+    const storeEnka = new StorageItemArtifacts();
+    storeEnka.addArtifacts([flipped]);
+    const lessInformedInGameOrder = legacyArtifact();
+    storeEnka.addArtifacts([lessInformedInGameOrder]);
+    expect(storeEnka.listArtifacts()).toHaveLength(1);
+    const healedByEnka = storeEnka.listArtifacts()[0];
+    expect(healedByEnka.getSubStats().map(sub => sub.stat)).toEqual(['crit_rate', 'crit_dmg', 'atk', 'recharge']);
+    expect(healedByEnka.getMetadata()).toEqual(incoming.getMetadata());
+    expect(healedByEnka.isLocked()).toBe(true);
+    expect(healedByEnka.getGroups()).toEqual(['Keep']);
+});
+
+test('reordered less-informed import does not duplicate ambiguous conflicting-metadata artifacts', () => {
+    const a = Artifact.fromGood(craftedGood());
+    a.subStats = [...a.subStats].sort((x, y) => x.stat.localeCompare(y.stat));
+    const data = craftedGood();
+    data.substats[0].initialValue = 3.5;
+    const b = Artifact.fromGood(data);
+    b.subStats = [...b.subStats].sort((x, y) => x.stat.localeCompare(y.stat));
+
+    const lessInformed = planArtifactImport([a, b], [legacyArtifact()]);
+    expect(lessInformed.added).toHaveLength(0);
+    expect(lessInformed.missing).toHaveLength(0);
+    expect(lessInformed.updated).toHaveLength(0);
+    expect(lessInformed.matched).toHaveLength(2);
+
+    // Unambiguous exact-metadata re-import still heals both conflicting entries to incoming order.
+    const freshA = Artifact.fromGood(craftedGood());
+    const freshB = Artifact.fromGood(data);
+    const restoreBoth = planArtifactImport([a, b], [freshA, freshB]);
+    expect(restoreBoth.added).toHaveLength(0);
+    expect(restoreBoth.missing).toHaveLength(0);
+    expect(restoreBoth.updated).toHaveLength(2);
+    expect(restoreBoth.updated.map(u => u.artifact.getSubStats().map(s => s.stat))).toEqual([
+        ['crit_rate', 'crit_dmg', 'atk', 'recharge'],
+        ['crit_rate', 'crit_dmg', 'atk', 'recharge'],
+    ]);
 });

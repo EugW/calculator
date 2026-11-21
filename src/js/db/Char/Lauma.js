@@ -24,7 +24,6 @@ import { FeatureReactionLunarBloomLike } from "../../classes/Feature2/Reaction/T
 import { PostEffectStats } from "../../classes/PostEffect/Stats";
 import { PostEffectStatsMastery } from "../../classes/PostEffect/Stats/Mastery";
 import { StatTable } from "../../classes/StatTable";
-import { StatTableAscensionScale } from "../../classes/StatTable/Ascension/Scale";
 import { ValueTable } from "../../classes/ValueTable";
 import { charTables } from "../generated/CharTables";
 import { charTalentTables } from "../generated/CharTalentTables";
@@ -168,13 +167,7 @@ export const Lauma = new DbObjectChar({
     weapon: 'catalyst',
     origin: 'nodkrai',
     talents: Talents,
-    statTable: [
-        ...charTables.Lauma,
-        new StatTableAscensionScale({
-            stat: 'mastery_base',
-            base: 200,
-        }),
-    ],
+    statTable: charTables.Lauma,
     features: [
         new FeatureDamageNormal({
             element: 'dendro',

@@ -241,7 +241,8 @@ export class ArtifactsPoolView extends React.Component {
         for (let slot of Object.keys(artifacts)) {
             let art = artifacts[slot];
             if (art) {
-                result.push(art.getHash());
+                let hash = this.storage.findMatching(art)?.getHash() || art.getHash();
+                result.push(hash);
             }
         }
 

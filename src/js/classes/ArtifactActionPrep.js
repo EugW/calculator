@@ -136,9 +136,11 @@ export async function evaluateArtifactActionCandidate(input, {executeGPU, onProg
     const {baseValue, rvFilters, topologySpecs, retainOutcomes} = input;
     const inventoryHashIds = new Map(input.inventoryHashes.map((hash, index) => [hash, index]));
     const inventoryIds = new Map(inventory.map((artifact, index) => [artifact, index]));
+    const inventoryCanonicalIds = new Map(inventory.map((artifact, index) => [artifact.getCanonicalHash(), index]));
     const artifactId = artifact => {
         if (!artifact || artifact.isEmpty) return -1;
-        const id = inventoryIds.get(artifact) ?? inventoryHashIds.get(artifact.getHash());
+        const id = inventoryIds.get(artifact) ?? inventoryHashIds.get(artifact.getHash())
+            ?? inventoryCanonicalIds.get(artifact.getCanonicalHash());
         if (id === undefined) throw new Error('Candidate companion is outside the inventory snapshot');
         return id;
     };

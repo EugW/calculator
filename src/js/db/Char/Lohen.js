@@ -192,7 +192,12 @@ class FeatureMultiplierLohenWillToWin extends FeatureMultiplier {
     }
 }
 
+// Masterstroke mode: Normal/Charged/Plunging Attacks become Cryo DMG scaling off the Skill
+// talent level. Same-named features are swapped via opposite conditions (see Skirk, Zibai).
 const condMasterstroke = new ConditionBoolean({name: 'lohen_masterstroke'});
+const condMasterstrokeRev = new ConditionNot([
+    new ConditionBoolean({name: 'lohen_masterstroke'}),
+]);
 const condWitchHomework = new ConditionBoolean({name: 'lohen_witch_homework'});
 const condHexereiResonance = new ConditionHexereiResonance({});
 const lohenWillToWinMax = (settings) => {
@@ -218,6 +223,7 @@ export const Lohen = new DbObjectChar({
     features: [
         new FeatureDamageNormal({
             name: 'normal_hit_1',
+            condition: condMasterstrokeRev,
             multipliers: [
                 new FeatureMultiplier({
                     leveling: 'char_skill_attack',
@@ -227,6 +233,7 @@ export const Lohen = new DbObjectChar({
         }),
         new FeatureDamageNormal({
             name: 'normal_hit_2',
+            condition: condMasterstrokeRev,
             multipliers: [
                 new FeatureMultiplier({
                     leveling: 'char_skill_attack',
@@ -236,6 +243,7 @@ export const Lohen = new DbObjectChar({
         }),
         new FeatureDamageNormal({
             name: 'normal_hit_3',
+            condition: condMasterstrokeRev,
             multipliers: [
                 new FeatureMultiplier({
                     leveling: 'char_skill_attack',
@@ -245,6 +253,7 @@ export const Lohen = new DbObjectChar({
         }),
         new FeatureDamageNormal({
             name: 'normal_hit_4',
+            condition: condMasterstrokeRev,
             multipliers: [
                 new FeatureMultiplier({
                     leveling: 'char_skill_attack',
@@ -256,6 +265,7 @@ export const Lohen = new DbObjectChar({
             category: 'attack',
             damageType: 'normal',
             name: 'normal_hit_5',
+            condition: condMasterstrokeRev,
             allowInfusion: true,
             items: [
                 {
@@ -279,6 +289,7 @@ export const Lohen = new DbObjectChar({
         new FeatureDamageNormal({
             name: 'normal_hit_5_1',
             isChild: true,
+            condition: condMasterstrokeRev,
             multipliers: [
                 new FeatureMultiplier({
                     leveling: 'char_skill_attack',
@@ -289,6 +300,7 @@ export const Lohen = new DbObjectChar({
         new FeatureDamageNormal({
             name: 'normal_hit_5_2',
             isChild: true,
+            condition: condMasterstrokeRev,
             multipliers: [
                 new FeatureMultiplier({
                     leveling: 'char_skill_attack',
@@ -298,6 +310,7 @@ export const Lohen = new DbObjectChar({
         }),
         new FeatureDamageCharged({
             name: 'charged_hit',
+            condition: condMasterstrokeRev,
             multipliers: [
                 new FeatureMultiplier({
                     leveling: 'char_skill_attack',
@@ -307,6 +320,7 @@ export const Lohen = new DbObjectChar({
         }),
         new FeatureDamagePlungeCollision({
             name: 'plunge',
+            condition: condMasterstrokeRev,
             multipliers: [
                 new FeatureMultiplier({
                     leveling: 'char_skill_attack',
@@ -316,6 +330,7 @@ export const Lohen = new DbObjectChar({
         }),
         new FeatureDamagePlungeShockWave({
             name: 'plunge_low',
+            condition: condMasterstrokeRev,
             multipliers: [
                 new FeatureMultiplier({
                     leveling: 'char_skill_attack',
@@ -325,6 +340,7 @@ export const Lohen = new DbObjectChar({
         }),
         new FeatureDamagePlungeShockWave({
             name: 'plunge_high',
+            condition: condMasterstrokeRev,
             multipliers: [
                 new FeatureMultiplier({
                     leveling: 'char_skill_attack',
@@ -332,9 +348,9 @@ export const Lohen = new DbObjectChar({
                 }),
             ],
         }),
+        // Masterstroke Normal/Charged/Plunging Attacks: replace the rows above while the mode is on
         new FeatureDamageNormal({
-            category: 'skill',
-            name: 'lohen_masterstroke_normal_hit_1',
+            name: 'normal_hit_1',
             element: 'cryo',
             condition: condMasterstroke,
             multipliers: [
@@ -345,8 +361,7 @@ export const Lohen = new DbObjectChar({
             ],
         }),
         new FeatureDamageNormal({
-            category: 'skill',
-            name: 'lohen_masterstroke_normal_hit_2',
+            name: 'normal_hit_2',
             element: 'cryo',
             condition: condMasterstroke,
             multipliers: [
@@ -357,8 +372,7 @@ export const Lohen = new DbObjectChar({
             ],
         }),
         new FeatureDamageNormal({
-            category: 'skill',
-            name: 'lohen_masterstroke_normal_hit_3',
+            name: 'normal_hit_3',
             element: 'cryo',
             condition: condMasterstroke,
             multipliers: [
@@ -369,8 +383,7 @@ export const Lohen = new DbObjectChar({
             ],
         }),
         new FeatureDamageNormal({
-            category: 'skill',
-            name: 'lohen_masterstroke_normal_hit_4',
+            name: 'normal_hit_4',
             element: 'cryo',
             condition: condMasterstroke,
             multipliers: [
@@ -381,9 +394,9 @@ export const Lohen = new DbObjectChar({
             ],
         }),
         new FeatureDamageMultihit({
-            category: 'skill',
+            category: 'attack',
             damageType: 'normal',
-            name: 'lohen_masterstroke_normal_hit_5',
+            name: 'normal_hit_5',
             element: 'cryo',
             condition: condMasterstroke,
             items: [
@@ -406,8 +419,7 @@ export const Lohen = new DbObjectChar({
             ],
         }),
         new FeatureDamageNormal({
-            category: 'skill',
-            name: 'lohen_masterstroke_normal_hit_5_1',
+            name: 'normal_hit_5_1',
             element: 'cryo',
             isChild: true,
             condition: condMasterstroke,
@@ -419,8 +431,7 @@ export const Lohen = new DbObjectChar({
             ],
         }),
         new FeatureDamageNormal({
-            category: 'skill',
-            name: 'lohen_masterstroke_normal_hit_5_2',
+            name: 'normal_hit_5_2',
             element: 'cryo',
             isChild: true,
             condition: condMasterstroke,
@@ -432,8 +443,7 @@ export const Lohen = new DbObjectChar({
             ],
         }),
         new FeatureDamageCharged({
-            category: 'skill',
-            name: 'lohen_masterstroke_charged_hit',
+            name: 'charged_hit',
             element: 'cryo',
             condition: condMasterstroke,
             multipliers: [
@@ -444,8 +454,7 @@ export const Lohen = new DbObjectChar({
             ],
         }),
         new FeatureDamagePlungeCollision({
-            category: 'skill',
-            name: 'lohen_masterstroke_plunge',
+            name: 'plunge',
             element: 'cryo',
             condition: condMasterstroke,
             multipliers: [
@@ -456,8 +465,7 @@ export const Lohen = new DbObjectChar({
             ],
         }),
         new FeatureDamagePlungeShockWave({
-            category: 'skill',
-            name: 'lohen_masterstroke_plunge_low',
+            name: 'plunge_low',
             element: 'cryo',
             condition: condMasterstroke,
             multipliers: [
@@ -468,8 +476,7 @@ export const Lohen = new DbObjectChar({
             ],
         }),
         new FeatureDamagePlungeShockWave({
-            category: 'skill',
-            name: 'lohen_masterstroke_plunge_high',
+            name: 'plunge_high',
             element: 'cryo',
             condition: condMasterstroke,
             multipliers: [

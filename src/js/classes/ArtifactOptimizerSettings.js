@@ -161,7 +161,7 @@ function mergeArtifactInventory(...lists) {
                 continue;
             }
 
-            let key = `${artifact.getSlot()}:${artifact.getHash()}`;
+            let key = `${artifact.getSlot()}:${artifact.getCanonicalHash()}`;
             if (used.has(key)) {
                 continue;
             }

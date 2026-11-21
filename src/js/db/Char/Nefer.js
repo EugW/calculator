@@ -21,7 +21,6 @@ import { FeatureReactionLunarBloomLike } from "../../classes/Feature2/Reaction/T
 import { PostEffectStats } from "../../classes/PostEffect/Stats";
 import { PostEffectStatsMastery } from "../../classes/PostEffect/Stats/Mastery";
 import { StatTable } from "../../classes/StatTable";
-import { StatTableAscensionScale } from "../../classes/StatTable/Ascension/Scale";
 import { ValueTable } from "../../classes/ValueTable";
 import { charTables } from "../generated/CharTables";
 import { charTalentTables } from "../generated/CharTalentTables";
@@ -176,13 +175,7 @@ export const Nefer = new DbObjectChar({
     weapon: 'catalyst',
     origin: 'nodkrai',
     talents: Talents,
-    statTable: [
-        ...charTables.Nefer,
-        new StatTableAscensionScale({
-            stat: 'mastery_base',
-            base: 100,
-        }),
-    ],
+    statTable: charTables.Nefer,
     features: [
         // Normal attacks
         new FeatureDamageNormal({

@@ -453,6 +453,7 @@ class BestArtifact extends React.Component {
 
     handleArtifactLock(art, value) {
         let hash = art.getHash();
+        let canonicalHash = art.getCanonicalHash();
         let item = this.storage.getByHash(hash);
 
         if (item) {
@@ -467,7 +468,7 @@ class BestArtifact extends React.Component {
                         continue;
                     }
 
-                    if (hash == buildArt.getHash()) {
+                    if (hash == buildArt.getHash() || canonicalHash == buildArt.getCanonicalHash()) {
                         art.setLocked(value);
                     }
                 }

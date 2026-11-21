@@ -198,10 +198,11 @@ export class CalcObjectArtifacts extends CalcObject {
 
     remove(art) {
         let hash = art.getHash();
+        let canonicalHash = art.getCanonicalHash();
         for (let i = 0; i < slots.length; ++i) {
             const slot = slots[i];
-            let art = this.artifacts[slot];
-            if (art && art.getHash() == hash) {
+            let curArt = this.artifacts[slot];
+            if (curArt && (curArt.getHash() == hash || curArt.getCanonicalHash() == canonicalHash)) {
                 this.artifacts[slot] = null;
                 this.removeInvalidSettings();
             }

@@ -137,6 +137,12 @@ def parse_chars():
             'crit_dmg_base': 50,
         }
 
+        # Flat base Elemental Mastery (e.g. Lauma, Nefer, Mitya); not level-scaled.
+        # 7.2 release data obfuscates the field as AOBCHLDFLOD.
+        mastery = item.get('elementMastery', item.get('AOBCHLDFLOD', 0))
+        if mastery:
+            values['mastery_base'] = static.trimValue(mastery)
+
         burst_id = skills.get(item.get('skillDepotId'))
         if burst_id:
             burst_cost = costs.get(burst_id)

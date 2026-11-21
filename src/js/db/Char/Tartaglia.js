@@ -294,7 +294,7 @@ export const Tartaglia = new DbObjectChar({
         new FeatureDamageMultihit({
             name: 'normal_hit_6',
             category: 'attack',
-            damageType: 'attack',
+            damageType: 'normal',
             allowInfusion: true,
             items: [
                 {
@@ -316,7 +316,7 @@ export const Tartaglia = new DbObjectChar({
             ],
             condition: new ConditionBoolean({name: 'tartaglia_raging_tide'}),
         }),
-        new FeatureDamageCharged({
+        new FeatureDamageNormal({
             isChild: true,
             multipliers: [
                 new FeatureMultiplier({
@@ -326,7 +326,7 @@ export const Tartaglia = new DbObjectChar({
             ],
             condition: new ConditionBoolean({name: 'tartaglia_raging_tide'}),
         }),
-        new FeatureDamageCharged({
+        new FeatureDamageNormal({
             isChild: true,
             multipliers: [
                 new FeatureMultiplier({

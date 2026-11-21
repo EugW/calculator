@@ -165,7 +165,7 @@ export const Illuga = new DbObjectChar({
             multipliers: [
                 new FeatureMultiplier({
                     scaling: 'atk*',
-                    leveling: 'char_skill_normal',
+                    leveling: 'char_skill_attack',
                     values: Talents.get('attack.normal_hit_1'),
                 }),
             ],
@@ -175,7 +175,7 @@ export const Illuga = new DbObjectChar({
             multipliers: [
                 new FeatureMultiplier({
                     scaling: 'atk*',
-                    leveling: 'char_skill_normal',
+                    leveling: 'char_skill_attack',
                     values: Talents.get('attack.normal_hit_2'),
                 }),
             ],
@@ -186,7 +186,7 @@ export const Illuga = new DbObjectChar({
             multipliers: [
                 new FeatureMultiplier({
                     scaling: 'atk*',
-                    leveling: 'char_skill_normal',
+                    leveling: 'char_skill_attack',
                     values: Talents.get('attack.normal_hit_3'),
                 }),
             ],
@@ -196,7 +196,7 @@ export const Illuga = new DbObjectChar({
             multipliers: [
                 new FeatureMultiplier({
                     scaling: 'atk*',
-                    leveling: 'char_skill_normal',
+                    leveling: 'char_skill_attack',
                     values: Talents.get('attack.normal_hit_4'),
                 }),
             ],
@@ -207,7 +207,7 @@ export const Illuga = new DbObjectChar({
             multipliers: [
                 new FeatureMultiplier({
                     scaling: 'atk*',
-                    leveling: 'char_skill_normal',
+                    leveling: 'char_skill_attack',
                     values: Talents.get('attack.charged_hit'),
                 }),
             ],
@@ -218,7 +218,7 @@ export const Illuga = new DbObjectChar({
             multipliers: [
                 new FeatureMultiplier({
                     scaling: 'atk*',
-                    leveling: 'char_skill_normal',
+                    leveling: 'char_skill_attack',
                     values: Talents.get('attack.plunge'),
                 }),
             ],
@@ -228,7 +228,7 @@ export const Illuga = new DbObjectChar({
             multipliers: [
                 new FeatureMultiplier({
                     scaling: 'atk*',
-                    leveling: 'char_skill_normal',
+                    leveling: 'char_skill_attack',
                     values: Talents.get('attack.plunge_low'),
                 }),
             ],
@@ -238,7 +238,7 @@ export const Illuga = new DbObjectChar({
             multipliers: [
                 new FeatureMultiplier({
                     scaling: 'atk*',
-                    leveling: 'char_skill_normal',
+                    leveling: 'char_skill_attack',
                     values: Talents.get('attack.plunge_high'),
                 }),
             ],

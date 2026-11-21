@@ -715,17 +715,7 @@ export const Rotation = new DbObjectRotation({
     'skill.lumi_heavy_overdrive_hammer_dmg': 707,
     'skill.lumi_million_ton_crush_dmg': 708,
     // Lohen
-    'skill.lohen_masterstroke_normal_hit_1': 709,
-    'skill.lohen_masterstroke_normal_hit_2': 710,
-    'skill.lohen_masterstroke_normal_hit_3': 711,
-    'skill.lohen_masterstroke_normal_hit_4': 712,
-    'skill.lohen_masterstroke_normal_hit_5': 713,
-    'skill.lohen_masterstroke_normal_hit_5_1': 714,
-    'skill.lohen_masterstroke_normal_hit_5_2': 715,
-    'skill.lohen_masterstroke_charged_hit': 716,
-    'skill.lohen_masterstroke_plunge': 717,
-    'skill.lohen_masterstroke_plunge_low': 718,
-    'skill.lohen_masterstroke_plunge_high': 719,
+    // 709-719: retired, see aliases below
     'skill.lohen_etched_into_bone_and_soul': 720,
     'other.lohen_evilsbane_blade': 721,
     'burst.lohen_manifest_judgment': 722,
@@ -905,4 +895,18 @@ export const Rotation = new DbObjectRotation({
     659: 'attack.normal_hit_3',
     660: 'attack.normal_hit_4',
     661: 'attack.charged_hit',
+    // Skill-scaled Normal/Charged Attacks moved out of the 'skill' section.
+    // Generic rows, switched by the character's mode condition:
+    // Lohen 'lohen_masterstroke'
+    709: 'attack.normal_hit_1',
+    710: 'attack.normal_hit_2',
+    711: 'attack.normal_hit_3',
+    712: 'attack.normal_hit_4',
+    713: 'attack.normal_hit_5',
+    714: 'attack.normal_hit_5_1',
+    715: 'attack.normal_hit_5_2',
+    716: 'attack.charged_hit',
+    717: 'attack.plunge',
+    718: 'attack.plunge_low',
+    719: 'attack.plunge_high',
 });

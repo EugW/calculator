@@ -4,7 +4,6 @@ import importlib.util
 import json
 import os
 from pathlib import Path
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -71,20 +70,6 @@ class TemporaryDataCheckout:
                 '4': 'before{NON_BREAK_SPACE}- after',
             },
         )
-        self._git('init', '--quiet')
-        self._git('config', 'user.email', 'import-tests@example.invalid')
-        self._git('config', 'user.name', 'Importer Tests')
-        self._git('add', '.')
-        self._git('commit', '--quiet', '-m', 'fixture')
-        self.revision = self._git('rev-parse', 'HEAD').strip()
-
-    def _git(self, *args):
-        return subprocess.run(
-            ['git', '-C', str(self.root), *args],
-            check=True,
-            capture_output=True,
-            text=True,
-        ).stdout
 
     def write_text_map(self, filename, data):
         (self.root / 'TextMap' / filename).write_text(
@@ -103,12 +88,9 @@ class SourceConfigTests(unittest.TestCase):
     def tearDown(self):
         self.checkout.close()
 
-    def test_revision_is_verified_and_text_maps_are_unioned(self):
-        source = source_config.resolve_data_source(
-            self.checkout.root,
-            self.checkout.revision,
-        )
-        self.assertEqual(source.revision, self.checkout.revision)
+    def test_plain_directory_is_accepted_and_text_maps_are_unioned(self):
+        source = source_config.resolve_data_source(self.checkout.root)
+        self.assertEqual(source.root, self.checkout.root.resolve())
         self.assertEqual(
             source_config.load_text_map('EN', source=source),
             {
@@ -119,29 +101,13 @@ class SourceConfigTests(unittest.TestCase):
             },
         )
 
-    def test_wrong_revision_is_rejected(self):
-        self.checkout.write_text_map('TextMapRU.json', {'1': 'new commit'})
-        self.checkout._git('add', '.')
-        self.checkout._git('commit', '--quiet', '-m', 'second fixture commit')
-        with self.assertRaisesRegex(source_config.DataSourceError, 'expected'):
-            source_config.resolve_data_source(
-                self.checkout.root,
-                self.checkout.revision,
-            )
-
-    def test_dirty_checkout_is_rejected(self):
-        self.checkout.write_text_map('TextMapRU.json', {'1': 'uncommitted'})
-        with self.assertRaisesRegex(source_config.DataSourceError, 'uncommitted'):
-            source_config.resolve_data_source(
-                self.checkout.root,
-                self.checkout.revision,
-            )
+    def test_missing_required_directory_is_rejected(self):
+        (self.checkout.root / 'ExcelBinOutput').rmdir()
+        with self.assertRaisesRegex(source_config.DataSourceError, 'ExcelBinOutput'):
+            source_config.resolve_data_source(self.checkout.root)
 
     def test_text_map_conflicts_are_rejected(self):
-        source = source_config.resolve_data_source(
-            self.checkout.root,
-            self.checkout.revision,
-        )
+        source = source_config.resolve_data_source(self.checkout.root)
         self.checkout.write_text_map('TextMap_MediumEN.json', {'2': 'conflict'})
         with self.assertRaisesRegex(source_config.SourceSchemaError, 'hash 2'):
             source_config.load_text_map('EN', source=source)

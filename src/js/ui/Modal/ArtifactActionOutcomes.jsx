@@ -132,7 +132,7 @@ export class ArtifactActionOutcomesModal extends React.Component {
                                     <div className="outcome-predicted-above">{t('outcome_target_above')}</div>
                                 </div>;
                                 const baseline = this.inventory[result.baselineArtifacts[index]];
-                                const changed = artifact?.getHash() !== baseline?.getHash();
+                                const changed = artifact?.getCanonicalHash() !== baseline?.getCanonicalHash();
                                 return <div key={index} data-artifact-hash={artifact?.getHash()}
                                     className={'outcome-loadout-piece' + (changed ? ' changed' : '')}>
                                     <div className="outcome-piece-label">{t(changed ? 'outcome_swapped' : 'outcome_kept')}</div>

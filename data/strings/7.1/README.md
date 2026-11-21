@@ -1,15 +1,14 @@
 # 7.1 weapon string provenance
 
 Weapon strings use the ordinary generated tables. Regenerate them from the
-checked-out game-data `main` revision with the shared source environment:
+game-data snapshot with the shared source environment:
 
 ```powershell
 $env:GENSHIN_DATA_ROOT = 'C:\path\to\game-data'
-$env:GENSHIN_DATA_REVISION = '8ba944addd6de9adad88d7dd9cc951d780905b36'
 python new_bin/import_weapons.py
 ```
 
-This pinned snapshot provides official localized names and passive text for all
+Game-data revision `8ba944addd6de9adad88d7dd9cc951d780905b36` provides official localized names and passive text for all
 six weapons:
 
 - `11437` — New Bough

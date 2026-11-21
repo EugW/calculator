@@ -1,5 +1,4 @@
 import { Artifact } from "../Artifact";
-import { Serializer } from "../Serializer";
 
 export const CODES = {
     OK: 0,
@@ -33,7 +32,7 @@ export class ImporterGood {
             let art;
             try { art = Artifact.fromGood(item); } catch (error) { art = null; }
             if (art) {
-                let hash = Serializer.pack(art);
+                let hash = art.getCanonicalHash();
                 if (hash && !hashes[hash]) {
                     hashes[hash] = 1;
                     ++successCnt;
@@ -101,7 +100,8 @@ export function planArtifactImport(existing, incoming) {
         const candidates = buckets.get(key);
         const compatible = candidates.map(entry => ({entry, enriched: entry.artifact.enrichFrom(artifact)}))
             .filter(item => item.enriched);
-        const exact = compatible.find(item => item.entry.artifact.getHash() === artifact.getHash());
+        const exact = compatible.find(item => item.entry.artifact.getHash() === artifact.getHash())
+            || compatible.find(item => item.entry.artifact.getCanonicalHash() === artifact.getCanonicalHash());
         // A less informative source cannot establish which same-stat artifact
         // is missing. Never offer deletion of those ambiguous candidates.
         for (const {entry} of compatible) if (entry.previous) seen.add(entry.previous);
@@ -112,7 +112,8 @@ export function planArtifactImport(existing, incoming) {
             // overwrite that same entry in a single import batch.
             match.entry.artifact = match.enriched;
         } else {
-            const alreadyRepresented = compatible.some(({entry, enriched}) => entry.artifact.getHash() === enriched.getHash());
+            const alreadyRepresented = compatible.some(({entry, enriched}) =>
+                entry.artifact.getCanonicalHash() === enriched.getCanonicalHash());
             if (!alreadyRepresented) candidates.push({previous: null, artifact});
         }
     }

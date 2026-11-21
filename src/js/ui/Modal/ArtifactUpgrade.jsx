@@ -75,7 +75,7 @@ export class ArtifactUpgradeModal extends React.Component {
             if (!artifact || typeof artifact.getSlot !== 'function' || !isArtifactUnderleveled(artifact)) return;
             const setData = DB.Artifacts.Sets.get(artifact.getSet());
             if (!setData || (!showBeta && setData.isBeta())) return;
-            const key = artifact.getSlot() + ':' + artifact.getHash();
+            const key = artifact.getSlot() + ':' + artifact.getCanonicalHash();
             if (used.has(key)) return;
             used.add(key);
             candidates.push(artifact);
@@ -142,7 +142,8 @@ export class ArtifactUpgradeModal extends React.Component {
             const equipped = app.getArtifacts()[current.getSlot()];
             result.setLocked(current.isLocked());
             if (stored) storage.updateByHash(stored.getHash(), result);
-            if (equipped && (equipped.getHash() === hash || equipped.getHash() === current.getHash())) {
+            if (equipped && (equipped.getHash() === hash || equipped.getHash() === current.getHash()
+                || equipped.getCanonicalHash() === current.getCanonicalHash())) {
                 app.setArtifact(result, true);
             }
             app.refresh({objects: stored ? ['storage.artifacts'] : ['build']});
