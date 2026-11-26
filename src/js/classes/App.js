@@ -1,8 +1,8 @@
-import { CalcSet, defaultBuild } from "./CalcSet";
+import { defaultBuild } from "./CalcSet";
 import { Rotation } from "./Rotation";
 import { Serializer } from "./Serializer";
 import { Storage } from "./Storage";
-import { isTeamFormat, Team } from "./Team";
+import { Team } from "./Team";
 
 export class App {
     constructor(version) {
@@ -57,38 +57,26 @@ export class App {
     }
 
     /**
-     * Load a team link, or make a team from a character build. A released
-     * format-1 build brings its enemy and its Buffs tab, as the team's
-     * legacy source (Team.fromMember).
+     * Load a team link or a published preset, or make a team from a
+     * character build. A released format-1 build brings its enemy and its
+     * Buffs tab, as the team's legacy source, and its team toggles
+     * (Team.fromSerialized).
      *
      * @param {Array.<number>|null} input serialized team or build
+     * @param {number} [charId] the character of the member to view (a preset
+     *     is viewed as it is shown), the first member by default
      * @returns {boolean} whether it was loaded
      */
-    loadSerialized(input) {
-        if (!input || !input.length) {
-            return false;
-        }
-
-        let team = null;
-        if (isTeamFormat(input[0])) {
-            team = Team.deserialize(input);
-        } else {
-            let build = CalcSet.deserialize(input);
-            if (build) {
-                // Format 1 also brings its enemy, its party and buff rows
-                // (the legacy source) and its team toggles.
-                team = Team.fromMember(build);
-            }
-        }
-
-        if (!team || team.getMembers().length == 0) {
+    loadSerialized(input, charId) {
+        let team = Team.fromSerialized(input);
+        if (!team) {
             return false;
         }
         if (!this.showBetaContent() && team.hasBetaContent()) {
             return false;
         }
 
-        this.setTeam(team);
+        this.setTeam(team, team.getSlots().findIndex((member) => !!member && member.char.getId() == charId));
         return true;
     }
 

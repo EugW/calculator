@@ -118,6 +118,32 @@ export class Team {
     }
 
     /**
+     * The team a link or a published preset holds: a serialized team, or a
+     * serialized character build in a team of its own (fromMember: a
+     * released format-1 build with its enemy and its Buffs tab).
+     *
+     * @param {Array.<number>|null} input serialized team or build, consumed
+     * @returns {Team|null} null for what cannot be read or has no members
+     */
+    static fromSerialized(input) {
+        if (!input || !input.length) {
+            return null;
+        }
+
+        let team = null;
+        if (isTeamFormat(input[0])) {
+            team = Team.deserialize(input);
+        } else {
+            let build = CalcSet.deserialize(input);
+            if (build) {
+                team = Team.fromMember(build);
+            }
+        }
+
+        return team && team.getMembers().length ? team : null;
+    }
+
+    /**
      * A build to show or compare on its own (a saved build, an import), as a
      * member of a team: the build itself when it is a member, otherwise a copy
      * of it in a new team of one. The build is not changed.

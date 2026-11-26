@@ -569,8 +569,8 @@ export class CalcSet {
 
     /**
      * This member as a character build on its own, for saved builds,
-     * presets, character links and a team's copies: no team, no team state
-     * and no old party list or party settings.
+     * character links and a team's copies: no team, no team state and no
+     * old party list or party settings.
      *
      * @param {Object} [opts] {artifactSettings: true} also copies the artifact
      *     settings exactly, member state the format keeps only when set included
