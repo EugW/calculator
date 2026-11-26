@@ -36,3 +36,10 @@ preset;err_unknown;Неизвестная ошибка;Unknown error
 preset;err_backend_invalid_credentials;Неверное имя пользователя или пароль;Invalid credentials
 preset;err_backend_username_taken;Имя пользователя уже занято;Username taken
 preset;err_backend_missing_fields;Заполните все поля;Missing fields
+preset;err_backend_invalid_preset;Некорректные данные пресета;Invalid preset data
+preset;err_backend_title_too_long;Слишком длинное название;The name is too long
+preset;err_backend_description_too_long;Слишком длинное описание;The description is too long
+preset;err_backend_preset_too_large;Пресет слишком большой;The preset is too large
+preset;err_backend_preset_not_found;Пресет не найден;Preset not found
+preset;confirm_load;Текущий отряд будет заменён этим пресетом: его персонажи, противник, ротация и дополнительные эффекты. Продолжить?;The current team will be replaced with this preset: its characters, enemy, rotation and additional buffs. Do you want to continue?
+preset;save_only;Только выбранный персонаж;Only the selected character

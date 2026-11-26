@@ -1,12 +1,16 @@
 import React from 'react';
 import "../../../css/Components/Tab/Preset.css";
 import { Serializer } from '../../classes/Serializer';
-import { CalcSet } from '../../classes/CalcSet';
+import { PresetFeed } from '../../classes/Preset/Feed';
+import { PRESET_KINDS, presetParty, readPreset, teamPresetRecord } from '../../classes/Preset/Record';
+import { isLegacySource } from '../../classes/Team/Legacy';
+import { LoadToSlot } from '../Components/Character/LoadToSlot';
 import { ControlsBar, ControlsBarDivider } from '../Components/ControlsBar';
 import { DialogContainer } from '../Components/Dialog/Container';
 import { FullHeight, FullHeightScrollable, FullHeightStatic } from '../Components/FullHeight';
 import { TitledButton } from '../Components/Inputs/Buttons';
-import { TextInputWithButton } from '../Components/Inputs/Input';
+import { Checkbox, TextInputWithButton } from '../Components/Inputs/Input';
+import { sourceName } from '../Components/SourceName';
 import { ReactTab } from '../Components/Tab';
 import { CharIcon, WeaponIcon } from '../Components/Icons';
 import { Lang } from '../Lang';
@@ -15,8 +19,6 @@ import { PresetApi } from '../../classes/API/Preset';
 
 let lang = new Lang();
 let presetApi = new PresetApi();
-
-const PAGE_SIZE = 10;
 
 // ─── Tab shell ────────────────────────────────────────────────────────────────
 
@@ -30,7 +32,20 @@ export class PresetTab extends Tab {
 
     refresh() {
         if (!this.component) return;
+        // Every tab is refreshed once when the page starts (Tab.init), shown
+        // or not. The list is asked for when the tab is shown: a page that
+        // never opens it makes no request, and reports no unreachable server.
+        if (!this.isShown()) return;
         this.component.activate();
+        // The slot buttons of a preset show the team as it is now.
+        this.component.setState(prev => ({ version: prev.version + 1 }));
+    }
+
+    /**
+     * @returns {boolean} whether the tab is the one shown on its side
+     */
+    isShown() {
+        return !!this.root && this.root.is(':visible');
     }
 
     createContent() {
@@ -46,14 +61,24 @@ export class PresetTab extends Tab {
 
 // ─── Main view ────────────────────────────────────────────────────────────────
 
+/**
+ * The published presets, in one list: the team presets, which this version
+ * publishes, then the character presets of the released calculator
+ * (PresetFeed). Every preset is shown and loaded as a team (readPreset): a
+ * character preset is its character with its party rows as virtual
+ * characters, as its link loads. A click loads a preset in place of the
+ * team; a preset of one member also has the buttons that load its character
+ * alone into a slot (LoadToSlot).
+ */
 export class PresetView extends React.Component {
     constructor(props) {
         super(props);
         this.state = {
+            /** @type {Array.<Object>} the presets listed so far, as readPreset gives them */
             presets: [],
             loading: false,
             hasMore: true,
-            offset: 0,
+            version: 0,
             currentUser: localStorage.getItem('preset_auth_username') || null,
             filters: {
                 search: '',
@@ -67,6 +92,8 @@ export class PresetView extends React.Component {
             searchTimer: null,
         };
         this.hasLoaded = false;
+        /** @type {PresetFeed|null} the list being paged through: a new one for every reload */
+        this._feed = null;
         this._sentinel = React.createRef();
         this._observer = null;
         this._initialPageLoaded = false;
@@ -107,30 +134,38 @@ export class PresetView extends React.Component {
         if (this._sentinel.current) this._observer.observe(this._sentinel.current);
     }
 
+    /**
+     * Ask the observer where the end of the list is now. It reports changes
+     * only: after a page that does not reach the bottom of the tab (a short
+     * one, or one of presets that are not shown) the end stays in view, and
+     * the next page would wait for a scroll that cannot happen.
+     */
+    _watchEnd() {
+        let sentinel = this._sentinel.current;
+        if (!this._observer || !sentinel) return;
+
+        this._observer.unobserve(sentinel);
+        this._observer.observe(sentinel);
+    }
+
     async _loadMore() {
         if (!this._initialPageLoaded || this._isReloading || this._isLoadingMore || this.state.loading || !this.state.hasMore) return;
 
         this._isLoadingMore = true;
         let reloadToken = this._reloadToken;
-        let newOffset = this.state.offset + PAGE_SIZE;
         this.setState({ loading: true });
 
         try {
-            let result = await presetApi.list(this._activeFilters(), newOffset);
+            let result = await this._feed.more();
             if (reloadToken !== this._reloadToken) return;
 
-            if (result.ok) {
-                this.setState(prev => ({
-                    presets: [...prev.presets, ...result.presets],
-                    offset: newOffset,
-                    hasMore: result.hasMore,
-                    loading: false,
-                }));
-            } else {
-                this.setState({ loading: false });
-                if (result.error) alert(lang.get(result.error));
-                if (result.error === 'preset.err_session_expired') this.setState({ currentUser: null });
-            }
+            // A page that failed part of the way still lists what it got.
+            this.setState(prev => ({
+                presets: [...prev.presets, ...readPresets(result.presets)],
+                hasMore: result.hasMore,
+                loading: false,
+            }), () => { if (result.ok) this._watchEnd(); });
+            if (!result.ok) this._showError(result.error);
         } finally {
             this._isLoadingMore = false;
         }
@@ -159,25 +194,43 @@ export class PresetView extends React.Component {
         this._isReloading = true;
         this._isLoadingMore = false;
 
-        this.setState({ loading: true, offset: 0, hasMore: true });
+        let feed = new PresetFeed(presetApi, this._activeFilters());
+        this._feed = feed;
+        this.setState({ loading: true, hasMore: true });
 
         try {
-            let result = await presetApi.list(this._activeFilters(), 0);
+            let result = await feed.more();
             if (reloadToken !== this._reloadToken) return;
 
             if (result.ok) {
                 this._initialPageLoaded = true;
-                this.setState({ presets: result.presets, offset: 0, hasMore: result.hasMore, loading: false });
+                this.setState({ presets: readPresets(result.presets), hasMore: result.hasMore, loading: false }, () => this._watchEnd());
             } else {
-                this.setState({ loading: false, offset: 0 });
-                if (result.error) alert(lang.get(result.error));
-                if (result.error === 'preset.err_session_expired') this.setState({ currentUser: null });
+                this.setState({ loading: false });
+                this._showError(result.error);
             }
         } finally {
             if (reloadToken === this._reloadToken) {
                 this._isReloading = false;
             }
         }
+    }
+
+    /**
+     * @param {string} [error] the lang key of a failed request's error
+     */
+    _showError(error) {
+        if (error) alert(lang.get(error));
+        if (error === 'preset.err_session_expired') this.setState({ currentUser: null });
+    }
+
+    /**
+     * @returns {Array.<Object>} the presets to show: without the ones with
+     *     beta content while that is hidden, as their links are not loaded
+     */
+    _shownPresets() {
+        let showBeta = this.props.app.showBetaContent();
+        return this.state.presets.filter(item => showBeta || !item.beta);
     }
 
     // ── Filters ───────────────────────────────────────────────────
@@ -236,24 +289,30 @@ export class PresetView extends React.Component {
     // ── Preset actions ────────────────────────────────────────────
 
     handleSaveClick() {
-        this.saveModal.show((data) => this.handleSaveConfirm(data));
+        let app = this.props.app;
+        this.saveModal.show({
+            // A member can be published without its teammates.
+            only: app.getTeam().getMembers().length > 1 ? lang.get(app.currentSet().char.object.getName()) : '',
+        }, (data) => this.handleSaveConfirm(data));
     }
 
+    /**
+     * Publish the team as it is, as a team preset; it is shown by the viewed
+     * member. This version publishes no character presets: their endpoint
+     * holds builds of the released layout, which is not written.
+     *
+     * @param {{name: string, description: string, only: boolean}} data the
+     *     form; `only` publishes the viewed member without its teammates
+     */
     async handleSaveConfirm(data) {
-        let currentBuild = this.props.app.currentSet().characterBuild();
-        currentBuild.clearArtifacts();
+        let app = this.props.app;
+        let record = teamPresetRecord(app.getTeam(), app.currentSet(), { only: data.only });
+        if (!record) {
+            alert(lang.get('preset.err_save'));
+            return;
+        }
 
-        let charId   = currentBuild.getChar()?.object?.getId() ?? null;
-        let weaponId = currentBuild.getWeapon()?.object?.getId() ?? null;
-
-        let result = await presetApi.save({
-            title:       data.name,
-            description: data.description,
-            char_id:     String(charId),
-            weapon_id:   weaponId ? String(weaponId) : undefined,
-            party_ids:   [],
-            data_blob:   Serializer.pack(currentBuild),
-        });
+        let result = await presetApi.saveTeam({ title: data.name, description: data.description, ...record });
 
         if (!result.ok) {
             alert(lang.get('preset.err_save') + ': ' + lang.get(result.error || 'preset.err_unknown'));
@@ -263,30 +322,33 @@ export class PresetView extends React.Component {
         this.reload();
     }
 
-    handleLoadPreset(preset) {
-        UI.ConfirmWindow.show('modal.confirm', 'share_view.confirm_load', () => {
-            let dataArray = Serializer.unpack(preset.data_blob);
-            let buildObj  = CalcSet.deserialize(dataArray);
-            if (buildObj) this.props.app.replaceSet(buildObj);
+    /**
+     * Load a preset in place of the team, as its link would load: a team
+     * preset is that team; a character preset is its character with its
+     * enemy, and its party and buff rows as additional buffs. The member the
+     * preset is shown by is viewed.
+     */
+    handleLoadPreset(item) {
+        UI.ConfirmWindow.show('modal.confirm', 'preset.confirm_load', () => {
+            this.props.app.loadSerialized(Serializer.unpack(item.record.data_blob), item.record.char_id);
         });
     }
 
-    async handleDeletePreset(presetId) {
+    async handleDeletePreset(item) {
         UI.ConfirmWindow.show('modal.confirm', 'preset.confirm_delete', async () => {
-            let result = await presetApi.delete(presetId);
+            let result = await presetApi.delete(item.kind, item.record.id);
             if (result.ok) {
-                this.setState(prev => ({ presets: prev.presets.filter(p => p.id !== presetId) }));
+                this.setState(prev => ({ presets: prev.presets.filter(p => p.key !== item.key) }));
             } else {
-                alert(lang.get(result.error));
-                if (result.error === 'preset.err_session_expired') this.setState({ currentUser: null });
+                this._showError(result.error);
             }
         });
     }
 
-    handleLike(presetId, liked, likes) {
+    handleLike(key, liked, likes) {
         this.setState(prev => ({
             presets: prev.presets.map(p =>
-                p.id === presetId ? { ...p, liked_by_user: liked, likes } : p
+                p.key === key ? { ...p, record: { ...p.record, liked_by_user: liked, likes } } : p
             ),
         }));
     }
@@ -294,7 +356,8 @@ export class PresetView extends React.Component {
     // ── Render ────────────────────────────────────────────────────
 
     render() {
-        let { presets, loading, hasMore, offset, currentUser, filters, filterChar, filterWeapon } = this.state;
+        let { loading, hasMore, currentUser, filters, filterChar, filterWeapon } = this.state;
+        let presets     = this._shownPresets();
         let isLoggedIn  = !!currentUser;
         let activeCount = this._activeFilterCount();
 
@@ -359,14 +422,15 @@ export class PresetView extends React.Component {
 
                     <FullHeightScrollable noPadding={true}>
                         <div className="char-list">
-                            {presets.map(preset => (
-                                <div key={preset.id} className="item">
+                            {presets.map(item => (
+                                <div key={item.key} className="item">
                                     <PresetCard
-                                        preset={preset}
+                                        app={this.props.app}
+                                        item={item}
                                         currentUser={currentUser}
-                                        onLoad={() => this.handleLoadPreset(preset)}
-                                        onDelete={() => this.handleDeletePreset(preset.id)}
-                                        onLike={(liked, likes) => this.handleLike(preset.id, liked, likes)}
+                                        onLoad={() => this.handleLoadPreset(item)}
+                                        onDelete={() => this.handleDeletePreset(item)}
+                                        onLike={(liked, likes) => this.handleLike(item.key, liked, likes)}
                                     />
                                 </div>
                             ))}
@@ -383,6 +447,14 @@ export class PresetView extends React.Component {
             </ReactTab>
         );
     }
+}
+
+/**
+ * @param {Array.<{kind: string, record: Object}>} presets as PresetFeed lists them
+ * @returns {Array.<Object>} the ones this version can read, as readPreset gives them
+ */
+function readPresets(presets) {
+    return presets.map(({ kind, record }) => readPreset(kind, record)).filter(item => !!item);
 }
 
 // ─── Filter button ────────────────────────────────────────────────────────────
@@ -420,6 +492,15 @@ function FilterButton({ label, active, activeLabel, onClick, onRemove }) {
 
 // ─── Preset card ──────────────────────────────────────────────────────────────
 
+/**
+ * A preset, shown as its team (readPreset): the member it is shown by with
+ * its weapon, then the rest of the party (the other members and the virtual
+ * characters that fill the free slots) and how many more additional buffs
+ * the team has. A team preset has a border of its own.
+ *
+ * @param {Object} props app; item (readPreset); currentUser; onLoad, onDelete,
+ *     onLike(liked, likes)
+ */
 class PresetCard extends React.Component {
     constructor(props) {
         super(props);
@@ -428,7 +509,8 @@ class PresetCard extends React.Component {
 
     async handleLikeClick(e) {
         e.stopPropagation();
-        let result = await presetApi.like(this.props.preset.id);
+        let item = this.props.item;
+        let result = await presetApi.like(item.kind, item.record.id);
         if (result.ok) {
             this.props.onLike(result.liked, result.likes);
         } else {
@@ -437,24 +519,24 @@ class PresetCard extends React.Component {
     }
 
     render() {
-        let preset = this.props.preset;
+        let item   = this.props.item;
+        let preset = item.record;
+        let team   = item.team;
 
-        let buildObj;
-        try {
-            let dataArray = Serializer.unpack(preset.data_blob);
-            buildObj = CalcSet.deserialize(dataArray);
-        } catch (_) {}
-        if (!buildObj) return null;
-
-        let char       = buildObj.getChar()?.object;
-        let weapon     = buildObj.getWeapon()?.object;
+        let char   = item.main.char.object;
+        let weapon = item.main.weapon.object;
+        let party  = presetParty(team, item.main);
+        // The additional buffs that are not shown as a part of the party.
+        let extra  = team.legacy.getEntries().length - party.filter(isLegacySource).length;
+        // A preset of one member is a character: it also loads into a slot.
+        let single = team.getMembers().length == 1;
 
         let isOwn      = this.props.currentUser && preset.submitter === this.props.currentUser;
         let liked      = !!preset.liked_by_user;
         let isLoggedIn = !!this.props.currentUser;
 
         return (
-            <div className="char-info preset-card">
+            <div className={'char-info preset-card' + (item.kind == PRESET_KINDS.TEAM ? ' team' : '')}>
                 {/* Clickable area: loads the preset */}
                 <div className="line" onClick={this.props.onLoad} style={{ cursor: 'pointer', alignItems: 'center' }}>
                     <div style={{ flexShrink: 0 }}>
@@ -469,10 +551,25 @@ class PresetCard extends React.Component {
                             </div>
                         </div>
 
-                        {/* Weapon + action buttons */}
-                        <div className="items" style={{ alignItems: 'center' }}>
+                        {/* Weapon + party + action buttons */}
+                        <div className="items">
                             {weapon && <WeaponIcon key='weapon' weapon={weapon} size="40" addClass="char-info-item-icon" />}
-                            <div className="flex-spacer" />
+                            {party.length > 0 && (
+                                <div className="preset-card-party">
+                                    {party.map(source => (
+                                        <div
+                                            key={source.getSourceId()}
+                                            className={'preset-card-member' + (isLegacySource(source) ? ' virtual' : '')}
+                                            data-tooltip={sourceName(source)}
+                                        >
+                                            <CharIcon char={source.char.object} size={40} />
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                            {extra > 0 && (
+                                <div className="preset-card-extra" data-tooltip={lang.get('legacy.title') + ': ' + extra}>+{extra}</div>
+                            )}
 
                             {/* ── Action buttons ── all uniform 32px round, stop click propagation */}
                             <div
@@ -514,6 +611,13 @@ class PresetCard extends React.Component {
                             </div>
                         </div>
                     </div>
+
+                    {/* The character alone, into a slot of the team */}
+                    {single && (
+                        <div className="preset-card-slots" onClick={(e) => e.stopPropagation()}>
+                            <LoadToSlot app={this.props.app} build={item.main} />
+                        </div>
+                    )}
                 </div>
 
                 <DialogContainer
@@ -541,17 +645,26 @@ class PresetCard extends React.Component {
 class PresetSaveModal extends React.Component {
     constructor(props) {
         super(props);
-        this.state = { isVisible: false, formName: '', formDescription: '' };
+        this.state = { isVisible: false, formName: '', formDescription: '', only: false, onlyName: '' };
     }
 
-    show(saveCallback) {
+    /**
+     * @param {{only: string}} options `only`: the name of the member that can
+     *     be published without its teammates, empty when it has none
+     * @param {function} saveCallback
+     */
+    show(options, saveCallback) {
         this.saveCallback = saveCallback;
-        this.setState({ isVisible: true, formName: '', formDescription: '' });
+        this.setState({ isVisible: true, formName: '', formDescription: '', only: false, onlyName: options.only || '' });
     }
 
     handleSave() {
         if (this.saveCallback) {
-            this.saveCallback({ name: this.state.formName || lang.get('preset.unnamed'), description: this.state.formDescription || '' });
+            this.saveCallback({
+                name: this.state.formName || lang.get('preset.unnamed'),
+                description: this.state.formDescription || '',
+                only: !!this.state.onlyName && this.state.only,
+            });
         }
         this.setState({ isVisible: false });
     }
@@ -570,6 +683,14 @@ class PresetSaveModal extends React.Component {
                         <div style={{ marginBottom: '5px', color: '#D3BC8E' }}>{lang.get('preset.save_desc')}</div>
                         <textarea className="inputs-text" style={{ width: '100%', minHeight: '80px', boxSizing: 'border-box', resize: 'vertical', fontFamily: 'Genshin, sans-serif' }} value={this.state.formDescription} onChange={(e) => this.setState({ formDescription: e.target.value })} />
                     </div>
+                    {/* The whole team is published, unless its viewed member is chosen alone */}
+                    {this.state.onlyName ? (
+                        <Checkbox
+                            title={lang.get('preset.save_only') + ': ' + this.state.onlyName}
+                            checked={this.state.only}
+                            onChange={(value) => this.setState({ only: value })}
+                        />
+                    ) : null}
                 </div>
                 <ControlsBar>
                     <ControlsBarDivider />

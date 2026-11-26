@@ -16,6 +16,12 @@
     width: 100%;
 }
 
+/* A team preset. A character preset of the released calculator keeps the
+   plain border. */
+.preset-card.team {
+    border-color: #A8966F;
+}
+
 .preset-card .title {
     text-overflow: clip;
     white-space: nowrap;
@@ -26,12 +32,41 @@
     mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent 100%);
 }
 
+/* The weapon, the party and the actions: where they do not fit in one line
+   (a narrow window) the actions go below. */
+.preset-card .items {
+    flex-wrap: wrap;
+    row-gap: 4px;
+}
+
+/* The rest of the party, beside the weapon of the member the preset is
+   shown by. */
+.preset-card-party {
+    display: flex;
+    gap: 2px;
+    margin-left: 6px;
+}
+
+/* A virtual character: in the party with no build. */
+.preset-card-member.virtual .item-icon {
+    opacity: 0.55;
+}
+
+/* How many more additional buffs the team has. */
+.preset-card-extra {
+    margin-left: 4px;
+    font-size: 12px;
+    color: #BEAEA9;
+    flex-shrink: 0;
+}
+
 /* Action buttons row at the right of a card — like / info / delete */
 .preset-card-actions {
     display: flex;
     align-items: center;
     gap: 4px;
     flex-shrink: 0;
+    margin-left: auto;
 }
 
 /* Shared style for all three round action buttons */
@@ -68,4 +103,10 @@
     min-width: 16px;
     text-align: left;
     flex-shrink: 0;
+}
+
+/* The slots of the team a preset of one character loads into. */
+.preset-card-slots {
+    flex-shrink: 0;
+    cursor: default;
 }
