@@ -53,6 +53,36 @@ test("the team is saved and loaded as a team, with the field state", () => {
     expect(other.getTeam().getOnFieldMember().char.getId()).toBe(DB.Chars.get('Xingqiu').getId());
 });
 
+test("a team can be loaded with the member of a character viewed, as a preset is", () => {
+    const {app} = makeApp();
+    app.newMember(2, DB.Chars.get('Xingqiu'));
+    app.viewMember(0);
+    const packed = Serializer.pack(app.getTeam());
+
+    const other = makeApp().app;
+    expect(other.loadSerialized(Serializer.unpack(packed), DB.Chars.get('Xingqiu').getId())).toBe(true);
+    expect(other.getViewedSlot()).toBe(2);
+
+    // A character that is not in the team, or none: the first member.
+    expect(other.loadSerialized(Serializer.unpack(packed), DB.Chars.get('Bennet').getId())).toBe(true);
+    expect(other.getViewedSlot()).toBe(0);
+    other.viewMember(2);
+    expect(other.loadSerialized(Serializer.unpack(packed))).toBe(true);
+    expect(other.getViewedSlot()).toBe(0);
+});
+
+test("what cannot be read is not loaded, and the team stays", () => {
+    const {app} = makeApp();
+    const team = app.getTeam();
+
+    expect(app.loadSerialized(null)).toBe(false);
+    expect(app.loadSerialized([])).toBe(false);
+    expect(app.loadSerialized([2, 1, 2, 3])).toBe(false);
+    // A team with no members.
+    expect(app.loadSerialized(new Team().serialize())).toBe(false);
+    expect(app.getTeam()).toBe(team);
+});
+
 test("a released link loads its enemy, and its party as virtual characters with their inputs", () => {
     const {app} = makeApp();
     expect(app.loadSerialized(Serializer.unpack(released.fixtures.hutaoBennett.packed))).toBe(true);
