@@ -12,6 +12,7 @@ import { RotationStorageModal } from "./StorageModal";
 import { RotationBlockModal } from "./BlockModal";
 import { RotationArtifactConditionModal } from "./ArtifactConditionModal";
 import { RotationSwitchModal } from "./SwitchModal";
+import { RotationCaptureModal } from "./CaptureModal";
 import { ROTATION_TEAM } from "../../../classes/RotationCompiler";
 
 const lang = new Lang();
@@ -91,6 +92,27 @@ export class RotationEditor extends React.Component {
                     this.rotation.addItem(item);
                 }
                 this.triggerRotationUpdate();
+            }
+        });
+    }
+
+    handleImportCapture() {
+        this.captureModal.show({}, (items, opts) => {
+            let load = () => {
+                if (!opts.append) {
+                    this.rotation = new Rotation();
+                }
+                for (const item of items) {
+                    this.rotation.addItem(item);
+                }
+                this.triggerRotationUpdate();
+            };
+
+            // Replacing a rotation is confirmed, as loading a saved one is.
+            if (!opts.append && this.rotation.getItems().length) {
+                UI.ConfirmWindow.show('modal.confirm', 'rotation_view.confirm_load', load);
+            } else {
+                load();
             }
         });
     }
@@ -275,6 +297,11 @@ export class RotationEditor extends React.Component {
                 title: lang.get('rotation_view.save_load'),
                 onClick: () => this.handleOpenStorage(),
             },
+            {
+                icon: 'icon-copy',
+                title: lang.get('rotation_view.import_capture'),
+                onClick: () => this.handleImportCapture(),
+            },
         ];
     }
 
@@ -347,6 +374,10 @@ export class RotationEditor extends React.Component {
                 />
                 <RotationSwitchModal
                     ref={obj => this.switchModal = obj}
+                    build={this.props.build}
+                />
+                <RotationCaptureModal
+                    ref={obj => this.captureModal = obj}
                     build={this.props.build}
                 />
             </FullHeight>
