@@ -1,0 +1,83 @@
+.rotation-capture-modal .line {
+    display: flex;
+    align-items: center;
+}
+
+.rotation-capture-modal .capture-note {
+    color: #BEAEA9;
+    font-size: 13px;
+    line-height: 18px;
+    margin: 5px 0 10px;
+}
+
+.rotation-capture-modal .capture-file-picker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.rotation-capture-modal .capture-file-picker > .inputs-button {
+    flex-shrink: 0;
+}
+
+.rotation-capture-modal .capture-file-name {
+    min-width: 0;
+    font-size: 13px;
+    color: #BEAEA9;
+    overflow-wrap: anywhere;
+}
+
+.rotation-capture-modal .capture-json {
+    display: block;
+    width: 100%;
+    min-height: 76px;
+    max-height: 240px;
+    height: 76px;
+    margin: 10px 0;
+    padding: 8px 10px;
+    box-sizing: border-box;
+    resize: vertical;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 18px;
+    text-align: left;
+}
+
+.rotation-capture-modal .capture-status {
+    font-size: 13px;
+    line-height: 18px;
+    margin-bottom: 10px;
+    overflow-wrap: anywhere;
+}
+
+/* How much of the recorded damage the hits that are left out are. */
+.rotation-capture-modal .capture-warning {
+    font-size: 13px;
+    line-height: 18px;
+    margin-bottom: 10px;
+    color: #E8A08E;
+}
+
+/* Hits that are left out: characters that are not members, hits with no feature. */
+.rotation-capture-modal .capture-skipped {
+    margin-bottom: 10px;
+    max-height: 120px;
+    overflow-y: auto;
+}
+
+.rotation-capture-modal .capture-skipped .capture-note {
+    margin: 0 0 4px;
+}
+
+.rotation-capture-modal .capture-skipped-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.rotation-capture-modal .capture-skipped-row > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}

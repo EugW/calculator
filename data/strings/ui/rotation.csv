@@ -43,3 +43,26 @@ rotation_view;block_uptime_descr;Вычисляет среднее значен�
 rotation_view;enter_value;Введите значение;Enter value
 rotation_view;condition_receiver;Получатель;Recipient
 rotation_view;condition_source;Значение источника (по умолчанию для всех);Source value (default for all)
+modal_window;rotation_capture;Импорт записи боя;Import recorded fight
+rotation_view;import_capture;Импорт записи боя;Import recorded fight
+rotation_view;capture_descr;Загрузите бой, записанный из игры: каждый удар станет элементом ротации того члена команды, который его нанёс.;Load a fight recorded from the game: every hit becomes a rotation item of the team member that dealt it.
+rotation_view;capture_choose_file;Выбрать файл;Choose file
+rotation_view;capture_no_file;Файл не выбран;No file chosen
+rotation_view;capture_paste;Или вставьте текст файла сюда;Or paste the file's text here
+rotation_view;capture_reading;Чтение файла…;Reading the file…
+rotation_view;capture_empty;Ничего не загружено;Nothing is loaded
+rotation_view;capture_error_1;Не удалось прочитать: это не файл JSON;Cannot be read: this is not a JSON file
+rotation_view;capture_error_2;Это не запись боя;This is not a recorded fight
+rotation_view;capture_error_3;Запись сделана в более новом формате, чем читает эта версия калькулятора;The recording is in a newer format than this version of the calculator reads
+rotation_view;capture_count_hits;Ударов;Hits
+rotation_view;capture_count_imported;будет добавлено;to import
+rotation_view;capture_count_no_member;не из команды;not in the team
+rotation_view;capture_count_unmatched;не распознано;not recognised
+rotation_view;capture_missing_title;Персонажи не из команды, их удары пропущены:;Characters that are not in the team, their hits are skipped:
+rotation_view;capture_unmatched_title;Удары, для которых нет показателя, пропущены:;Hits that match no feature, skipped:
+rotation_view;capture_unknown_char;Неизвестный персонаж;Unknown character
+rotation_view;capture_combine;Объединить одинаковые удары в один элемент;Combine identical hits into one item
+rotation_view;capture_append;Добавить к текущей ротации вместо замены;Add to the current rotation instead of replacing it
+rotation_view;capture_loading_data;Загрузка игровых данных…;Loading game data…
+rotation_view;capture_error_4;Не удалось загрузить игровые данные, нужные для чтения записи;The game data needed to read the recording could not be loaded
+rotation_view;capture_damage_lost;Доля урона записи, которая не будет импортирована;Share of the recorded damage that will not be imported
