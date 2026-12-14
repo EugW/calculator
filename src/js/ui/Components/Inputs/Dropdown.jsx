@@ -386,7 +386,10 @@ function parseText(value) {
 
 function renderItemText(item) {
     if (item.nameStyle) {
-        return <FeatureName text={item.text} nameStyle={item.nameStyle} />;
+        return <FeatureName text={item.text} nameStyle={item.nameStyle} isRawText={item.isRawText} />;
+    }
+    if (item.isRawText) {
+        return item.text;
     }
     return parseText(item.text);
 }

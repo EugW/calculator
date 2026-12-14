@@ -5,6 +5,7 @@ import parse from 'html-react-parser';
 import "../../../css/ui/Tooltip/Artifact.css"
 
 import { Lang } from '../Lang';
+import { getFeatureTitleInfo } from '../FeatureTitle';
 import { Modal } from '../Modal';
 import { FeatureName } from './FeatureName';
 import { waitForCondition } from '../../Utils';
@@ -147,11 +148,13 @@ class ArtifactTooltipWindow extends React.PureComponent {
                 );
             }
 
+            let titleInfo = getFeatureTitleInfo(this.state.feature, feat2 || feat1, lang);
+
             featureBlock = (
                 <table className="gi-tooltip-artifact-feature">
                     <tbody>
                         <tr><th colSpan="4">
-                            <FeatureName text={lang.get('feature_'+ this.state.feature)} result={feat2 || feat1} />
+                            <FeatureName text={titleInfo.text} isRawText={titleInfo.isRaw} result={feat2 || feat1} />
                         </th></tr>
                         <tr></tr>
                         <tr>

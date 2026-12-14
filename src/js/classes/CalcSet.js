@@ -2,6 +2,7 @@ import { BuildData } from "./Build/Data";
 import { CalcObjectArtifacts } from "./CalcObject/Artifacts";
 import { CalcObjectBuffs } from "./CalcObject/Buffs";
 import { CalcObjectCharacter } from "./CalcObject/Character"
+import { CalcObjectCustomHits } from "./CalcObject/CustomHits";
 import { CalcObjectEnemy } from "./CalcObject/Enemy";
 import { CalcObjectFood } from "./CalcObject/Food";
 import { CalcObjectReaction } from "./CalcObject/Reaction";
@@ -14,7 +15,7 @@ import { RotationCompiler } from "./RotationCompiler";
 import { Serializer } from "./Serializer";
 import { normalizeRadianceStellarGlimmer } from "./Build/Settings";
 
-export const objectsNames = ['char', 'weapon', 'artifacts', 'enemy', 'buffs', 'rotation', 'food', 'reaction', 'static'];
+export const objectsNames = ['char', 'weapon', 'artifacts', 'enemy', 'buffs', 'customHits', 'rotation', 'food', 'reaction', 'static'];
 const serializeObjectsNames = ['char', 'weapon', 'artifacts', 'enemy', 'buffs', 'rotation', 'food'];
 
 export class CalcSet {
@@ -24,6 +25,7 @@ export class CalcSet {
         this.artifacts = new CalcObjectArtifacts();
         this.enemy     = new CalcObjectEnemy();
         this.buffs     = new CalcObjectBuffs();
+        this.customHits = new CalcObjectCustomHits();
         this.rotation  = new CalcObjectRotation();
         this.food      = new CalcObjectFood();
         this.reaction  = new CalcObjectReaction();
@@ -180,6 +182,30 @@ export class CalcSet {
 
     getRotation() {
         return this.rotation.get();
+    }
+
+    getCustomHits() {
+        return this.customHits.getList();
+    }
+
+    getCustomHit(id) {
+        return this.customHits.getById(id);
+    }
+
+    addCustomHit(data) {
+        return this.customHits.add(data);
+    }
+
+    updateCustomHit(id, data) {
+        return this.customHits.update(id, data);
+    }
+
+    removeCustomHit(id) {
+        return this.customHits.remove(id);
+    }
+
+    duplicateCustomHit(id) {
+        return this.customHits.duplicate(id);
     }
 
     setFood(type, data, level) {
@@ -606,7 +632,8 @@ export class CalcSet {
     }
 
     serialize() {
-        let result = [1];
+        let hasCustomHits = this.customHits && this.customHits.hasItems();
+        let result = [hasCustomHits ? 2 : 1];
 
         // get user defined settings
         let settings = this.getSettings();
@@ -634,6 +661,10 @@ export class CalcSet {
             result = result.concat(part);
         }
 
+        if (hasCustomHits) {
+            result = result.concat(this.customHits.serialize());
+        }
+
         return result;
     }
 
@@ -641,7 +672,7 @@ export class CalcSet {
         let version = input.shift();
         let result = null;
 
-        if (version == 1) {
+        if (version == 1 || version == 2) {
             result = new CalcSet();
 
             result.char = CalcObjectCharacter.deserialize(input);
@@ -664,6 +695,11 @@ export class CalcSet {
 
             result.food = CalcObjectFood.deserialize(input);
             if (!result.food) return null;
+
+            if (version >= 2) {
+                result.customHits = CalcObjectCustomHits.deserialize(input);
+                if (!result.customHits) return null;
+            }
 
             result.normalizeRadianceStellarGlimmerSettings();
         }

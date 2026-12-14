@@ -13,6 +13,7 @@ import { FullHeight, FullHeightScrollable, FullHeightStatic } from "./FullHeight
 import { TabDisclaimer } from "./Tab";
 import { FeatureTableValues } from "./FeatureTable";
 import { FeatureName } from "./FeatureName";
+import { getFeatureTitleInfo } from "../FeatureTitle";
 
 export function SuggestResult(props) {
     let lang = new Lang();
@@ -173,10 +174,11 @@ function SuggesterFeatures(props) {
             continue;
         }
 
+        let subTitleInfo = getFeatureTitleInfo(feat, features[feat], lang);
         items.push(
             <div className="value-line sub" key={feat}>
                 <div className="value-name">
-                    <FeatureName text={lang.get('feature_' + feat)} result={features[feat]} />
+                    <FeatureName text={subTitleInfo.text} isRawText={subTitleInfo.isRaw} result={features[feat]} />
                 </div>
                 <SuggesterFeaturesValues
                     item={features[feat]}
@@ -185,11 +187,13 @@ function SuggesterFeatures(props) {
         );
     }
 
+    let mainTitleInfo = getFeatureTitleInfo(props.mainFeature, features[props.mainFeature], lang);
+
     return (
         <div className="values">
             <div className="value-line">
                 <div className="value-name">
-                    <FeatureName text={lang.get('feature_' + props.mainFeature)} result={features[props.mainFeature]} />
+                    <FeatureName text={mainTitleInfo.text} isRawText={mainTitleInfo.isRaw} result={features[props.mainFeature]} />
                 </div>
                 <SuggesterFeaturesValues
                     item={features[props.mainFeature]}

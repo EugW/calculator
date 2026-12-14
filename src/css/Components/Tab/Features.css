@@ -85,3 +85,54 @@
 .stat-shield {
     background-position: -80px -20px;
 }
+
+.features-table-block .title {
+    align-items: center;
+    min-width: 0;
+}
+
+.features-table-block .title .flex-spacer {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.features-table-block .custom-hit-actions {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-left: 6px;
+    flex-shrink: 0;
+}
+
+.features-table-block .custom-hit-action {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background-color: #ECE5D8;
+    cursor: pointer;
+    background-image: url("../../../images/icons/rotation_icons_2.png");
+    background-repeat: no-repeat;
+    background-size: 80px 40px;
+    opacity: 0.78;
+}
+
+.features-table-block .custom-hit-action:hover {
+    opacity: 1;
+}
+
+.features-table-block .custom-hit-action.action-edit {
+    background-position: 0 0;
+}
+
+.features-table-block .custom-hit-action.action-delete {
+    background-position: -20px 0;
+}
+
+.features-table-block .custom-hit-action.action-copy {
+    background-position: -40px 0;
+}
+
+.features-table-block .custom-hit-action.action-details {
+    background-position: 0 -20px;
+}

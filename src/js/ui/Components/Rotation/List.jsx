@@ -6,6 +6,7 @@ import "../../../../css/Components/Tab/Rotation/List.css"
 
 import { GroupBox } from "../Inputs/GroupBox";
 import { FeatureName } from "../FeatureName";
+import { getFeatureTitleInfo } from "../../FeatureTitle";
 import { Lang } from "../../Lang";
 import { MAX_DEPTH, Rotation } from "../../../classes/Rotation";
 import { Stats } from "../../../classes/Stats";
@@ -211,6 +212,7 @@ class RotationListItem extends React.Component {
 
 function RotationListFeature(props) {
     let parts = props.item.feature.split('.');
+    let titleInfo = getFeatureTitleInfo(props.item.feature, props.feature.result, lang);
 
     return (
         <div className="rotation-block feature handler">
@@ -223,7 +225,7 @@ function RotationListFeature(props) {
                 />
                 <div className="feature-line">
                     <span className="feature-name">
-                        <FeatureName text={lang.get('feature_' + props.item.feature)} result={props.feature.result} />
+                        <FeatureName text={titleInfo.text} isRawText={titleInfo.isRaw} result={props.feature.result} />
                     </span>
                     <span className="feature-category">{lang.get('feature_rotation.' + parts[0])}</span>
                 </div>
@@ -307,6 +309,7 @@ function RotationLineValues(props) {
 
 function RotationListFeatureInvalid(props) {
     let parts = props.item.feature.split('.');
+    let titleInfo = getFeatureTitleInfo(props.item.feature, null, lang);
 
     return (
         <div className="rotation-block feature handler invalid">
@@ -317,7 +320,7 @@ function RotationListFeatureInvalid(props) {
                     feature={props.feature}
                 />
                 <div className="feature-line">
-                    <span className="feature-name"><FeatureName text={lang.get('feature_' + props.item.feature)} /></span>
+                    <span className="feature-name"><FeatureName text={titleInfo.text} isRawText={titleInfo.isRaw} /></span>
                     <span className="feature-category">{lang.get('feature_rotation.' + parts[0])}</span>
                 </div>
             </div>

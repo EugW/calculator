@@ -94,3 +94,16 @@ features_view;stat_stellarconduct_base;Базовый множитель Звё�
 features_view;stat_stellarconduct_mastery;М. стихий Звёздного проводника;Stellar-Conduct EM Bonus
 features_view;stat_stellarglimmer_mastery;М. стихий Звёздного блеска;Stellar Glimmer EM Bonus
 features_view;block_crit_dmg;Крит урон;Crit Damage
+features_view;comment_custom;Свой;Custom
+features_view;comment_custom_flat;Плоск.;Flat
+features_view;comment_custom_base_multi;Баз. множ.;Base Multi
+features_view;comment_custom_bonus;Бонус удара;Hit Bonus
+features_view;comment_custom_def_ignore;Игнор. защ. удара;Hit DEF Ignore
+features_view;comment_custom_res_shred;Сниж. сопр. удара;Hit RES Shred
+features_view;comment_custom_elevation;Возвышение удара;Hit Elevation
+features_view;comment_custom_threshold;Порог;Threshold
+features_view;comment_custom_cap;Лимит;Cap
+features_view;stat_atk_bonus;Бонус СА;Bonus ATK
+features_view;stat_hp_bonus;Бонус HP;Bonus HP
+features_view;stat_def_bonus;Бонус защ.;Bonus DEF
+features_view;stat_bond_of_life;Долг жизни;Bond of Life

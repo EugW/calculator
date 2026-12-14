@@ -4,6 +4,7 @@ import { CCritDmg, CCritRate } from "./Feature2/Compile/Types/Damage";
 import { CConst } from "./Feature2/Compile/Types/Item";
 import { FeatureCompiler } from "./Feature2/Compiler";
 import { FeatureResult } from "./FeatureResult";
+import { getFeatureTitleInfo } from "../ui/FeatureTitle";
 
 const FIELD_NAMES = process.env.NODE_ENV !== 'production' ? [
     'name', 'category', 'element', 'damageType', 'multipliers', 'condition', 'tags',
@@ -50,6 +51,14 @@ export class Feature2 {
     }
 
     isDamage() {
+        return false;
+    }
+
+    isCustomHit() {
+        return false;
+    }
+
+    isRawTitle() {
         return false;
     }
 
@@ -300,13 +309,8 @@ export class Feature2 {
                 }
 
                 let value = section +'.'+ feature;
-                let title = 'feature_'+ value;
-
-                if (featureData.title) {
-                    title = featureData.title;
-                }
-
-                title = UI.Lang.get(title);
+                let titleInfo = getFeatureTitleInfo(value, featureData, UI.Lang);
+                let title = titleInfo.text;
                 if (featureData.isChild) {
                     title = '• '+ title;
                 }
@@ -314,6 +318,7 @@ export class Feature2 {
                 result.push({
                     value: value,
                     text: title,
+                    isRawText: titleInfo.isRaw,
                     nameStyle: featureData.getNameStyle(buildData),
                     isFeature: true,
                     isSubitem: true,

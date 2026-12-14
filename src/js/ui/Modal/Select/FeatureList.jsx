@@ -8,6 +8,7 @@ import { DialogContainer } from "../../Components/Dialog/Container";
 import { Feature2 } from "../../../classes/Feature2";
 import { FullHeight, FullHeightScrollable, FullHeightStatic } from "../../Components/FullHeight";
 import { FeatureName } from "../../Components/FeatureName";
+import { getFeatureTitleInfo } from "../../FeatureTitle";
 import { Lang } from "../../Lang";
 import { Modal } from "../../Modal";
 import { TitledButton } from "../../Components/Inputs/Buttons";
@@ -150,15 +151,12 @@ function FeatureList(props) {
                 continue;
             }
 
-            let str = 'feature_'+ featName;
-            if (feature.title) {
-                str = feature.title;
-            }
+            let titleInfo = getFeatureTitleInfo(featName, feature, lang);
 
             items.push(
                 <Checkbox
                     key={featName}
-                    title={<FeatureName text={lang.get(str)} result={feature} />}
+                    title={<FeatureName text={titleInfo.text} isRawText={titleInfo.isRaw} result={feature} />}
                     checked={props.selectedNames.includes(featName)}
                     onChange={() => props.onChange(featName)}
                 />
@@ -169,10 +167,11 @@ function FeatureList(props) {
         if (selected[section]) {
             for (let featName of selected[section]) {
                 if (!rendered[featName]) {
+                    let missingInfo = getFeatureTitleInfo(featName, null, lang);
                     items.push(
                         <Checkbox
                             key={featName}
-                            title={<FeatureName text={lang.get('feature_'+ featName)} />}
+                            title={<FeatureName text={missingInfo.text} isRawText={missingInfo.isRaw} />}
                             checked={props.selectedNames.includes(featName)}
                             onChange={() => props.onChange(featName)}
                         />

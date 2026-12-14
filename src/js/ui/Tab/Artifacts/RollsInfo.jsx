@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { FeatureName } from '../../Components/FeatureName';
+import { getFeatureTitleInfo } from '../../FeatureTitle';
 import { GroupBox } from '../../Components/Inputs/GroupBox';
 import { Lang } from '../../Lang';
 import { substatCheck } from '../../../classes/SubstatCheck';
@@ -106,6 +107,8 @@ export class RollsInfo extends React.Component {
             return null;
         }
 
+        let titleInfo = getFeatureTitleInfo(this.props.feature, featureResult, lang);
+
         return (
             <GroupBox title={lang.get('artifact_view.useful_rolls')}>
                 <div className="arifacts-stat-info-line">
@@ -115,7 +118,8 @@ export class RollsInfo extends React.Component {
                 {items}
                 <div className="feature-roll-remark">
                     {lang.get('stat_view.for_feature')}: <FeatureName
-                        text={lang.get('feature_'+ this.props.feature)}
+                        text={titleInfo.text}
+                        isRawText={titleInfo.isRaw}
                         result={featureResult}
                     />
                 </div>

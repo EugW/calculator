@@ -8,6 +8,7 @@ import { Lang } from "../../Lang";
 import { NumberInput, RadioList } from "../../Components/Inputs/Input";
 import { TitledButton } from "../../Components/Inputs/Buttons";
 import { Feature2 } from "../../../classes/Feature2";
+import { Rotation } from "../../../classes/Rotation";
 
 let lang = new Lang();
 
@@ -35,7 +36,7 @@ export class RotationFeatureModal extends React.PureComponent {
     show(data, saveCallback) {
         this.featureItems = Feature2.buildDropdown(this.props.build, {checkCallback: (feat) => {
             if (!feat.usedInRotation()) return false;
-            if (!DB.Features.Rotation.getByName(feat.getName())) return false;
+            if (!Rotation.isSupportedFeature(feat.getName())) return false;
             return true;
         }});
 

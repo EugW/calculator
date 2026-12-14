@@ -136,6 +136,9 @@ feature_rotation;pyro;Пиро урон;Pyro DMG
 feature_rotation;reaction;Трансформ. реакции;Transform. Reactions
 feature_rotation;lunarreaction;Лунные реакции;Lunar Reactions
 feature_rotation;lunardirect;Лунный урон;Direct Lunar DMG
+feature_rotation;stellarconduct;Звёздный проводник;Stellar-Conduct DMG
+feature_rotation;stellarswirl;Звёздное рассеивание;Stellar Swirl DMG
+feature_rotation;custom;Свой удар;Custom Hit
 feature_rotation;skill;Элемент. навык;Elemental Skill
 feature_rotation;total;Урона всего;Total DMG
 feature_rotation;heal_total;Лечения всего;Total Healing
@@ -143,6 +146,7 @@ feature_rotation;heal_total_self;Лечение персонажа;Self healing
 feature_rotation;heal_total_party;Лечения членов отряда;Party members healing
 feature_section;attack;Атака;Attack
 feature_section;burst;Взрыв стихий;Elemental Burst
+feature_section;custom;Пользовательские удары;Custom Hits
 feature_section;other;Прочее;Other
 feature_section;reaction;Элементальные реакции;Elemental Reactions
 feature_section;rotation;Ротация;Rotation

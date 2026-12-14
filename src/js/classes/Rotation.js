@@ -1,4 +1,5 @@
 import { Condition } from "./Condition";
+import { CUSTOM_HIT_FEATURE_PREFIX, parseCustomHitFeatureName } from "./CustomHit";
 import { Serializer } from "./Serializer";
 import { Stats } from "./Stats";
 
@@ -14,6 +15,7 @@ const ITEM_TYPE_CONDITION = 2;
 const ITEM_TYPE_REPEAT = 3;
 const ITEM_TYPE_UPTIME = 4;
 const ITEM_TYPE_ACTION = 5;
+const ITEM_TYPE_CUSTOM_FEATURE = 6;
 
 export class Rotation {
     constructor(data) {
@@ -246,6 +248,11 @@ export class Rotation {
         return 0;
     }
 
+    static isSupportedFeature(name) {
+        if (!name) return false;
+        return !!(parseCustomHitFeatureName(name) || DB.Features.Rotation.getByName(name));
+    }
+
     static getEnemyByCondition(condId) {
         for (const enemy of DB.Enemies.getList()) {
             for (const cond of enemy.getConditions()) {
@@ -271,14 +278,23 @@ function serializeItems(items) {
         result.push(item.collapsed ? 1 : 0);
 
         if (item.type == 'feature') {
-            let id = DB.Features.Rotation.getByName(item.feature);
-
-            if (id) {
+            let customId = parseCustomHitFeatureName(item.feature);
+            if (customId) {
                 ++count;
-                result.push(ITEM_TYPE_FEATURE);
-                result.push(id);
+                result.push(ITEM_TYPE_CUSTOM_FEATURE);
+                result.push(customId);
                 result.push(Math.max(1, item.count));
                 result.push(item.reaction || 0); // reaction
+            } else {
+                let id = DB.Features.Rotation.getByName(item.feature);
+
+                if (id) {
+                    ++count;
+                    result.push(ITEM_TYPE_FEATURE);
+                    result.push(id);
+                    result.push(Math.max(1, item.count));
+                    result.push(item.reaction || 0); // reaction
+                }
             }
         } else if (item.type == 'condition') {
             let data = Rotation.getConditionData(item);
@@ -352,6 +368,15 @@ function deserializeItems(input, counter, version) {
 
             if (!item.feature) return null;
 
+            item.count = Math.max(1, input.shift());
+            item.reaction = input.shift();
+        } else if (type == ITEM_TYPE_CUSTOM_FEATURE) {
+            item.type = 'feature';
+
+            let customId = input.shift();
+            if (!Number.isInteger(customId) || customId < 1) return null;
+
+            item.feature = CUSTOM_HIT_FEATURE_PREFIX + customId;
             item.count = Math.max(1, input.shift());
             item.reaction = input.shift();
         } else if (type == ITEM_TYPE_CONDITION) {

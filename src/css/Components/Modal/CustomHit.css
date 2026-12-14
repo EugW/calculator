@@ -1,0 +1,310 @@
+.dialog.custom-hit-modal {
+    max-width: calc(100vw - 64px);
+}
+
+.dialog.custom-hit-modal .dialog-wrapper {
+    max-height: calc(100dvh - 90px);
+}
+
+.dialog.custom-hit-modal .dialog-caption {
+    flex-shrink: 0;
+}
+
+.dialog.custom-hit-modal .dialog-content {
+    min-height: 0;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.dialog.custom-hit-modal .dialog-content > .full-height {
+    min-height: 0;
+}
+
+.dialog.custom-hit-modal .dialog-content > .full-height > .content {
+    min-height: 0;
+}
+
+.custom-hit-modal .custom-hit-preview {
+    margin-bottom: 6px;
+    border-radius: 12px;
+    background-color: rgba(23, 17, 16, 0.55);
+    border: 1px solid #626770;
+    overflow: hidden;
+}
+
+.custom-hit-modal .custom-hit-preview .feature-table-header {
+    align-items: center;
+    padding: 5px 0 3px;
+    border-bottom: 1px solid rgba(98, 103, 112, 0.45);
+    color: #D3BC8E;
+    font-size: 13px;
+}
+
+.custom-hit-modal .custom-hit-preview .feature-table-header .flex-spacer {
+    padding: 3px 6px 3px 10px;
+}
+
+.custom-hit-modal .custom-hit-preview .feature-table-header .item:last-child {
+    padding-right: 14px;
+}
+
+.custom-hit-modal .custom-hit-preview-row {
+    display: flex;
+    align-items: center;
+    padding: 5px 11px 6px 10px;
+    min-height: 30px;
+    box-sizing: border-box;
+}
+
+.custom-hit-modal .custom-hit-preview-title {
+    flex-grow: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.custom-hit-modal .custom-hit-preview-icon {
+    flex-shrink: 0;
+    width: 20px;
+    padding: 3px;
+}
+
+.custom-hit-modal .custom-hit-preview-icon > div {
+    width: 20px;
+    height: 20px;
+    background-size: 120px 40px;
+    background-image: url("../../../images/icons/element_40_v2.png");
+}
+
+.custom-hit-modal .custom-hit-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 4px;
+    min-height: 30px;
+}
+
+.custom-hit-modal .custom-hit-label {
+    width: 155px;
+    flex-shrink: 0;
+    text-align: right;
+    color: #ECE5D8;
+    font-size: 13px;
+}
+
+.custom-hit-modal .custom-hit-control {
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 6px;
+}
+
+.custom-hit-modal .custom-hit-control .inputs-text,
+.custom-hit-modal .custom-hit-control .dropdown-wrapper {
+    width: 100%;
+}
+
+.custom-hit-modal .custom-hit-control .custom-hit-num {
+    width: 90px;
+}
+
+.custom-hit-modal .custom-hit-unit {
+    color: #BEAEA9;
+    font-size: 13px;
+    flex-shrink: 0;
+}
+
+.custom-hit-modal .custom-hit-mult-row {
+    border: 1px solid rgba(98, 103, 112, 0.55);
+    border-radius: 12px;
+    background: rgba(20, 22, 30, 0.45);
+    padding: 6px 8px;
+    margin: 5px 4px;
+}
+
+.custom-hit-modal .custom-hit-mult-main {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.custom-hit-modal .custom-hit-mult-val {
+    width: 82px;
+}
+
+.custom-hit-modal .custom-hit-mult-stat {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.custom-hit-modal .custom-hit-mult-stat .dropdown-wrapper {
+    width: 100%;
+}
+
+.custom-hit-modal .custom-hit-mult-preview {
+    color: #D3BC8E;
+    font-size: 12px;
+    white-space: nowrap;
+    min-width: 64px;
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.custom-hit-modal .custom-hit-mult-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1px solid #626770;
+    background-color: rgba(236, 229, 216, 0.16);
+    color: #ECE5D8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    font-size: 13px;
+    line-height: 1;
+    user-select: none;
+}
+
+.custom-hit-modal .custom-hit-mult-btn:hover {
+    background-color: rgba(236, 229, 216, 0.3);
+}
+
+.custom-hit-modal .custom-hit-mult-btn.active {
+    background-color: #ECE5D8;
+    color: #3B4255;
+    border-color: #ECE5D8;
+}
+
+.custom-hit-modal .custom-hit-mult-btn.remove {
+    color: #ff9c9c;
+    border-color: rgba(255, 130, 130, 0.5);
+}
+
+.custom-hit-modal .custom-hit-mult-adv {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed rgba(98, 103, 112, 0.45);
+}
+
+.custom-hit-modal .custom-hit-mult-adv-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: #BEAEA9;
+}
+
+.custom-hit-modal .custom-hit-mult-adv-item.secondary-stat {
+    flex: 1 1 180px;
+    min-width: 150px;
+}
+
+.custom-hit-modal .custom-hit-mult-adv-item.secondary-stat .dropdown-wrapper {
+    flex: 1 1 auto;
+    min-width: 110px;
+}
+
+.custom-hit-modal .custom-hit-mult-adv-num {
+    width: 72px;
+}
+
+.custom-hit-modal .custom-hit-mult-actions {
+    display: flex;
+    justify-content: flex-start;
+    padding: 4px 4px 2px;
+}
+
+.custom-hit-modal .custom-hit-flags {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 10px;
+    padding: 4px 8px;
+}
+
+.custom-hit-modal .custom-hit-flags .checkbox-wrapper {
+    height: auto;
+    min-height: 28px;
+    align-items: center;
+}
+
+.custom-hit-modal .custom-hit-flags .checkbox-switcher {
+    margin-top: 0;
+}
+
+.custom-hit-modal .custom-hit-flags .checkbox-label {
+    line-height: 18px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+.custom-hit-modal .custom-hit-bonuses-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    height: 24px;
+    line-height: 24px;
+    color: #D3BC8E;
+    font-size: 15px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.custom-hit-modal .custom-hit-bonuses-arrow {
+    position: absolute;
+    right: 10px;
+    font-size: 13px;
+}
+
+.custom-hit-modal .custom-hit-bonuses-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 12px;
+    padding: 4px 6px;
+}
+
+.custom-hit-modal .custom-hit-bonus-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+}
+
+.custom-hit-modal .custom-hit-bonus-label {
+    flex: 1 1 auto;
+    text-align: right;
+    font-size: 12px;
+    color: #ECE5D8;
+}
+
+.custom-hit-modal .custom-hit-bonus-num {
+    width: 72px;
+}
+
+.custom-hit-modal .custom-hit-footer {
+    margin-top: 4px;
+}
+
+.narrow .custom-hit-modal .custom-hit-label {
+    width: 115px;
+}
+
+.narrow .custom-hit-modal .custom-hit-flags,
+.narrow .custom-hit-modal .custom-hit-bonuses-grid {
+    grid-template-columns: 1fr;
+}
+
+.narrow .custom-hit-modal .custom-hit-mult-main {
+    flex-wrap: wrap;
+}

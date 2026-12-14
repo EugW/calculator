@@ -1,0 +1,62 @@
+category;name;rus;eng
+custom_hit;default_name;Пользовательский удар;Custom Hit
+custom_hit;add_button;Свой удар;Custom Hit
+custom_hit;modal_title_create;Новый удар;New Custom Hit
+custom_hit;modal_title_edit;Редактировать удар;Edit Custom Hit
+custom_hit;preview;Предпросмотр;Preview
+custom_hit;edit;Редактировать;Edit
+custom_hit;duplicate;Дублировать;Duplicate
+custom_hit;delete;Удалить;Delete
+custom_hit;confirm_delete;Удалить выбранный пользовательский удар?;Delete this custom hit?
+custom_hit;section_general;Основные параметры;General
+custom_hit;section_multipliers;Множители;Multipliers
+custom_hit;section_mechanics;Механики;Mechanics
+custom_hit;section_bonuses;Бонусы удара;Per-Hit Bonuses
+custom_hit;field_name;Название;Name
+custom_hit;copy_from;Копировать из удара;Copy from hit
+custom_hit;copy_placeholder;— Выберите удар —;— Select a hit —
+custom_hit;field_formula;Формула урона;Damage Formula
+custom_hit;field_damage_type;Тип урона;Damage Type
+custom_hit;field_element;Элемент;Element
+custom_hit;field_base_multi;Множитель базового урона;Base DMG Multiplier
+custom_hit;field_reaction;Реакция;Reaction
+custom_hit;formula_damage;Обычный урон;Standard Damage
+custom_hit;formula_lunar_charged;Прямой Лунный заряд;Direct Lunar-Charged
+custom_hit;formula_lunar_bloom;Прямая Лунная бутонизация;Direct Lunar-Bloom
+custom_hit;formula_lunar_crystallize;Прямая Лунная кристаллизация;Direct Lunar-Crystallize
+custom_hit;formula_stellar_conduct;Прямой Звёздный проводник;Direct Stellar-Conduct
+custom_hit;formula_stellar_swirl;Прямое Звёздное рассеивание;Direct Stellar Swirl
+custom_hit;element_char;Элемент персонажа;Character's Element
+custom_hit;reaction_context;Как во вкладке / ротации;Follow tab / rotation
+custom_hit;reaction_none;Без реакции;Cannot React
+custom_hit;reaction_vaporize;Всегда Пар;Force Vaporize
+custom_hit;reaction_melt;Всегда Таяние;Force Melt
+custom_hit;reaction_quicken;Всегда Стимуляция;Force Quicken
+custom_hit;flag_can_crit;Может критовать;Can Crit
+custom_hit;flag_always_crit;Гарантированный крит;Guaranteed Crit
+custom_hit;flag_allow_infusion;Учитывать инфузию;Allow Infusion
+custom_hit;flag_plunge_shockwave;Ударная волна падения;Plunge Shockwave
+custom_hit;flag_weak_spot;Уязвимое место;Weak Spot Shot
+custom_hit;flag_external_buffs;Внешние плоские баффы;External Flat Buffs
+custom_hit;flag_ignore_def;Игнорировать защиту;Ignore Enemy DEF
+custom_hit;flag_ignore_res;Игнорировать сопротивление;Ignore Enemy RES
+custom_hit;bonus_dmg;Бонус урона;DMG Bonus
+custom_hit;bonus_reaction_dmg;Бонус урона реакции;Reaction DMG Bonus
+custom_hit;bonus_stellar_dmg;Бонус Звёздного урона;Stellar DMG Bonus
+custom_hit;bonus_res_shred;Снижение сопротивления;Enemy RES Shred
+custom_hit;bonus_elevation;Возвышение;Elevation
+custom_hit;none;Нет;None
+custom_hit;scaling_group_primary;Основные;Primary
+custom_hit;scaling_group_secondary;Вторичные (%);Secondary (%)
+custom_hit;scaling_group_damage;Бонусы урона (%);DMG Bonus (%)
+custom_hit;stat_flat;Плоское значение;Flat Value
+custom_hit;stat_atk_bonus;Бонус СА;Bonus ATK
+custom_hit;stat_hp_bonus;Бонус HP;Bonus HP
+custom_hit;stat_def_bonus;Бонус защиты;Bonus DEF
+custom_hit;stat_bond_of_life;Долг жизни;Bond of Life
+custom_hit;add_scaling;Добавить множитель;Add Scaling
+custom_hit;remove_scaling;Удалить множитель;Remove Scaling
+custom_hit;above;Свыше;Above
+custom_hit;cap;Лимит;Cap
+custom_hit;row_preview_tooltip;Вклад в базовый урон;Base DMG contribution
+custom_hit;row_advanced_tooltip;Доп. множитель, порог и лимит;Secondary stat, threshold & cap

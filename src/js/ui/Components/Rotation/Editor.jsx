@@ -98,7 +98,7 @@ export class RotationEditor extends React.Component {
 
         if (item.type == 'feature') {
             this.featureModal.show(item, (data) => {
-                if (data && DB.Features.Rotation.getByName(data.feature)) {
+                if (data && Rotation.isSupportedFeature(data.feature)) {
                     data.type = "feature";
                     this.rotation.replaceItem(index, data);
                     this.triggerRotationUpdate();

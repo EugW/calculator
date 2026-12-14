@@ -93,12 +93,14 @@ export class FeatureViewTree extends React.Component {
             }
         }
 
+        let customResShred = this.props.feature.getCustomResShred ? this.props.feature.getCustomResShred() : 0;
+
         let processOpts = {
             dontInsertVariables: true,
             dontProcessStaticValues: true,
             staticStats: staticStats,
             processResistance: true,
-            resistanceValue: buildData.getResistance(element),
+            resistanceValue: buildData.getResistance(element) - customResShred,
         };
 
         let items = [];

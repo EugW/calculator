@@ -7,9 +7,11 @@ import { Dropdown } from '../Components/Inputs/Dropdown';
 import { Feature } from '../../classes/Feature';
 import { FeatureTableHeader, FeatureTableValues } from '../Components/FeatureTable';
 import { FeatureName } from '../Components/FeatureName';
+import { getFeatureTitleInfo } from '../FeatureTitle';
 import { FeatureViewTree } from './Features/Tree';
 import { FullHeight, FullHeightStatic, FullHeightFloatTitle, FloatTitleBlock, FullHeightScrollable } from '../Components/FullHeight';
 import { Lang } from '../Lang';
+import { CustomHitModal } from '../Modal/CustomHit';
 import { ReactTab } from '../Components/Tab';
 import { Tab } from "../Tab";
 import { Feature2 } from '../../classes/Feature2';
@@ -146,6 +148,7 @@ class FeaturesView extends React.Component {
                             isChild: feature.getIsChild(),
                             hits: feature.getHits(),
                             feature: result[resultName],
+                            customHitId: feature.isCustomHit && feature.isCustomHit() ? feature.getCustomHitId() : 0,
                         });
                     }
                 }
@@ -181,6 +184,43 @@ class FeaturesView extends React.Component {
         this.setState({view: name});
     }
 
+    handleCreateCustomHit() {
+        this.customHitModal.show(null, (hitData) => {
+            if (hitData) {
+                this.props.app.addCustomHit(hitData);
+            }
+        });
+    }
+
+    handleEditCustomHit(customHitId) {
+        let hit = this.props.app.currentSet().getCustomHit(customHitId);
+        if (!hit) return;
+
+        this.customHitModal.show(hit, (hitData) => {
+            if (hitData) {
+                this.props.app.updateCustomHit(customHitId, hitData);
+            }
+        });
+    }
+
+    handleDuplicateCustomHit(customHitId) {
+        this.props.app.duplicateCustomHit(customHitId);
+    }
+
+    handleDeleteCustomHit(customHitId) {
+        UI.ConfirmWindow.show('modal.confirm', 'custom_hit.confirm_delete', () => {
+            this.props.app.removeCustomHit(customHitId);
+        });
+    }
+
+    handleInspectCustomHit(featureName) {
+        this.props.app.setFeature(featureName);
+        this.setState({
+            feature: featureName,
+            view: 'detail',
+        });
+    }
+
     getContentList() {
         let sections = this.getFeatureItems();
         let items = [];
@@ -188,7 +228,13 @@ class FeaturesView extends React.Component {
         for (let section of sections) {
             items.push(
                 <FloatTitleBlock key={section.name} title={lang.get('feature_section.'+ section.name)}>
-                    <FeaturesTableBlock items={section.items} />
+                    <FeaturesTableBlock
+                        items={section.items}
+                        onEditCustomHit={(id) => this.handleEditCustomHit(id)}
+                        onDuplicateCustomHit={(id) => this.handleDuplicateCustomHit(id)}
+                        onDeleteCustomHit={(id) => this.handleDeleteCustomHit(id)}
+                        onInspectCustomHit={(name) => this.handleInspectCustomHit(name)}
+                    />
                 </FloatTitleBlock>
             );
         }
@@ -202,6 +248,11 @@ class FeaturesView extends React.Component {
                             items={REACTION_ITEMS}
                             selected={this.state.reaction}
                             onChange={(item) => this.handleReaction(item.value)}
+                        />
+                        <TitledButton
+                            icon="icon-add"
+                            title={lang.get('custom_hit.add_button')}
+                            onClick={() => this.handleCreateCustomHit()}
                         />
                         <TitledButton
                             icon="icon-ok"
@@ -227,7 +278,7 @@ class FeaturesView extends React.Component {
         let feature = build.getFeatureByName(this.state.feature);
         let selectedFeature = this.state.feature;
 
-        if (!feature.hasDetails()) {
+        if (!feature || !feature.hasDetails()) {
             feature = null;
 
             for (let i of dropdownItems) {
@@ -284,6 +335,11 @@ class FeaturesView extends React.Component {
                 <FullHeight>
                     {this.state.view == 'detail' ? this.getContentDetail() : this.getContentList()}
                 </FullHeight>
+                <CustomHitModal
+                    ref={(obj) => this.customHitModal = obj}
+                    app={this.props.app}
+                    reaction={this.state.reaction}
+                />
             </ReactTab>
         );
     }
@@ -300,12 +356,8 @@ function FeaturesTableBlock(props) {
             classes.push('odd');
         }
 
-        let str = 'feature_'+ item.name;
-        if (item.feature.title) {
-            str = item.feature.title;
-        }
-
-        let title = lang.get(str);
+        let titleInfo = getFeatureTitleInfo(item.name, item.feature, lang);
+        let title = titleInfo.text;
 
         if (item.isChild) {
             classes.push('optional');
@@ -319,7 +371,33 @@ function FeaturesTableBlock(props) {
         items.push(
             <div className={classes.join(' ')} key={item.subItemId || item.name}>
                 <div className="title">
-                    <span className="flex-spacer"><FeatureName text={title} result={item.feature} /></span>
+                    <span className="flex-spacer">
+                        <FeatureName text={title} isRawText={titleInfo.isRaw} result={item.feature} />
+                    </span>
+                    {item.customHitId ? (
+                        <div className="custom-hit-actions">
+                            <div
+                                className="custom-hit-action action-details"
+                                data-tooltip={lang.get('features_view.details')}
+                                onClick={() => props.onInspectCustomHit(item.name)}
+                            />
+                            <div
+                                className="custom-hit-action action-edit"
+                                data-tooltip={lang.get('custom_hit.edit')}
+                                onClick={() => props.onEditCustomHit(item.customHitId)}
+                            />
+                            <div
+                                className="custom-hit-action action-copy"
+                                data-tooltip={lang.get('custom_hit.duplicate')}
+                                onClick={() => props.onDuplicateCustomHit(item.customHitId)}
+                            />
+                            <div
+                                className="custom-hit-action action-delete"
+                                data-tooltip={lang.get('custom_hit.delete')}
+                                onClick={() => props.onDeleteCustomHit(item.customHitId)}
+                            />
+                        </div>
+                    ) : null}
                     {item.portion ? <span>{item.portion.toFixed(1)}%</span> : ''}
                 </div>
                 <div className="icon"><div className={'stat-'+ (item.icon || item.feature.icon)} /></div>

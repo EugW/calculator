@@ -14,9 +14,12 @@ export function FeatureName(props) {
         classNames.push(props.className);
     }
 
+    let raw = !!(props.isRawText || (props.result && props.result.isRawTitle));
+    let content = props.text !== undefined ? props.text : props.children;
+
     return (
         <span className={classNames.join(' ')}>
-            {parseText(props.text !== undefined ? props.text : props.children)}
+            {raw ? content : parseText(content)}
         </span>
     );
 }

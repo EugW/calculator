@@ -239,6 +239,34 @@ export class App {
         return this.currentSet().getRotation();
     }
 
+    getCustomHits() {
+        return this.currentSet().getCustomHits();
+    }
+
+    addCustomHit(data) {
+        let hit = this.currentSet().addCustomHit(data);
+        this.refresh();
+        return hit;
+    }
+
+    updateCustomHit(id, data) {
+        let hit = this.currentSet().updateCustomHit(id, data);
+        this.refresh();
+        return hit;
+    }
+
+    removeCustomHit(id) {
+        let removed = this.currentSet().removeCustomHit(id);
+        this.refresh();
+        return removed;
+    }
+
+    duplicateCustomHit(id) {
+        let hit = this.currentSet().duplicateCustomHit(id);
+        this.refresh();
+        return hit;
+    }
+
     getSettings() {
         let settings = this.currentSet().getSettings();
         return settings;

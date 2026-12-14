@@ -7,6 +7,7 @@ import { Dropdown } from '../Components/Inputs/Dropdown';
 import { Feature2 } from '../../classes/Feature2';
 import { FeatureTableHeader, FeatureTableValues } from '../Components/FeatureTable';
 import { FeatureName } from '../Components/FeatureName';
+import { getFeatureTitleInfo } from '../FeatureTitle';
 import { FullHeight, FullHeightScrollable, FullHeightStatic } from '../Components/FullHeight';
 import { Lang } from '../Lang';
 import { Radio } from '../Components/Inputs/Input';
@@ -428,6 +429,7 @@ export class CompareItem extends React.Component {
                 continue;
             }
 
+            let featTitleInfo = getFeatureTitleInfo(feature, this.props.itemFeatures[feature], lang);
             featureItems.push(
                 <div
                     key={feature}
@@ -435,7 +437,8 @@ export class CompareItem extends React.Component {
                 >
                     <div className="more-info">
                         <FeatureName
-                            text={lang.get('feature_' + feature)}
+                            text={featTitleInfo.text}
+                            isRawText={featTitleInfo.isRaw}
                             result={this.props.itemFeatures[feature]}
                         />
                     </div>
