@@ -5161,6 +5161,51 @@ export const charTables = {
 			base: 100,
 		}),
 	],
+	Danica: [
+		new StatTableAscensionScale({
+			stat: 'atk_base',
+			base: 26.2542,
+			ascension: new StatTable('', [22.509, 38.5022, 59.8264, 75.8196, 91.8129, 107.8061]),
+			scale: charScales.s5atk,
+		}),
+		new StatTableAscensionScale({
+			stat: 'atk_percent',
+			base: 0,
+			ascension: new StatTable('', [0, 7.2, 14.4, 14.4, 21.6, 28.8]),
+		}),
+		new StatTableAscensionScale({
+			stat: 'burst_energy_cost',
+			base: 60,
+		}),
+		new StatTableAscensionScale({
+			stat: 'charged_stamina_cost',
+			base: 40,
+		}),
+		new StatTableAscensionScale({
+			stat: 'crit_dmg_base',
+			base: 50,
+		}),
+		new StatTableAscensionScale({
+			stat: 'crit_rate_base',
+			base: 5,
+		}),
+		new StatTableAscensionScale({
+			stat: 'def_base',
+			base: 60.4283,
+			ascension: new StatTable('', [51.813, 88.6275, 137.7135, 174.528, 211.3425, 248.157]),
+			scale: charScales.s5hp,
+		}),
+		new StatTableAscensionScale({
+			stat: 'hp_base',
+			base: 1015.2858,
+			ascension: new StatTable('', [870.5158, 1489.0402, 2313.7393, 2932.2637, 3550.788, 4169.3125]),
+			scale: charScales.s5hp,
+		}),
+		new StatTableAscensionScale({
+			stat: 'recharge_base',
+			base: 100,
+		}),
+	],
 	Alyosha: [
 		new StatTableAscensionScale({
 			stat: 'atk_base',
@@ -5200,6 +5245,43 @@ export const charTables = {
 			stat: 'recharge_base',
 			base: 100,
 			ascension: new StatTable('', [0, 6.67, 13.33, 13.33, 20, 26.67]),
+		}),
+	],
+	Anastasya: [
+		new StatTableAscensionScale({
+			stat: 'atk_base',
+			base: 27.7438,
+			ascension: new StatTable('', [23.7861, 40.6867, 63.2208, 80.1215, 97.0221, 113.9227]),
+			scale: charScales.s5atk,
+		}),
+		new StatTableAscensionScale({
+			stat: 'burst_energy_cost',
+			base: 50,
+		}),
+		new StatTableAscensionScale({
+			stat: 'crit_dmg_base',
+			base: 50,
+			ascension: new StatTable('', [0, 9.6, 19.2, 19.2, 28.8, 38.4]),
+		}),
+		new StatTableAscensionScale({
+			stat: 'crit_rate_base',
+			base: 5,
+		}),
+		new StatTableAscensionScale({
+			stat: 'def_base',
+			base: 60.6078,
+			ascension: new StatTable('', [51.9669, 88.8907, 138.1225, 175.0464, 211.9702, 248.8941]),
+			scale: charScales.s5hp,
+		}),
+		new StatTableAscensionScale({
+			stat: 'hp_base',
+			base: 991.4528,
+			ascension: new StatTable('', [850.0811, 1454.0862, 2259.4263, 2863.4312, 3467.4363, 4071.4412]),
+			scale: charScales.s5hp,
+		}),
+		new StatTableAscensionScale({
+			stat: 'recharge_base',
+			base: 100,
 		}),
 	],
 	Odette: [

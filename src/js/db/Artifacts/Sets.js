@@ -62,6 +62,8 @@ import { CelestialGift } from "./Set/CelestialGift.js"
 import { DisenchantmentInDeepShadow } from "./Set/DisenchantmentInDeepShadow.js"
 import { ScarletProof } from "./Set/ScarletProof.js"
 import { HeartOfTheFurnace } from "./Set/HeartOfTheFurnace.js"
+import { EpochalAdvent } from "./Set/EpochalAdvent.js"
+import { EmpyreanSojourn } from "./Set/EmpyreanSojourn.js"
 
 export const Sets = new DbObjectListArtifactSets({
     Adventurer: Adventurer, // 1
@@ -127,4 +129,6 @@ export const Sets = new DbObjectListArtifactSets({
     DisenchantmentInDeepShadow: DisenchantmentInDeepShadow, // 61
     ScarletProof: ScarletProof, // 62
     HeartOfTheFurnace: HeartOfTheFurnace, // 63
+    EpochalAdvent: EpochalAdvent, // 64
+    EmpyreanSojourn: EmpyreanSojourn, // 65
 });

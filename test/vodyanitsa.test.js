@@ -43,12 +43,12 @@ function applyConditions(data, conditions) {
     }
 }
 
-test("Vodyanitsa is character 127 and is hidden by default", () => {
+test("Vodyanitsa is character 127 and is available by default", () => {
     expect(DB.Chars.get("Vodyanitsa")).toBe(Vodyanitsa);
     expect(DB.Chars.getById(127)).toBe(Vodyanitsa);
-    expect(DB.Chars.getKeys()).not.toContain("Vodyanitsa");
+    expect(DB.Chars.getByGameId(10000140)).toBe(Vodyanitsa);
+    expect(DB.Chars.getKeys()).toContain("Vodyanitsa");
     expect(DB.Chars.getKeys(true)).toContain("Vodyanitsa");
-    expect(DB.Chars.getByGameId(10000140)).toBeUndefined();
     expect(Vodyanitsa.getId()).toBe(127);
     expect(Vodyanitsa.getGameId()).toEqual([10000140]);
     const ids = DB.Chars.getKeys(true).map((key) => DB.Chars.get(key).getId());

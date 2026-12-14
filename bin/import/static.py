@@ -266,7 +266,9 @@ char_ids = {
     10000137: 'Valeriy',
     10000140: 'Vodyanitsa',
     10000143: 'Vesna',
+    10000147: 'Danica',
     10000148: 'Alyosha',
+    10000149: 'Anastasya',
     10000150: 'Odette',
 }
 

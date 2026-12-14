@@ -47,17 +47,18 @@
 .weapon-icon-bow-astral-vultures-crimson-plumage {background-image: url("../../images/weapons/bow/bow_qoyllorsnova.png")}
 .weapon-icon-bow-the-daybreak-chronicles {background-image: url("../../images/weapons/bow/bow_arianna.png")}
 .weapon-icon-bow-golden-frostbound-oath {background-image: url("../../images/weapons/bow/bow_alkonost.png")}
+.weapon-icon-bow-silverdawn {background-image: url("../../images/weapons/bow/bow_ullr.png")}
 .weapon-icon-bow-hunters-bow {background-image: url("../../images/weapons/bow/bow_hunters.png")}
 .sprite-weapon-bow.sprite-24 {
-	background-image: url("../../images/sprites/weapon_bow_3e3909b59d3e154a330d0c5f06681b30.png");
+	background-image: url("../../images/sprites/weapon_bow_00d70611cb4d11ce565229aa601dc3ad.png");
 	background-size: 120px 264px;
 }
 .sprite-weapon-bow.sprite-40 {
-	background-image: url("../../images/sprites/weapon_bow_e2ecebfad9fb4fbde07b3dc5f0341e21.png");
+	background-image: url("../../images/sprites/weapon_bow_9882f192cbfc1760be653446419e27f9.png");
 	background-size: 200px 440px;
 }
 .sprite-weapon-bow.sprite-60 {
-	background-image: url("../../images/sprites/weapon_bow_7e6bbb5605181da60425f13f8e519ddd.png");
+	background-image: url("../../images/sprites/weapon_bow_1998f97117aaf9a4c07f378283e1acd5.png");
 	background-size: 300px 660px;
 }
 .sprite.weapon-icon-bow-unknown {background-position: 0 0}
@@ -109,7 +110,8 @@
 .sprite.weapon-icon-bow-astral-vultures-crimson-plumage {background-position: 25% 90%}
 .sprite.weapon-icon-bow-the-daybreak-chronicles {background-position: 50% 90%}
 .sprite.weapon-icon-bow-golden-frostbound-oath {background-position: 75% 90%}
-.sprite.weapon-icon-bow-hunters-bow {background-position: 100% 90%}
+.sprite.weapon-icon-bow-silverdawn {background-position: 100% 90%}
+.sprite.weapon-icon-bow-hunters-bow {background-position: 0 100%}
 
 @media
 only screen and (-webkit-min-device-pixel-ratio: 2),
@@ -167,8 +169,9 @@ only screen and (                min-resolution: 2dppx) {
 	.weapon-icon-bow-astral-vultures-crimson-plumage {background-image: url("../../images/weapons/bow/bow_qoyllorsnova_2x.png")}
 	.weapon-icon-bow-the-daybreak-chronicles {background-image: url("../../images/weapons/bow/bow_arianna_2x.png")}
 	.weapon-icon-bow-golden-frostbound-oath {background-image: url("../../images/weapons/bow/bow_alkonost_2x.png")}
+	.weapon-icon-bow-silverdawn {background-image: url("../../images/weapons/bow/bow_ullr_2x.png")}
 	.weapon-icon-bow-hunters-bow {background-image: url("../../images/weapons/bow/bow_hunters_2x.png")}
-	.sprite-weapon-bow.sprite-24 {background-image: url("../../images/sprites/weapon_bow_91cce9e6b5a5ad8b66f2fcf6ed769424.png")}
-	.sprite-weapon-bow.sprite-40 {background-image: url("../../images/sprites/weapon_bow_a4c049718c032c47b834553736da580b.png")}
-	.sprite-weapon-bow.sprite-60 {background-image: url("../../images/sprites/weapon_bow_94b70dd9664c714d75834fed8a92a20b.png")}
+	.sprite-weapon-bow.sprite-24 {background-image: url("../../images/sprites/weapon_bow_43e240f13d72c05298744a4fea32723e.png")}
+	.sprite-weapon-bow.sprite-40 {background-image: url("../../images/sprites/weapon_bow_121cd582118e3124fdc2dddcb96f1154.png")}
+	.sprite-weapon-bow.sprite-60 {background-image: url("../../images/sprites/weapon_bow_950451f71bfeeab338f9a5063bf14f77.png")}
 }

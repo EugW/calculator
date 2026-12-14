@@ -31,6 +31,7 @@
 .weapon-icon-claymore-master-key {background-image: url("../../images/weapons/claymore/claymore_ilmarinen.png")}
 .weapon-icon-claymore-forged-by-the-golden-melody {background-image: url("../../images/weapons/claymore/claymore_escapewheel.png")}
 .weapon-icon-claymore-blade-of-atonement {background-image: url("../../images/weapons/claymore/claymore_glintstoneclaymore.png")}
+.weapon-icon-claymore-blazing-lionfang {background-image: url("../../images/weapons/claymore/claymore_natlaneventvennessa.png")}
 .weapon-icon-claymore-skyward-pride {background-image: url("../../images/weapons/claymore/claymore_dvalin.png")}
 .weapon-icon-claymore-wolfs-gravestone {background-image: url("../../images/weapons/claymore/claymore_wolfmound.png")}
 .weapon-icon-claymore-song-of-broken-pines {background-image: url("../../images/weapons/claymore/claymore_widsith.png")}
@@ -42,17 +43,18 @@
 .weapon-icon-claymore-a-thousand-blazing-suns {background-image: url("../../images/weapons/claymore/claymore_radiancesword.png")}
 .weapon-icon-claymore-gest-of-the-mighty-wolf {background-image: url("../../images/weapons/claymore/claymore_ensisaquilonis.png")}
 .weapon-icon-claymore-a-teaspoon-of-transcendence {background-image: url("../../images/weapons/claymore/claymore_crystallinesword.png")}
+.weapon-icon-claymore-torrents-of-spring {background-image: url("../../images/weapons/claymore/claymore_anchor.png")}
 .weapon-icon-claymore-waster-greatsword {background-image: url("../../images/weapons/claymore/claymore_aniki.png")}
 .sprite-weapon-claymore.sprite-24 {
-	background-image: url("../../images/sprites/weapon_claymore_55c75543d560633c84c788f850b7ce54.png");
+	background-image: url("../../images/sprites/weapon_claymore_777b869046d8214d5a23585edbd63eec.png");
 	background-size: 120px 264px;
 }
 .sprite-weapon-claymore.sprite-40 {
-	background-image: url("../../images/sprites/weapon_claymore_59af2fe63590202e53294245e28a53ad.png");
+	background-image: url("../../images/sprites/weapon_claymore_94b4c686ccedce271fdd284b7d4e4a60.png");
 	background-size: 200px 440px;
 }
 .sprite-weapon-claymore.sprite-60 {
-	background-image: url("../../images/sprites/weapon_claymore_5f0e515f458423f503cdae710436ae58.png");
+	background-image: url("../../images/sprites/weapon_claymore_b5cc93f7f2d23d92c8a887e9a9158785.png");
 	background-size: 300px 660px;
 }
 .sprite.weapon-icon-claymore-unknown {background-position: 0 0}
@@ -88,18 +90,20 @@
 .sprite.weapon-icon-claymore-master-key {background-position: 0 60%}
 .sprite.weapon-icon-claymore-forged-by-the-golden-melody {background-position: 25% 60%}
 .sprite.weapon-icon-claymore-blade-of-atonement {background-position: 50% 60%}
-.sprite.weapon-icon-claymore-skyward-pride {background-position: 75% 60%}
-.sprite.weapon-icon-claymore-wolfs-gravestone {background-position: 100% 60%}
-.sprite.weapon-icon-claymore-song-of-broken-pines {background-position: 0 70%}
-.sprite.weapon-icon-claymore-the-unforged {background-position: 25% 70%}
-.sprite.weapon-icon-claymore-redhorn-stonethresher {background-position: 50% 70%}
-.sprite.weapon-icon-claymore-beacon-of-the-reed-sea {background-position: 75% 70%}
-.sprite.weapon-icon-claymore-verdict {background-position: 100% 70%}
-.sprite.weapon-icon-claymore-fang-of-the-mountain-king {background-position: 0 80%}
-.sprite.weapon-icon-claymore-a-thousand-blazing-suns {background-position: 25% 80%}
-.sprite.weapon-icon-claymore-gest-of-the-mighty-wolf {background-position: 50% 80%}
-.sprite.weapon-icon-claymore-a-teaspoon-of-transcendence {background-position: 75% 80%}
-.sprite.weapon-icon-claymore-waster-greatsword {background-position: 100% 80%}
+.sprite.weapon-icon-claymore-blazing-lionfang {background-position: 75% 60%}
+.sprite.weapon-icon-claymore-skyward-pride {background-position: 100% 60%}
+.sprite.weapon-icon-claymore-wolfs-gravestone {background-position: 0 70%}
+.sprite.weapon-icon-claymore-song-of-broken-pines {background-position: 25% 70%}
+.sprite.weapon-icon-claymore-the-unforged {background-position: 50% 70%}
+.sprite.weapon-icon-claymore-redhorn-stonethresher {background-position: 75% 70%}
+.sprite.weapon-icon-claymore-beacon-of-the-reed-sea {background-position: 100% 70%}
+.sprite.weapon-icon-claymore-verdict {background-position: 0 80%}
+.sprite.weapon-icon-claymore-fang-of-the-mountain-king {background-position: 25% 80%}
+.sprite.weapon-icon-claymore-a-thousand-blazing-suns {background-position: 50% 80%}
+.sprite.weapon-icon-claymore-gest-of-the-mighty-wolf {background-position: 75% 80%}
+.sprite.weapon-icon-claymore-a-teaspoon-of-transcendence {background-position: 100% 80%}
+.sprite.weapon-icon-claymore-torrents-of-spring {background-position: 0 90%}
+.sprite.weapon-icon-claymore-waster-greatsword {background-position: 25% 90%}
 
 @media
 only screen and (-webkit-min-device-pixel-ratio: 2),
@@ -141,6 +145,7 @@ only screen and (                min-resolution: 2dppx) {
 	.weapon-icon-claymore-master-key {background-image: url("../../images/weapons/claymore/claymore_ilmarinen_2x.png")}
 	.weapon-icon-claymore-forged-by-the-golden-melody {background-image: url("../../images/weapons/claymore/claymore_escapewheel_2x.png")}
 	.weapon-icon-claymore-blade-of-atonement {background-image: url("../../images/weapons/claymore/claymore_glintstoneclaymore_2x.png")}
+	.weapon-icon-claymore-blazing-lionfang {background-image: url("../../images/weapons/claymore/claymore_natlaneventvennessa_2x.png")}
 	.weapon-icon-claymore-skyward-pride {background-image: url("../../images/weapons/claymore/claymore_dvalin_2x.png")}
 	.weapon-icon-claymore-wolfs-gravestone {background-image: url("../../images/weapons/claymore/claymore_wolfmound_2x.png")}
 	.weapon-icon-claymore-song-of-broken-pines {background-image: url("../../images/weapons/claymore/claymore_widsith_2x.png")}
@@ -152,8 +157,9 @@ only screen and (                min-resolution: 2dppx) {
 	.weapon-icon-claymore-a-thousand-blazing-suns {background-image: url("../../images/weapons/claymore/claymore_radiancesword_2x.png")}
 	.weapon-icon-claymore-gest-of-the-mighty-wolf {background-image: url("../../images/weapons/claymore/claymore_ensisaquilonis_2x.png")}
 	.weapon-icon-claymore-a-teaspoon-of-transcendence {background-image: url("../../images/weapons/claymore/claymore_crystallinesword_2x.png")}
+	.weapon-icon-claymore-torrents-of-spring {background-image: url("../../images/weapons/claymore/claymore_anchor_2x.png")}
 	.weapon-icon-claymore-waster-greatsword {background-image: url("../../images/weapons/claymore/claymore_aniki_2x.png")}
-	.sprite-weapon-claymore.sprite-24 {background-image: url("../../images/sprites/weapon_claymore_6c2e85e136c1250d5a2a76dd586d14db.png")}
-	.sprite-weapon-claymore.sprite-40 {background-image: url("../../images/sprites/weapon_claymore_6da1ef187a155b1e709eefa194b1cead.png")}
-	.sprite-weapon-claymore.sprite-60 {background-image: url("../../images/sprites/weapon_claymore_15d8283431c642276a0bd6c642c8dc67.png")}
+	.sprite-weapon-claymore.sprite-24 {background-image: url("../../images/sprites/weapon_claymore_4b2afa9f6e968c673ecdb68ff5b91b49.png")}
+	.sprite-weapon-claymore.sprite-40 {background-image: url("../../images/sprites/weapon_claymore_78a68141aaee2ba80155d9f6a80c9c45.png")}
+	.sprite-weapon-claymore.sprite-60 {background-image: url("../../images/sprites/weapon_claymore_a8aac93288e9056dee8b93b8740dbcc1.png")}
 }

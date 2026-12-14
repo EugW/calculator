@@ -125,6 +125,8 @@ weapon_names = {
     12433: 'MasterKey',
     12435: 'ForgedByTheGoldenMelody',
     12436: 'BladeOfAtonement',
+    12438: 'BlazingLionfang',
+    12517: 'TorrentsOfSpring',
     13101: 'BeginnersProtector',
     13301: "WhiteTassel",
     13302: "Halberd",
@@ -282,6 +284,7 @@ weapon_names = {
     15435: "JadeVista",
     15436: "CovenantOfFrostAndSnow",
     15437: "BreezeborneRefrain",
+    15517: "Silverdawn",
     # 20001: "",
 }
 

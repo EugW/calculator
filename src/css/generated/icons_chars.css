@@ -124,18 +124,20 @@
 .char-icon-valeriy {background-image: url("../../images/chars/valeriy.png")}
 .char-icon-vodyanitsa {background-image: url("../../images/chars/vodyanitsa.png")}
 .char-icon-vesna {background-image: url("../../images/chars/vesna.png")}
+.char-icon-danica {background-image: url("../../images/chars/danica.png")}
 .char-icon-alyosha {background-image: url("../../images/chars/alyosha.png")}
+.char-icon-anastasya {background-image: url("../../images/chars/anastasya.png")}
 .char-icon-odette {background-image: url("../../images/chars/odette.png")}
 .sprite-char.sprite-24 {
-	background-image: url("../../images/sprites/char_06b2c30a5ce3424e7e05691f3f115552.png");
+	background-image: url("../../images/sprites/char_9447644b986c5936dac2ac1765a171dd.png");
 	background-size: 120px 624px;
 }
 .sprite-char.sprite-40 {
-	background-image: url("../../images/sprites/char_60eea22f5efcf60d3732faabc3335144.png");
+	background-image: url("../../images/sprites/char_b8500667b869f1d5816d5b2d68c791d9.png");
 	background-size: 200px 1040px;
 }
 .sprite-char.sprite-60 {
-	background-image: url("../../images/sprites/char_467cb4a65ccc2f80b69a65849668085e.png");
+	background-image: url("../../images/sprites/char_4be726f451b700c36d6c187e8aa71405.png");
 	background-size: 300px 1560px;
 }
 .sprite.char-icon-unknown {background-position: 0 0}
@@ -264,8 +266,10 @@
 .sprite.char-icon-valeriy {background-position: 75% 96%}
 .sprite.char-icon-vodyanitsa {background-position: 100% 96%}
 .sprite.char-icon-vesna {background-position: 0 100%}
-.sprite.char-icon-alyosha {background-position: 25% 100%}
-.sprite.char-icon-odette {background-position: 50% 100%}
+.sprite.char-icon-danica {background-position: 25% 100%}
+.sprite.char-icon-alyosha {background-position: 50% 100%}
+.sprite.char-icon-anastasya {background-position: 75% 100%}
+.sprite.char-icon-odette {background-position: 100% 100%}
 
 @media
 only screen and (-webkit-min-device-pixel-ratio: 2),
@@ -400,9 +404,11 @@ only screen and (                min-resolution: 2dppx) {
 	.char-icon-valeriy {background-image: url("../../images/chars/valeriy_2x.png")}
 	.char-icon-vodyanitsa {background-image: url("../../images/chars/vodyanitsa_2x.png")}
 	.char-icon-vesna {background-image: url("../../images/chars/vesna_2x.png")}
+	.char-icon-danica {background-image: url("../../images/chars/danica_2x.png")}
 	.char-icon-alyosha {background-image: url("../../images/chars/alyosha_2x.png")}
+	.char-icon-anastasya {background-image: url("../../images/chars/anastasya_2x.png")}
 	.char-icon-odette {background-image: url("../../images/chars/odette_2x.png")}
-	.sprite-char.sprite-24 {background-image: url("../../images/sprites/char_cbd604d2453c2f05e431357989458196.png")}
-	.sprite-char.sprite-40 {background-image: url("../../images/sprites/char_be123e09930f7a320a6a313c13e307cf.png")}
-	.sprite-char.sprite-60 {background-image: url("../../images/sprites/char_6c092b22b4bcca4dd9c2095656a576a6.png")}
+	.sprite-char.sprite-24 {background-image: url("../../images/sprites/char_fe78ed6a273e8224cf19d859f7814ef9.png")}
+	.sprite-char.sprite-40 {background-image: url("../../images/sprites/char_f7b72601f9db1e6e947c21b7183c15d1.png")}
+	.sprite-char.sprite-60 {background-image: url("../../images/sprites/char_b36a0052a4f0bc69ff86ec20ea51a4b3.png")}
 }

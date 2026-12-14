@@ -128,6 +128,8 @@ import { Vodyanitsa } from "./Char/Vodyanitsa"
 import { Vesna } from "./Char/Vesna"
 import { Mitya } from "./Char/Mitya"
 import { Valeriy } from "./Char/Valeriy"
+import { Danica } from "./Char/Danica"
+import { Anastasya } from "./Char/Anastasya"
 
 export const Chars = new DbObjectListSerializeChars({
     Albedo: Albedo, // 1
@@ -259,4 +261,6 @@ export const Chars = new DbObjectListSerializeChars({
     Vesna: Vesna, // 128
     Mitya: Mitya, // 129
     Valeriy: Valeriy, // 130
+    Danica: Danica, // 131
+    Anastasya: Anastasya, // 132
 });

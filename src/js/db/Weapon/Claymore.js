@@ -43,6 +43,8 @@ import { ATeaspoonOfTranscendence } from "./Claymore/ATeaspoonOfTranscendence";
 import { ForgedByTheGoldenMelody } from "./Claymore/ForgedByTheGoldenMelody";
 import { BladeOfAtonement } from "./Claymore/BladeOfAtonement";
 import { WasterGreatsword } from "./Claymore/WasterGreatsword";
+import { BlazingLionfang } from "./Claymore/BlazingLionfang";
+import { TorrentsOfSpring } from "./Claymore/TorrentsOfSpring";
 
 export const Claymore = new DbObjectListSerializeStats({
     Bell: Bell, // 71
@@ -89,4 +91,6 @@ export const Claymore = new DbObjectListSerializeStats({
     ForgedByTheGoldenMelody: ForgedByTheGoldenMelody, // 250
     BladeOfAtonement: BladeOfAtonement, // 251
     WasterGreatsword: WasterGreatsword, // 265
+    BlazingLionfang: BlazingLionfang, // 270
+    TorrentsOfSpring: TorrentsOfSpring, // 271
 });

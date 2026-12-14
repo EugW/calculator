@@ -382,6 +382,88 @@ Maximum upgrade level is 15.
 Wildfire
 <color=#FFD780FF>Fiery Rain</color> increases all party members' Movement SPD by 15% and ATK by 15% for 10s.
 
+-= Anastasya =-
+
+Сияющее владычество ночи
+После применения элементального навыка Анастасии <color=#FFD780FF>Священный суд Полярной звезды</color> все члены отряда на 20 сек. получают <color=#FFD780FF>Почести</color>: крит. урон повышается на 12%.
+Когда персонаж отряда находится под воздействием {LINK#N11490002}<color=#FFD780FF>Печати</color>{/LINK}, его <color=#FFD780FF>Почести</color> временно распределяются поровну между персонажами, не находящимися под воздействием <color=#FFD780FF>Печати</color>. Этот эффект действует до истечения 8 сек. после окончания Печати.
+
+The Radiant Reign of Night
+All party members gain <color=#FFD780FF>Accolades</color> for 20s after Anastasya uses her Elemental Skill <color=#FFD780FF>Polestar's Divine Judgment</color>, increasing their CRIT DMG by 12%.
+When a party member is {LINK#N11490002}<color=#FFD780FF>Sealed</color>{/LINK}, their <color=#FFD780FF>Accolades</color> are temporarily divided equally among party members who are not <color=#FFD780FF>Sealed</color> until 8s after that character's Sealed state ends.
+
+Скорбь об утрате
+Когда Анастасия в отряде, реакции Звёздного блеска, вызванные любыми персонажами отряда, получают следующие эффекты:
+· <color=#FFD780FF>Звёздный проводник</color>: Каждый раз, когда Предел путеводной звезды даёт усиление, это усиление возрастает. При создании Призмы звёздного света Предел путеводной звезды немедленно даёт усиление.
+· <color=#FFD780FF>Звёздное рассеивание</color>: звёздные Анемо вихри и блуждающие вихри при создании сразу повышаются до второго уровня. Такой эффект может возникнуть один раз в 1 сек. Кроме того, базовый коэффициент Звёздного рассеивания увеличивается на 10%.
+
+Lament for the Lost
+While Anastasya is in the party, Stellar Glimmer reactions triggered by any party member gain the following effects:
+·<color=#FFD780FF>Stellar-Conduct</color>: The Polestar Field will be further enhanced each time it grants a buff, and creating a Starlight Prism will cause the Field to generate a buff instantly;
+·<color=#FFD780FF>Stellar Swirl</color>: Newly created Stellar Vortices and Drifting Vortices are also immediately raised to Level 2. This level increase can trigger once every 1s. Stellar Swirl's base reaction multiplier is increased by 10%.
+
+Звёздное торжество: Безупречное возвращение
+#Пока Анастасия находится в {LINK#N11330003}<color=#FFD780FF>Пределе путеводной звезды</color>{/LINK}, она пребывает в состоянии <color=#FFD780FF>Сияние - Звёздный проводник</color>. Когда персонаж отряда поблизости активирует Звёздное рассеивание, Анастасия на 8 сек. входит в состояние <color=#FFD780FF>Сияние - Звёздное рассеивание</color>.
+Когда персонажи отряда активируют реакции Сверхпроводник или Крио рассеивание, вместо них возникают Звёздный проводник или Звёздное рассеивание соответственно, а базовый урон этих реакций увеличивается на 0,7% за каждые 100 ед. силы атаки Анастасии. Максимальное увеличение урона, которое можно получить таким образом, составляет 14%.
+
+Stellar Jubilee: Immaculate Return
+Anastasya will be in the <color=#FFD780FF>Radiance: Stellar-Conduct</color> state while within a {LINK#N11330003}<color=#FFD780FF>Polestar Field</color>{/LINK}, and in the <color=#FFD780FF>Radiance: Stellar Swirl</color> state for 8s after a party member triggers a Stellar Swirl reaction nearby.
+Party members trigger Stellar-Conduct/Stellar Swirl reactions instead of Superconduct/Cryo Swirl reactions, respectively. Anastasya also increases party members' Stellar-Conduct and Stellar Swirl base DMG by 0.7% for every 100 ATK she has, up to a maximum increase of 14%.
+
+За годы былые, огонь сердец не погасший
+Талант возвышения {LINK#P1492101}<color=#FFD780FF>Сияющее владычество ночи</color>{/LINK} получает усиление: <color=#FFD780FF>Почести</color> также повышают силу атаки <color=#99FFFFFF>Крио</color> персонажей на 15%, а мастерство стихий персонажей других элементов - на 60 ед.
+Кроме того, когда персонаж находится под воздействием {LINK#N11490002}<color=#FFD780FF>Печати</color>{/LINK}, равное распределение <color=#FFD780FF>Почестей</color> больше не снимает <color=#FFD780FF>Почести</color> с персонажа, который ими делится. Когда Анастасия, применяя взрыв стихии <color=#FFD780FF>За новый мир</color>, запечатывает себя, <color=#FFD780FF>Почести</color>, которые получает каждый другой персонаж, составляют 300% от их исходного значения.
+
+To Years Past, To Hearts Still Alight
+The Ascension Passive {LINK#P1492101}<color=#FFD780FF>The Radiant Reign of Night</color>{/LINK} is enhanced: <color=#FFD780FF>Accolades</color> also increase the ATK of <color=#99FFFFFF>Cryo</color> characters by 15% and the Elemental Mastery of characters of other Elemental Types by 60.
+Additionally, when a character is {LINK#N11490002}<color=#FFD780FF>Sealed</color>{/LINK}, the equal division of <color=#FFD780FF>Accolades</color> will not cause the sharing characters' <color=#FFD780FF>Accolades</color> to be dispelled. When Anastasya is <color=#FFD780FF>Sealed</color>, the <color=#FFD780FF>Accolades</color> split equally between each of the other characters will provide 300% of their original bonuses.
+
+За зимы суровые, хлад и стужу познавших
+После того как Анастасия использует элементальный навык <color=#FFD780FF>Священный суд Полярной звезды</color>, в зависимости от имеющегося благословения активируются следующие эффекты:
+· <color=#FFD780FF>Любовь</color>: крит. урон реакций Звёздного блеска всех персонажей отряда поблизости повышается на 50% на 30 сек.
+· <color=#FFD780FF>Слава</color>: обычные атаки, взрыв стихии <color=#FFD780FF>Вечная ночь уступает рассвету</color> и элементальный навык снятия печати {LINK#N11490004}<color=#FFD780FF>Эдикт Бледной звезды: Истребление</color>{/LINK} Анастасии в течение 15 сек. наносят 130% от изначального урона.
+Кроме того, урон реакций Звёздного блеска всех персонажей отряда поблизости {LINK#N11190007}<color=#FFD780FF>возвышается</color>{/LINK} на 5%.
+
+To Winter, All Who Taste Its Bite
+After Anastasya uses her Elemental Skill, <color=#FFD780FF>Polestar's Divine Judgment</color>, the following effects apply based on her current Blessing:
+·<color=#FFD780FF>Love</color>: The CRIT DMG of Stellar Glimmer Reaction DMG dealt by all nearby party members is increased by 50% for 30s;
+·<color=#FFD780FF>Honor</color>: DMG dealt by Anastasya's Normal Attacks, Elemental Burst <color=#FFD780FF>The Evernight Yields to Dawn</color>, and special Unsealing Elemental Skill {LINK#N11490004}<color=#FFD780FF>Palestar Edict: Doom</color>{/LINK} is increased to 130% of the original for 15s.
+Additionally, Stellar Glimmer Reaction DMG dealt by all nearby party members is {LINK#N11190007}<color=#FFD780FF>Elevated</color>{/LINK} by 5%.
+
+За белые ночи и скорбь как костёр
+Увеличивает уровень навыка <color=#FFD780FF>{LINK#S11495}За новый мир{/LINK}</color> на 3.
+Макс. уровень: 15
+
+To White Nights, Set Our Grief Afire
+Increases the Level of the Elemental Burst <color=#FFD780FF>{LINK#S11495}To the New World{/LINK}</color> by 3.
+Maximum upgrade level is 15.
+
+Да услышит тиран мятежный наш хор
+<color=#FFD780FF>{LINK#P1492101}Почести{/LINK}{LINK#T1491}{/LINK}</color> получают усиление: эффекты повышения крит. урона, силы атаки и мастерства стихий увеличиваются до 130% от изначального значения.
+
+To Tyrants, Sing The Rebel's Choir
+Enhances <color=#FFD780FF>{LINK#P1492101}Accolades{/LINK}{LINK#T1491}{/LINK}</color>, increasing CRIT DMG, ATK, and Elemental Mastery bonuses to 130% of their original values.
+
+Вперёд - дотла пускай скверна сгорит
+Увеличивает уровень навыка <color=#FFD780FF>{LINK#S11492}Священный суд Полярной звезды{/LINK}</color> на 3.
+Макс. уровень: 15
+
+March On, Till Rot's Last Ember Dies
+Increases the Level of <color=#FFD780FF>{LINK#S11492}Polestar's Divine Judgment{/LINK}</color> by 3.
+Maximum upgrade level is 15.
+
+Смотри - чистый рассвет вот-вот забрезжит
+После применения элементального навыка <color=#FFD780FF>Священный суд Полярной звезды</color> Анастасия в зависимости от имеющегося благословения получает один из следующих эффектов:
+· <color=#FFD780FF>Любовь</color>: при следующей замене на другого персонажа возникает эффект, аналогичный {LINK#N11490003}<color=#FFD780FF>Эдикту Бледной звезды: Триумф</color>{/LINK}, наносящий 200% от исходного урона. Кроме того, урон реакций Звёздного блеска всех персонажей отряда поблизости <color=#FFD780FF>возвышается</color> на 10%.
+· <color=#FFD780FF>Слава</color>: при следующей активации элементального навыка быстрым нажатием возникает эффект, аналогичный третьей атаке {LINK#N11490004}<color=#FFD780FF>Эдикта Бледной звезды: Истребление</color>{/LINK}, наносящий 250% от исходного урона. Если другие персонажи не находятся под воздействием {LINK#N11490002}<color=#FFD780FF>Печати</color>{/LINK}, то считается, что при данной атаке Анастасия обладает {LINK#P1492101}<color=#FFD780FF>Почестями</color>{/LINK} всех персонажей отряда. Этот эффект снимается, когда статус <color=#FFD780FF>Печати</color> других персонажей отряда заканчивается. Кроме того, урон реакций Звёздного блеска Анастасии {LINK#N11190007}<color=#FFD780FF>возвышается</color>{/LINK} на 20%.
+Перечисленные эффекты длятся 30 сек. и могут возникнуть один раз в 15 сек.
+
+Look Up, a Dawn Unstained Shall Rise
+After Anastasya uses her Elemental Skill, <color=#FFD780FF>Polestar's Divine Judgment</color>, the following effects apply based on her current Blessing:
+·<color=#FFD780FF>Love</color>: The next time another character is switched onto the field, an effect equivalent to {LINK#N11490003}<color=#FFD780FF>Palestar Edict: Triumph</color>{/LINK} will be triggered, dealing 200% of its original DMG. Additionally, Stellar Glimmer Reaction DMG dealt by all nearby party members is <color=#FFD780FF>Elevated</color> by 10%;
+·<color=#FFD780FF>Honor</color>: The next time the Elemental Skill is tapped, an effect equivalent to the third attack of {LINK#N11490004}<color=#FFD780FF>Palestar Edict: Doom</color>{/LINK} will be triggered, dealing 250% of its original DMG. If the other party members are not {LINK#N11490002}<color=#FFD780FF>Sealed</color>{/LINK}, Anastasya is considered to possess the {LINK#P1492101}<color=#FFD780FF>Accolades</color>{/LINK} of all party members for this attack. The above effects are removed when other party members' <color=#FFD780FF>Sealed</color> status ends. Additionally, Stellar Glimmer Reaction DMG dealt by Anastasya is {LINK#N11190007}<color=#FFD780FF>Elevated</color>{/LINK} by 20%.
+The above effects last for 30s and can be triggered once every 15s.
+
 -= Arataki Itto =-
 
 Аратаки итибан
@@ -1671,6 +1753,98 @@ Additionally, when an active character affected by Favonian Favor falls, immedia
 · Revive them.
 · Restore their HP to 100%.
 This effect can trigger once every 15 minutes.
+
+-= Danica =-
+
+Песнь древних волн
+#<color=#FFD780FF>Громовой якорь</color> также снижает <color=#FFACFFFF>Электро сопротивление</color> противников поблизости на 15%.
+<color=#FFD780FF>Сияние - Звёздный проводник</color>: <color=#FFACFFFF>Электро сопротивление</color> противников рядом с <color=#FFD780FF>Громовым якорем</color> дополнительно снижается на 15%, а <color=#99FFFFFF>Крио сопротивление</color> - на 30%.
+
+Hymn of Ancient Waves
+The <color=#FFD780FF>Storm Anchor</color> also reduces nearby opponents' <color=#FFACFFFF>Electro RES</color> by 15%.
+<color=#FFD780FF>Radiance: Stellar-Conduct</color>: Opponents near the <color=#FFD780FF>Storm Anchor</color> have their <color=#FFACFFFF>Electro RES</color> reduced by an additional 15% and their <color=#99FFFFFF>Cryo RES</color> reduced by 30%.
+
+Время уборки
+После применения {LINK#N11470003}<color=#FFD780FF>Стремления искоренять</color>{/LINK} скорость атаки Даники увеличивается на 20%, а при попадании по противнику обычной атакой с <color=#FFD780FF>Громовым якорем</color> она дополнительно получает 25 ед. {LINK#N11470001}<color=#FFD780FF>Стремления к чистоте</color>{/LINK}. Эти эффекты складываются до 3 раз.
+После применения {LINK#N11470002}<color=#FFD780FF>Стремления защищать</color>{/LINK} сила атаки Даники увеличивается на 20%.
+Каждый из этих эффектов действует до окончания соответствующей {LINK#N11470004}<color=#FFD780FF>формы горничной</color>{/LINK}.
+
+Time to Clean House
+After using {LINK#N11470003}<color=#FFD780FF>Will to Purge</color>{/LINK}, Danica gains 20% ATK SPD, and her Normal Attacks using the <color=#FFD780FF>Storm Anchor</color> grant her an additional 25 {LINK#N11470001}<color=#FFD780FF>Will to Cleanse</color>{/LINK} when they hit an opponent. The above effects can stack up to 3 times.
+Danica gains 20% ATK after using {LINK#N11470002}<color=#FFD780FF>Will to Protect</color>{/LINK}.
+Each of these effects lasts until its corresponding {LINK#N11470004}<color=#FFD780FF>Attendant Form</color>{/LINK} ends.
+
+Звёздное торжество: Ни единой пылинки
+Когда персонажи отряда активируют реакцию Сверхпроводник, она превращается в Звёздный проводник, а базовый урон реакции Звёздный проводник персонажей отряда увеличивается на 0,7% за каждые 100 ед. силы атаки Даники. Максимальное увеличение урона, которое можно получить таким образом, составляет 14%.
+Кроме того, когда Даника пребывает в {LINK#N11330003}<color=#FFD780FF>Пределе путеводной звезды</color>{/LINK}, она входит в состояние <color=#FFD780FF>Сияния - Звёздный проводник</color>.
+
+Stellar Jubilee: Nothing Overlooked
+When party members trigger Superconduct, it will be changed to Stellar-Conduct, and party members' Base Stellar-Conduct DMG will be increased based on Danica's ATK: Every 100 ATK she has increases the Base Stellar-Conduct DMG by 0.7%. The maximum increase that can be gained this way is 14%.
+Additionally, when Danica is within a {LINK#N11330003}<color=#FFD780FF>Polestar Field</color>{/LINK}, she will enter the <color=#FFD780FF>Radiance: Stellar-Conduct</color> state.
+
+Служба в ледяном дворце
+При применении особых элементальных навыков {LINK#N11470003}<color=#FFD780FF>Стремление искоренять</color>{/LINK} или {LINK#N11470002}<color=#FFD780FF>Стремление защищать</color>{/LINK} Даника также восстанавливает 20 ед. энергии. Эффект может возникнуть один раз в 14 сек.
+Кроме того, после применения взрыва стихии {LINK#S11475}<color=#FFD780FF>Ритуал очищения мира</color>{/LINK} эффект усиления формы {LINK#N11470004}<color=#FFD780FF>Горничная: Чистильщица</color>{/LINK} увеличивается на 120%, а эффект усиления формы {LINK#N11470004}<color=#FFD780FF>Горничная: Личная охрана</color>{/LINK} - на 100%.
+
+Service in the Frozen Palace
+Danica regenerates 20 Elemental Energy when she uses the special Elemental Skill {LINK#N11470003}<color=#FFD780FF>Will to Purge</color>{/LINK} or {LINK#N11470002}<color=#FFD780FF>Will to Protect</color>{/LINK}. This effect can be triggered once every 14s.
+Additionally, using the Elemental Burst {LINK#S11475}<color=#FFD780FF>Rite to Cleanse the World</color>{/LINK} increases the enhancements for {LINK#N11470004}<color=#FFD780FF>Maid: Cleaner</color>{/LINK} form by 120% and the enhancements for {LINK#N11470004}<color=#FFD780FF>Maid: Royal Guard</color>{/LINK} form by 100%.
+
+Умиротворение в раскалённых песках
+Вступая в бой, Даника может сразу использовать особый элементальный навык {LINK#N11470002}<color=#FFD780FF>Стремление защищать</color>{/LINK}.
+На 6 сек. после применения особого элементального навыка таким способом Даника получает Приказ об уборке: во время его действия Даника может долгим нажатием обычной атаки активировать особый элементальный навык {LINK#N11470003}<color=#FFD780FF>Стремление искоренять</color>{/LINK}, нанося 150% от исходного урона и переходя в форму {LINK#N11470004}<color=#FFD780FF>Горничная: Чистильщица</color>{/LINK}. Когда Даника покидает поле боя, Приказ об уборке снимается.
+Во время действия <color=#FFD780FF>Громового якоря</color> эти эффекты не могут сработать повторно.
+Призывая <color=#FFD780FF>Громовой якорь</color>, Даника также наделяет всех персонажей отряда поблизости 10 уровнями <color=#FFD780FF>Торжественного гимна</color>.
+Когда персонаж с этим эффектом наносит урон Звёздного проводника, 1 уровень <color=#FFD780FF>Торжественного гимна</color> расходуется, повышая наносимый урон на 80% от силы атаки Даники.
+Кроме того, когда Даника в форме {LINK#N11470004}<color=#FFD780FF>Горничная: Чистильщица</color>{/LINK} наносит урон Звёздного проводника, Даника может израсходовать до 2 уровней <color=#FFD780FF>Торжественного гимна</color>, повышая наносимый урон на 500% от силы атаки Даники.
+Сброс длительности <color=#FFD780FF>Громового якоря</color> или активация особого элементального навыка <color=#FFD780FF>Стремление искоренять</color> долгим нажатием обычной атаки сбрасывает количество уровней <color=#FFD780FF>Торжественного гимна</color> всех персонажей отряда поблизости.
+
+Stillness Amid Searing Sands
+Danica can immediately use the special Elemental Skill {LINK#N11470002}<color=#FFD780FF>Will to Protect</color>{/LINK} when she enters combat.
+Danica gains Cleansing Edict for 6s after using her special Elemental Skill in this way. For the duration, she can hold the Normal Attack button to use the special Elemental Skill {LINK#N11470003}<color=#FFD780FF>Will to Purge</color>{/LINK}, dealing 150% of its original DMG and switching to {LINK#N11470004}<color=#FFD780FF>Maid: Cleaner</color>{/LINK} form. Cleansing Edict is removed when Danica leaves the field.
+The above effects will not be triggered again while <color=#FFD780FF>Storm Anchor</color> is active.
+Danica also grants 10 stacks of <color=#FFD780FF>Raise a Chorus</color> to all nearby party members when she summons <color=#FFD780FF>Storm Anchor</color>.
+Characters with this effect consume 1 stack of <color=#FFD780FF>Raise a Chorus</color> when dealing Stellar-Conduct reaction DMG, increasing that DMG by an amount equal to 80% of Danica's ATK.
+Additionally, Danica can consume up to 2 stacks of <color=#FFD780FF>Raise a Chorus</color> when she deals Stellar-Conduct reaction DMG in {LINK#N11470004}<color=#FFD780FF>Maid: Cleaner</color>{/LINK} form, increasing that DMG by an amount equal to 500% of her ATK.
+Resetting <color=#FFD780FF>Storm Anchor</color>'s duration or using the special Elemental Skill <color=#FFD780FF>Will to Purge</color> by holding the Normal Attack button resets the number of <color=#FFD780FF>Raise a Chorus</color> stacks held by all nearby party members.
+
+Тень в лесу клинков
+Увеличивает уровень навыка {LINK#S11475}<color=#FFD780FF>Ритуал очищения мира</color>{/LINK} на 3.
+Макс. уровень: 15
+
+Shadow in a Forest of Blades
+Increases the Level of {LINK#S11475}<color=#FFD780FF>Rite to Cleanse the World</color>{/LINK} by 3.
+Maximum upgrade level is 15.
+
+Защита в холодном крае
+Когда активный персонаж под защитой щита телохранителя наносит противникам урон Звёздного проводника, другие персонажи отряда поблизости также восстанавливают 3 ед. энергии. Этот эффект может возникнуть 1 раз в 3,5 сек.
+Кроме того, когда Даника принимает форму {LINK#N11470004}<color=#FFD780FF>Горничная: Чистильщица</color>{/LINK}, она также создаёт щит телохранителя, который действует, пока Даника не выйдет из этой формы или не покинет поле боя.
+
+Shield in the Bitter Cold
+Other nearby party members regenerate 3 Elemental Energy when the active character protected by Royal Aegis deals Stellar-Conduct reaction DMG to an opponent. This effect can be triggered once every 3.5s.
+Danica also creates a Royal Aegis when she enters {LINK#N11470004}<color=#FFD780FF>Maid: Cleaner</color>{/LINK} form. This shield lasts until she leaves this form or leaves the field.
+
+Посредничество в конфликте
+Увеличивает уровень навыка {LINK#S11472}<color=#FFD780FF>Якорь очищения</color>{/LINK} на 3.
+Макс. уровень: 15
+
+Mediation Amid Discord
+Increases the Level of {LINK#S11472}<color=#FFD780FF>Scouring Anchor</color>{/LINK} by 3.
+Maximum upgrade level is 15.
+
+Пробуждающаяся до рассвета звезда
+Во время существования <color=#FFD780FF>Громового якоря</color> урон Звёздного проводника, наносимый персонажами отряда поблизости, {LINK#N11190007}<color=#FFD780FF>возвышается</color>{/LINK} на 15%.
+Кроме того, {LINK#N11470004}<color=#FFD780FF>формы горничной</color>{/LINK} Даники получают усиления:
+Форма <color=#FFD780FF>Горничная: Личная охрана</color>: урон Звёздного проводника активного персонажа отряда увеличивается на 10% за каждые 1000 ед. силы атаки Даники (максимум на 40%).
+Форма <color=#FFD780FF>Горничная: Чистильщица</color>: за каждые 500 ед. силы атаки Даники шанс крит. попадания её особого элементального навыка {LINK#N11470003}<color=#FFD780FF>Стремление искоренять</color>{/LINK} увеличивается на 2,5%, а крит. урон - на 25%. Таким образом шанс крит. попадания может быть увеличен максимум на 10%, а крит. урон - максимум на 100%.
+Эти усиления действуют, пока Даника не выйдет из соответствующей <color=#FFD780FF>формы горничной</color>.
+
+The Star That Wakes Ere Dawn Breaks
+Nearby party members' Stellar-Conduct reaction DMG is {LINK#N11190007}<color=#FFD780FF>elevated</color>{/LINK} by 15% while the <color=#FFD780FF>Storm Anchor</color> is present.
+Additionally, Danica's {LINK#N11470004}<color=#FFD780FF>Attendant Forms</color>{/LINK} gain the following enhancements:
+<color=#FFD780FF>Maid: Royal Guard</color> form: Increases the Stellar-Conduct reaction DMG dealt by the active party member by 10% for every 1000 ATK Danica has, up to a maximum increase of 40%;
+<color=#FFD780FF>Maid: Cleaner</color> form: Danica's special Elemental Skill {LINK#N11470003}<color=#FFD780FF>Will to Purge</color>{/LINK} gains 2.5% CRIT Rate and 25% CRIT DMG for every 500 ATK she has. These bonuses are capped at 10% CRIT Rate and 100% CRIT DMG.
+These form-specific enhancements last until Danica leaves the corresponding <color=#FFD780FF>Attendant Form</color>.
 
 -= Dehya =-
 

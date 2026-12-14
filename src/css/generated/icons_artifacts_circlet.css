@@ -1,13 +1,13 @@
 .sprite-artifact.circlet.sprite-24 {
-	background-image: url("../../images/sprites/artifacts_2d7bfe2b04497510f5a0875267d7aab0.png");
+	background-image: url("../../images/sprites/artifacts_471d0f82da4cc4b58e9ba31243b86ea7.png");
 	background-size: 144px 264px;
 }
 .sprite-artifact.circlet.sprite-40 {
-	background-image: url("../../images/sprites/artifacts_30149f4f1d9845e234d1dd7412a4ef9e.png");
+	background-image: url("../../images/sprites/artifacts_67cabcec57b610688129cf665a317088.png");
 	background-size: 240px 440px;
 }
 .sprite-artifact.circlet.sprite-60 {
-	background-image: url("../../images/sprites/artifacts_f58f789a49275a1bae255d4d30ebda8f.png");
+	background-image: url("../../images/sprites/artifacts_3eafd9a2d42597efb68d17c5f39801af.png");
 	background-size: 360px 660px;
 }
 .sprite.artifact-icon-unknown {background-position: 0 0}
@@ -74,6 +74,8 @@
 .sprite.artifact-icon-disenchantment-in-deep-shadow.circlet {background-position: 20% 100%}
 .sprite.artifact-icon-scarlet-proof.circlet {background-position: 40% 100%}
 .sprite.artifact-icon-heart-of-the-furnace.circlet {background-position: 60% 100%}
+.sprite.artifact-icon-epochal-advent.circlet {background-position: 80% 100%}
+.sprite.artifact-icon-empyrean-sojourn.circlet {background-position: 100% 100%}
 
 @media
 only screen and (-webkit-min-device-pixel-ratio: 2),
@@ -82,7 +84,7 @@ only screen and (     -o-min-device-pixel-ratio: 2/1),
 only screen and (        min-device-pixel-ratio: 2),
 only screen and (                min-resolution: 192dpi),
 only screen and (                min-resolution: 2dppx) {
-	.sprite-artifact.circlet.sprite-24 {background-image: url("../../images/sprites/artifacts_5c9dbda1dce436aab7480caf507d2f4a.png")}
-	.sprite-artifact.circlet.sprite-40 {background-image: url("../../images/sprites/artifacts_4168e51dff312127e696523cc2ec5764.png")}
-	.sprite-artifact.circlet.sprite-60 {background-image: url("../../images/sprites/artifacts_3856a9771992d22b32e5c8572e8ea2c3.png")}
+	.sprite-artifact.circlet.sprite-24 {background-image: url("../../images/sprites/artifacts_ff6bf1772f18fb5a8f0ae4665116cb76.png")}
+	.sprite-artifact.circlet.sprite-40 {background-image: url("../../images/sprites/artifacts_deaef2691b22af80e6d467d125ce9a90.png")}
+	.sprite-artifact.circlet.sprite-60 {background-image: url("../../images/sprites/artifacts_7ebd298ad171dcbf3bf2448c128f5ed9.png")}
 }

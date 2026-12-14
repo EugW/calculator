@@ -289,58 +289,58 @@ const enumStatTables = {
 		scale: weaponStatScales.crt_3_1,
 	}),
 	n54: new StatTableAscensionScale({
+		stat: 'atk_percent',
+		base: 3.6,
+		scale: weaponStatScales.crt_3_1,
+	}),
+	n55: new StatTableAscensionScale({
 		stat: 'crit_rate_base',
 		base: 5.1,
 		scale: weaponStatScales.crt_1_1,
 	}),
-	n55: new StatTableAscensionScale({
+	n56: new StatTableAscensionScale({
 		stat: 'atk_percent',
 		base: 5.1067,
 		scale: weaponStatScales.crt_1_1,
 	}),
-	n56: new StatTableAscensionScale({
+	n57: new StatTableAscensionScale({
 		stat: 'hp_percent',
 		base: 10.2133,
 		scale: weaponStatScales.crt_1_1,
 	}),
-	n57: new StatTableAscensionScale({
+	n58: new StatTableAscensionScale({
 		stat: 'mastery_base',
 		base: 48,
 		scale: weaponStatScales.crt_2_1,
 	}),
-	n58: new StatTableAscensionScale({
+	n59: new StatTableAscensionScale({
 		stat: 'crit_rate_base',
 		base: 8,
 		scale: weaponStatScales.crt_2_1,
 	}),
-	n59: new StatTableAscensionScale({
+	n60: new StatTableAscensionScale({
 		stat: 'dmg_phys_base',
 		base: 15.0133,
 		scale: weaponStatScales.crt_2_1,
 	}),
-	n60: new StatTableAscensionScale({
+	n61: new StatTableAscensionScale({
 		stat: 'atk_percent',
 		base: 3,
 		scale: weaponStatScales.crt_2_1,
 	}),
-	n61: new StatTableAscensionScale({
+	n62: new StatTableAscensionScale({
 		stat: 'hp_percent',
 		base: 6,
 		scale: weaponStatScales.crt_2_1,
 	}),
-	n62: new StatTableAscensionScale({
+	n63: new StatTableAscensionScale({
 		stat: 'crit_rate_base',
 		base: 2,
 		scale: weaponStatScales.crt_2_1,
 	}),
-	n63: new StatTableAscensionScale({
+	n64: new StatTableAscensionScale({
 		stat: 'crit_dmg_base',
 		base: 14.4,
-		scale: weaponStatScales.crt_3_1,
-	}),
-	n64: new StatTableAscensionScale({
-		stat: 'atk_percent',
-		base: 3.6,
 		scale: weaponStatScales.crt_3_1,
 	}),
 	n65: new StatTableAscensionScale({
@@ -753,6 +753,10 @@ export const weaponStatTables = {
 		enumStatTables.n13,
 		enumStatTables.n25,
 	],
+	BlazingLionfang: [
+		enumStatTables.n11,
+		enumStatTables.n21,
+	],
 	SkywardPride: [
 		enumStatTables.n28,
 		enumStatTables.n50,
@@ -797,21 +801,25 @@ export const weaponStatTables = {
 		enumStatTables.n28,
 		enumStatTables.n36,
 	],
+	TorrentsOfSpring: [
+		enumStatTables.n51,
+		enumStatTables.n54,
+	],
 	WhiteTassel: [
 		enumStatTables.n1,
-		enumStatTables.n54,
+		enumStatTables.n55,
 	],
 	Halberd: [
 		enumStatTables.n4,
-		enumStatTables.n55,
+		enumStatTables.n56,
 	],
 	BlackTassel: [
 		enumStatTables.n7,
-		enumStatTables.n56,
+		enumStatTables.n57,
 	],
 	DragonsBane: [
 		enumStatTables.n9,
-		enumStatTables.n57,
+		enumStatTables.n58,
 	],
 	PrototypeStarglitter: [
 		enumStatTables.n11,
@@ -827,7 +835,7 @@ export const weaponStatTables = {
 	],
 	Deathmatch: [
 		enumStatTables.n9,
-		enumStatTables.n58,
+		enumStatTables.n59,
 	],
 	LithicSpear: [
 		enumStatTables.n13,
@@ -843,7 +851,7 @@ export const weaponStatTables = {
 	],
 	DragonspineSpear: [
 		enumStatTables.n9,
-		enumStatTables.n59,
+		enumStatTables.n60,
 	],
 	KitainCrossSpear: [
 		enumStatTables.n13,
@@ -855,7 +863,7 @@ export const weaponStatTables = {
 	],
 	WavebreakersFin: [
 		enumStatTables.n18,
-		enumStatTables.n60,
+		enumStatTables.n61,
 	],
 	Moonpiercer: [
 		enumStatTables.n13,
@@ -871,7 +879,7 @@ export const weaponStatTables = {
 	],
 	RightfulReward: [
 		enumStatTables.n13,
-		enumStatTables.n61,
+		enumStatTables.n62,
 	],
 	DialoguesOfTheDesertSages: [
 		enumStatTables.n11,
@@ -899,7 +907,7 @@ export const weaponStatTables = {
 	],
 	SacrificersStaff: [
 		enumStatTables.n18,
-		enumStatTables.n62,
+		enumStatTables.n63,
 	],
 	Frostbreath: [
 		enumStatTables.n11,
@@ -911,7 +919,7 @@ export const weaponStatTables = {
 	],
 	StaffofHoma: [
 		enumStatTables.n30,
-		enumStatTables.n63,
+		enumStatTables.n64,
 	],
 	SkywardSpine: [
 		enumStatTables.n28,
@@ -927,7 +935,7 @@ export const weaponStatTables = {
 	],
 	CalamityQueller: [
 		enumStatTables.n51,
-		enumStatTables.n64,
+		enumStatTables.n54,
 	],
 	GrasscuttersLight: [
 		enumStatTables.n30,
@@ -947,11 +955,11 @@ export const weaponStatTables = {
 	],
 	SymphonistofScents: [
 		enumStatTables.n30,
-		enumStatTables.n63,
+		enumStatTables.n64,
 	],
 	FracturedHalo: [
 		enumStatTables.n30,
-		enumStatTables.n63,
+		enumStatTables.n64,
 	],
 	BloodsoakedRuins: [
 		enumStatTables.n28,
@@ -991,7 +999,7 @@ export const weaponStatTables = {
 	],
 	SacrificialFragments: [
 		enumStatTables.n9,
-		enumStatTables.n57,
+		enumStatTables.n58,
 	],
 	RoyalGrimoire: [
 		enumStatTables.n13,
@@ -1047,7 +1055,7 @@ export const weaponStatTables = {
 	],
 	SacrificialJade: [
 		enumStatTables.n9,
-		enumStatTables.n58,
+		enumStatTables.n59,
 	],
 	FlowingPurity: [
 		enumStatTables.n13,
@@ -1075,7 +1083,7 @@ export const weaponStatTables = {
 	],
 	BlackmarrowLantern: [
 		enumStatTables.n9,
-		enumStatTables.n57,
+		enumStatTables.n58,
 	],
 	DawningFrost: [
 		enumStatTables.n11,
@@ -1115,7 +1123,7 @@ export const weaponStatTables = {
 	],
 	KagurasVerity: [
 		enumStatTables.n30,
-		enumStatTables.n63,
+		enumStatTables.n64,
 	],
 	ThousandFloatingDreams: [
 		enumStatTables.n34,
@@ -1135,7 +1143,7 @@ export const weaponStatTables = {
 	],
 	CranesEchoingCall: [
 		enumStatTables.n51,
-		enumStatTables.n64,
+		enumStatTables.n54,
 	],
 	SurfingTime: [
 		enumStatTables.n34,
@@ -1167,7 +1175,7 @@ export const weaponStatTables = {
 	],
 	AngelosHeptades: [
 		enumStatTables.n51,
-		enumStatTables.n64,
+		enumStatTables.n54,
 	],
 	HymnofTheMaelstrom: [
 		enumStatTables.n34,
@@ -1187,7 +1195,7 @@ export const weaponStatTables = {
 	],
 	RecurveBow: [
 		enumStatTables.n7,
-		enumStatTables.n56,
+		enumStatTables.n57,
 	],
 	Slingshot: [
 		enumStatTables.n7,
@@ -1223,7 +1231,7 @@ export const weaponStatTables = {
 	],
 	CompoundBow: [
 		enumStatTables.n9,
-		enumStatTables.n59,
+		enumStatTables.n60,
 	],
 	BlackcliffWarbow: [
 		enumStatTables.n13,
@@ -1343,7 +1351,7 @@ export const weaponStatTables = {
 	],
 	ThunderingPulse: [
 		enumStatTables.n30,
-		enumStatTables.n63,
+		enumStatTables.n64,
 	],
 	HuntersPath: [
 		enumStatTables.n34,
@@ -1351,7 +1359,7 @@ export const weaponStatTables = {
 	],
 	TheFirstGreatMagic: [
 		enumStatTables.n30,
-		enumStatTables.n63,
+		enumStatTables.n64,
 	],
 	SilvershowerHeartstrings: [
 		enumStatTables.n34,
@@ -1359,7 +1367,7 @@ export const weaponStatTables = {
 	],
 	AstralVulturesCrimsonPlumage: [
 		enumStatTables.n30,
-		enumStatTables.n63,
+		enumStatTables.n64,
 	],
 	TheDaybreakChronicles: [
 		enumStatTables.n28,
@@ -1368,6 +1376,10 @@ export const weaponStatTables = {
 	GoldenFrostboundOath: [
 		enumStatTables.n34,
 		enumStatTables.n39,
+	],
+	Silverdawn: [
+		enumStatTables.n28,
+		enumStatTables.n36,
 	],
 	DullBlade: [
 		enumStatTables.n74,

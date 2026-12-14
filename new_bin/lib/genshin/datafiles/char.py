@@ -120,6 +120,7 @@ BUFFED_DESC_TEXT_MAP_HASH_KEYS = (
     'uniqueDescTextMapHash',
     'BDLFGGJDHLI',
     'LEFEPLAGMHH',  # 7.2 rel: same values as uniqueDescTextMapHash in 7.2 beta
+    'MNBPPNEJGMB',  # 7.3 rel: obfuscated extraDescTextMapHash
 )
 
 

@@ -1,13 +1,13 @@
 .sprite-artifact.goblet.sprite-24 {
-	background-image: url("../../images/sprites/artifacts_67c86b7a3b6c817255d229a8acc0babe.png");
+	background-image: url("../../images/sprites/artifacts_ec1291ed67d19394881a3e79f4a7f660.png");
 	background-size: 144px 264px;
 }
 .sprite-artifact.goblet.sprite-40 {
-	background-image: url("../../images/sprites/artifacts_e5232a7b11cd952f3a745c2148632ca1.png");
+	background-image: url("../../images/sprites/artifacts_291f0a3b0e03b2648fb0a3fe1dad4340.png");
 	background-size: 240px 440px;
 }
 .sprite-artifact.goblet.sprite-60 {
-	background-image: url("../../images/sprites/artifacts_fcdf62226ab24621102d8132c8881166.png");
+	background-image: url("../../images/sprites/artifacts_49cd3d2f369bb36cde8921dbda00f214.png");
 	background-size: 360px 660px;
 }
 .sprite.artifact-icon-unknown {background-position: 0 0}
@@ -70,6 +70,8 @@
 .sprite.artifact-icon-disenchantment-in-deep-shadow.goblet {background-position: 60% 90%}
 .sprite.artifact-icon-scarlet-proof.goblet {background-position: 80% 90%}
 .sprite.artifact-icon-heart-of-the-furnace.goblet {background-position: 100% 90%}
+.sprite.artifact-icon-epochal-advent.goblet {background-position: 0 100%}
+.sprite.artifact-icon-empyrean-sojourn.goblet {background-position: 20% 100%}
 
 @media
 only screen and (-webkit-min-device-pixel-ratio: 2),
@@ -78,7 +80,7 @@ only screen and (     -o-min-device-pixel-ratio: 2/1),
 only screen and (        min-device-pixel-ratio: 2),
 only screen and (                min-resolution: 192dpi),
 only screen and (                min-resolution: 2dppx) {
-	.sprite-artifact.goblet.sprite-24 {background-image: url("../../images/sprites/artifacts_0a8b5ce38dacc83f2cf75e33427cf0ae.png")}
-	.sprite-artifact.goblet.sprite-40 {background-image: url("../../images/sprites/artifacts_a1d60736e398db674d6cd440f5a58183.png")}
-	.sprite-artifact.goblet.sprite-60 {background-image: url("../../images/sprites/artifacts_fd385d4ec03384516d9ea283384bf01c.png")}
+	.sprite-artifact.goblet.sprite-24 {background-image: url("../../images/sprites/artifacts_c458777dc51a6233def6985a2ee521e9.png")}
+	.sprite-artifact.goblet.sprite-40 {background-image: url("../../images/sprites/artifacts_cba96b84e3d4ffe4ef8abeeab43d4461.png")}
+	.sprite-artifact.goblet.sprite-60 {background-image: url("../../images/sprites/artifacts_721ded73b172d9fc1681d5c871f558aa.png")}
 }

@@ -1,0 +1,61 @@
+category;name;rus;eng
+feature_attack;anastasya_spear_hit_1_stellarconduct;Атака 1: урон Звёздного проводника;1-Hit Stellar-Conduct DMG
+feature_attack;anastasya_spear_hit_1_stellarswirl;Атака 1: урон Звёздного рассеивания;1-Hit Stellar Swirl DMG
+feature_attack;anastasya_spear_hit_2_stellarconduct;Атака 2: урон Звёздного проводника;2-Hit Stellar-Conduct DMG
+feature_attack;anastasya_spear_hit_2_stellarswirl;Атака 2: урон Звёздного рассеивания;2-Hit Stellar Swirl DMG
+feature_attack;anastasya_spear_hit_3_stellarconduct;Атака 3: урон Звёздного проводника;3-Hit Stellar-Conduct DMG
+feature_attack;anastasya_spear_hit_3_stellarswirl;Атака 3: урон Звёздного рассеивания;3-Hit Stellar Swirl DMG
+feature_attack;anastasya_spear_hit_4_stellarconduct;Атака 4: урон Звёздного проводника;4-Hit Stellar-Conduct DMG
+feature_attack;anastasya_spear_hit_4_stellarswirl;Атака 4: урон Звёздного рассеивания;4-Hit Stellar Swirl DMG
+feature_attack;anastasya_spear_hit_5_stellarconduct;Атака 5: урон Звёздного проводника;5-Hit Stellar-Conduct DMG
+feature_attack;anastasya_spear_hit_5_stellarswirl;Атака 5: урон Звёздного рассеивания;5-Hit Stellar Swirl DMG
+feature_skill;anastasya_tap_skill;Урон быстрого нажатия;Tap Skill DMG
+feature_skill;anastasya_hold_skill;Урон долгого нажатия;Hold Skill DMG
+feature_skill;anastasya_palestar_crown_cryo;Венец Бледной звезды: Крио урон;Palestar Crown Cryo DMG
+feature_skill;anastasya_palestar_crown_stellarconduct;Венец Бледной звезды: урон Звёздного проводника;Palestar Crown Stellar-Conduct DMG
+feature_skill;anastasya_palestar_crown_stellarswirl;Венец Бледной звезды: урон Звёздного рассеивания;Palestar Crown Stellar Swirl DMG
+feature_skill;anastasya_spear_hit_1;Крио урон атаки 1;1-Hit Cryo DMG
+feature_skill;anastasya_spear_hit_2;Крио урон атаки 2;2-Hit Cryo DMG
+feature_skill;anastasya_spear_hit_3;Крио урон атаки 3;3-Hit Cryo DMG
+feature_skill;anastasya_spear_hit_4;Крио урон атаки 4;4-Hit Cryo DMG
+feature_skill;anastasya_spear_hit_5;Крио урон атаки 5;5-Hit Cryo DMG
+feature_skill;anastasya_spear_hit_1_stellarconduct;Атака 1: урон Звёздного проводника;1-Hit Stellar-Conduct DMG
+feature_skill;anastasya_spear_hit_1_stellarswirl;Атака 1: урон Звёздного рассеивания;1-Hit Stellar Swirl DMG
+feature_skill;anastasya_spear_hit_2_stellarconduct;Атака 2: урон Звёздного проводника;2-Hit Stellar-Conduct DMG
+feature_skill;anastasya_spear_hit_2_stellarswirl;Атака 2: урон Звёздного рассеивания;2-Hit Stellar Swirl DMG
+feature_skill;anastasya_spear_hit_3_stellarconduct;Атака 3: урон Звёздного проводника;3-Hit Stellar-Conduct DMG
+feature_skill;anastasya_spear_hit_3_stellarswirl;Атака 3: урон Звёздного рассеивания;3-Hit Stellar Swirl DMG
+feature_skill;anastasya_spear_hit_4_stellarconduct;Атака 4: урон Звёздного проводника;4-Hit Stellar-Conduct DMG
+feature_skill;anastasya_spear_hit_4_stellarswirl;Атака 4: урон Звёздного рассеивания;4-Hit Stellar Swirl DMG
+feature_skill;anastasya_spear_hit_5_stellarconduct;Атака 5: урон Звёздного проводника;5-Hit Stellar-Conduct DMG
+feature_skill;anastasya_spear_hit_5_stellarswirl;Атака 5: урон Звёздного рассеивания;5-Hit Stellar Swirl DMG
+feature_skill;anastasya_palestar_crown_duration;Длительность Венца Бледной звезды;Palestar Crown Duration
+feature_skill;anastasya_blessing_honor_duration;Длительность благословения Славы;Blessing of Honor Duration
+feature_burst;anastasya_to_the_new_world_dmg;За новый мир: урон навыка;To the New World Skill DMG
+feature_burst;anastasya_to_the_new_world_dmg_bonus;За новый мир: повышение урона реакций Звёздного блеска;To the New World Stellar Glimmer Reaction DMG Increase
+feature_burst;anastasya_palestar_crown_extra_stellarconduct;Венец Бледной звезды: доп. урон Звёздного проводника;Palestar Crown Additional Stellar-Conduct DMG
+feature_burst;anastasya_palestar_crown_extra_stellarswirl;Венец Бледной звезды: доп. урон Звёздного рассеивания;Palestar Crown Additional Stellar Swirl DMG
+feature_burst;anastasya_triumph_stellarconduct;Триумф: урон Звёздного проводника;Triumph Stellar-Conduct DMG
+feature_burst;anastasya_triumph_stellarswirl;Триумф: урон Звёздного рассеивания;Triumph Stellar Swirl DMG
+feature_burst;anastasya_c6_triumph_stellarconduct;Триумф (С6): урон Звёздного проводника;Triumph (C6) Stellar-Conduct DMG
+feature_burst;anastasya_c6_triumph_stellarswirl;Триумф (С6): урон Звёздного рассеивания;Triumph (C6) Stellar Swirl DMG
+feature_burst;anastasya_evernight_stellarconduct;Вечная ночь уступает рассвету: урон Звёздного проводника;The Evernight Yields to Dawn Stellar-Conduct DMG
+feature_burst;anastasya_evernight_stellarswirl;Вечная ночь уступает рассвету: урон Звёздного рассеивания;The Evernight Yields to Dawn Stellar Swirl DMG
+feature_burst;anastasya_doom_1_cryo;Истребление: Крио урон атаки 1;Doom 1-Hit Cryo DMG
+feature_burst;anastasya_doom_1_stellarconduct;Истребление: урон Звёздного проводника атаки 1;Doom 1-Hit Stellar-Conduct DMG
+feature_burst;anastasya_doom_1_stellarswirl;Истребление: урон Звёздного рассеивания атаки 1;Doom 1-Hit Stellar Swirl DMG
+feature_burst;anastasya_doom_2_stellarconduct;Истребление: урон Звёздного проводника атаки 2;Doom 2-Hit Stellar-Conduct DMG
+feature_burst;anastasya_doom_2_stellarswirl;Истребление: урон Звёздного рассеивания атаки 2;Doom 2-Hit Stellar Swirl DMG
+feature_burst;anastasya_doom_3_stellarconduct;Истребление: урон Звёздного проводника атаки 3;Doom 3-Hit Stellar-Conduct DMG
+feature_burst;anastasya_doom_3_stellarswirl;Истребление: урон Звёздного рассеивания атаки 3;Doom 3-Hit Stellar Swirl DMG
+feature_burst;anastasya_c6_doom_3_stellarconduct;Истребление (С6): урон Звёздного проводника атаки 3;Doom 3-Hit (C6) Stellar-Conduct DMG
+feature_burst;anastasya_c6_doom_3_stellarswirl;Истребление (С6): урон Звёздного рассеивания атаки 3;Doom 3-Hit (C6) Stellar Swirl DMG
+feature_burst;anastasya_to_the_new_world_duration;За новый мир: длительность;To the New World Duration
+feature_burst;anastasya_evernight_duration;Вечная ночь уступает рассвету: длительность;The Evernight Yields to Dawn Duration
+feature_other;anastasya_immaculate_return;Базовый урон Звёздного блеска от силы атаки;Base Stellar Glimmer DMG from ATK
+talent_name;anastasya_blessing_love;Благословение Любви;Blessing of Love
+talent_name;anastasya_blessing_honor;Благословение Славы;Blessing of Honor
+talent_name;anastasya_sealing_state;Состояние Печати;Sealing State
+talent_name;anastasya_sealing_self;Запечатана сама;Self Sealed
+talent_name;anastasya_sealing_others;Другие персонажи отряда запечатаны;Other Party Members Sealed
+talent_name;anastasya_sealing_anastasya;Анастасия запечатана;Anastasya Sealed

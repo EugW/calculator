@@ -13,7 +13,9 @@ COMBAT_INHERENT_PROUD_SKILL_GROUP_IDS = frozenset({
     13623,  # Mitya: Stellar Jubilee
     13723,  # Valeriy: Radiance: Stellar-Conduct in Polestar Field
     14323,  # Vesna: Stellar Jubilee
+    14723,  # Danica: Stellar Jubilee
     14823,  # Alyosha: Radiance/Mark combat effect
+    14923,  # Anastasya: Stellar Jubilee
     15023,  # Odette: Stellar Jubilee
 })
 

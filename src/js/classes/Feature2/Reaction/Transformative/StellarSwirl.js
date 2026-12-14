@@ -24,8 +24,8 @@ export class FeatureReactionStellarSwirl extends FeatureReaction {
         this.penalty = params.penalty ?? 1;
     }
 
-    getReactionRate() {
-        return this.reactionRate;
+    getReactionRate(data) {
+        return this.reactionRate * FeatureMultiplierStellarSwirl.getBaseFactor(data);
     }
 
     getContributionWeight() {
@@ -34,7 +34,7 @@ export class FeatureReactionStellarSwirl extends FeatureReaction {
 
     getBaseMultiplier(data) {
         return new FeatureMultiplierReaction({
-            reactionRate: this.getReactionRate(),
+            reactionRate: this.getReactionRate(data),
             reactionValue: reactionDamageValues.getValue(data.settings.char_level),
             reactionContribution: this.getContributionWeight(),
         });

@@ -21,6 +21,7 @@ from .clorinde import char_clorinde  # noqa
 from .collei import char_collei  # noqa
 from .cyno import char_cyno  # noqa
 from .dahlia import char_dahlia  # noqa
+from .danica import char_danica  # noqa
 from .dehya import char_dehya  # noqa
 from .diluc import char_diluc  # noqa
 from .diona import char_diona  # noqa

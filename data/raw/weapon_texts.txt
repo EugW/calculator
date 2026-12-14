@@ -212,6 +212,14 @@ Bloom DMG is increased by <color=#99FFFFFF>48%</color>, and Lunar-Bloom DMG is i
 Repentance and Redemption
 Triggering an Elemental Reaction increases the equipping character's Elemental Mastery by <color=#99FFFFFF>64</color> for 12s, while triggering a Stellar Glimmer reaction increases their ATK by <color=#99FFFFFF>16%</color> for 12s. The aforementioned effects can trigger even when the character is not on the field.
 
+-= blazing_lionfang =-
+
+Песнь нашего завета
+Экипированный персонаж, находясь вне поля боя не менее 5 сек., получает Искру возрождения: сила атаки повышается на <color=#99FFFFFF>20%</color>. В бою при выходе на поле наносит урон по площади врагам поблизости, равный <color=#99FFFFFF>280%</color> от силы атаки экипированного персонажа. Такой эффект может возникнуть один раз в 14 сек. Если экипированный персонаж находится на поле боя свыше 10 сек., то Искра возрождения снимается.
+
+Song of Our Covenant
+After the equipping character has been off-field for at least 5s, they gain the Revitalizing Spark effect: ATK is increased by <color=#99FFFFFF>20%</color>. Switching them on-field while in combat will deal AoE DMG to nearby opponents equal to <color=#99FFFFFF>280%</color> of the equipping character's ATK, and this can be triggered once every 14s. The Revitalizing Spark effect will be canceled after the character has been on-field for more than 10s.
+
 -= bloodsoaked_ruins =-
 
 Дань скорби
@@ -1312,6 +1320,14 @@ Increases DMG against weak spots by <color=#99FFFFFF>24%</color>.
 Radiance on the Water
 Increases Elemental Mastery by <color=#99FFFFFF>52</color> for 12s after Elemental Skill use. Max 2 stacks, and each stack's duration is independent of the others.
 
+-= silverdawn =-
+
+Дань белой звезде
+Экипированный персонаж, используя элементальный навык или взрыв стихии, получает Дар бледной короны: на 6 сек. сила атаки повышается на <color=#99FFFFFF>40%</color>, а крит. урон реакций Звёздного блеска - на <color=#99FFFFFF>40%</color>. Если во время действия эффекта экипированный персонаж вызывает реакции Звёздного блеска или наносит их урон, то его длительность увеличивается на 3 сек. Во время действия одного и того же эффекта его продление может активироваться до 8 раз и не чаще одного раза в 0,1 сек. Кроме того, когда экипированный персонаж вызывает реакции Звёздного блеска или наносит их урон, он также восстанавливает <color=#99FFFFFF>10</color> ед. энергии. Такой эффект может возникнуть один раз в 18 сек. Эти эффекты срабатывают, даже если экипированный персонаж не на поле боя.
+
+White Star Overture
+The equipping character gains White Crown's Bequest for 6s after using an Elemental Skill or Elemental Burst, increasing their ATK by <color=#99FFFFFF>40%</color> and Stellar Glimmer reaction CRIT DMG by <color=#99FFFFFF>40%</color>. Its duration is extended by 3s when the equipping character triggers a Stellar Glimmer reaction or deals Stellar Glimmer reaction DMG while White Crown's Bequest is active. This extension can occur once every 0.1s, up to 8 times per instance of White Crown's Bequest. Additionally, the equipping character regenerates <color=#99FFFFFF>10</color> Elemental Energy when they trigger a Stellar Glimmer reaction or deal Stellar Glimmer reaction DMG, up to once every 18s. These effects can be triggered even when the equipping character is off-field.
+
 -= silvershower_heartstrings =-
 
 Ночная песнь Дриаса
@@ -1657,6 +1673,14 @@ After the wielder is healed, ATK will be increased by <color=#99FFFFFF>24%</colo
 
 Aeon Wave
 HP is increased by <color=#99FFFFFF>16%</color>. When current HP increases or decreases, Charged Attack DMG will be increased by <color=#99FFFFFF>14%</color> for 4s. Max 3 stacks. This effect can be triggered once every 0.3s. When the character has 3 stacks or a third stack's duration refreshes, <color=#99FFFFFF>8</color> Energy will be restored. This Energy restoration effect can be triggered once every 12s.
+
+-= torrents_of_spring =-
+
+Рассекающий волны гром
+Сила атаки экипированного персонажа увеличивается на <color=#99FFFFFF>16%</color>. При попадании Электро атакой по врагу экипированный персонаж на 15 сек. получает Меру горничной: урон Звёздного проводника активного персонажа отряда повышается на <color=#99FFFFFF>20%</color>. Если во время действия эффекта экипированный персонаж вызывает реакцию Звёздный проводник или поражает врага атакой, урон которой считается уроном Звёздного проводника, то этот эффект получает усиление: сила атаки экипированного персонажа дополнительно увеличивается на <color=#99FFFFFF>16%</color>, а урон Звёздного проводника активного персонажа отряда дополнительно повышается на <color=#99FFFFFF>20%</color>. Эти эффекты срабатывают, даже когда экипированный персонаж не на поле боя.
+
+Wavebreaking Thunder
+The equipping character's ATK is increased by <color=#99FFFFFF>16%</color>, and they gain "Attendant's Measure" for 15s: When their Electro attacks hit opponents, the Stellar-Conduct reaction DMG dealt by the active party member is increased by <color=#99FFFFFF>20%</color>. While this effect is active, hits from the equipping character's attacks that trigger Stellar-Conduct or are considered to deal Stellar-Conduct reaction DMG enhance the effect, granting the equipping character an additional <color=#99FFFFFF>16%</color> ATK and the active party member an additional <color=#99FFFFFF>20%</color> Stellar-Conduct reaction DMG bonus. These effects can be triggered even when the equipping character is off-field.
 
 -= toukabou_shigure =-
 

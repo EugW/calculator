@@ -6,9 +6,17 @@ export class FeatureMultiplierStellarSwirl extends FeatureMultiplierStellarGlimm
         return 'stellarswirl';
     }
 
-    static baseMultiplier() {
+    static getBaseFactor(data) {
+        let settings = data && (data.settings || data);
+        let bonus = settings && settings.stellarswirl_base_factor_bonus
+            ? Number(settings.stellarswirl_base_factor_bonus)
+            : 0;
+        return 1 + bonus;
+    }
+
+    static baseMultiplier(data) {
         return new CConst({
-            value: 1,
+            value: this.getBaseFactor(data),
             percent: true,
             comment: 'stellarswirl_base',
         });
@@ -22,12 +30,17 @@ export class FeatureMultiplierStellarSwirl extends FeatureMultiplierStellarGlimm
         return Math.max(0, Math.min(6, value));
     }
 
-    static getVortexLevel(triggerCount) {
-        return Number(triggerCount) >= 3 ? 2 : 1;
+    static getVortexLevel(triggerCount, data) {
+        let settings = data && (data.settings || data);
+        let minLevel = settings && settings.stellarswirl_vortex_min_level
+            ? Number(settings.stellarswirl_vortex_min_level)
+            : 1;
+        let baseLevel = Number(triggerCount) >= 3 ? 2 : 1;
+        return Math.max(baseLevel, minLevel);
     }
 
-    static getVortexCoefficient(triggerCount) {
-        return this.getVortexLevel(triggerCount) == 2 ? 3 : 2;
+    static getVortexCoefficient(triggerCount, data) {
+        return this.getVortexLevel(triggerCount, data) == 2 ? 3 : 2;
     }
 
     static shouldBurstVortex(triggerCount) {

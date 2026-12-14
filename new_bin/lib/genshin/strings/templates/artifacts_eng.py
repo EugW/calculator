@@ -901,3 +901,35 @@ heart_of_the_furnace_4 = Template(
         [],
     ],
 )
+
+epochal_advent_2 = Template(
+    sentences=[
+        ['18:atk_percent'],
+    ],
+)
+
+epochal_advent_4 = Template(
+    sentences=[
+        ['1:ignore'],
+        ['2:ignore'],
+        ['1:ignore'],
+        ['20:crit_rate_cryo', '20:crit_rate_cryo_stellarconduct'],
+        ['1:ignore', '3:ignore'],
+        [],
+    ],
+)
+
+empyrean_sojourn_2 = Template(
+    sentences=[
+        ['20:recharge'],
+    ],
+)
+
+empyrean_sojourn_4 = Template(
+    replace={
+        '\\n': '<br>',
+    },
+    sentences=[
+        ['25:dmg_skill'],
+    ],
+)

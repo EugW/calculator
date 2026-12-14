@@ -138,8 +138,13 @@ def parse_chars():
         }
 
         # Flat base Elemental Mastery (e.g. Lauma, Nefer, Mitya); not level-scaled.
-        # 7.2 release data obfuscates the field as AOBCHLDFLOD.
-        mastery = item.get('elementMastery', item.get('AOBCHLDFLOD', 0))
+        # 7.2 release obfuscates the field as AOBCHLDFLOD; 7.3 as CGFALOILBML.
+        mastery = (
+            item.get('elementMastery')
+            or item.get('CGFALOILBML')
+            or item.get('AOBCHLDFLOD')
+            or 0
+        )
         if mastery:
             values['mastery_base'] = static.trimValue(mastery)
 

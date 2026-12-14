@@ -170,6 +170,8 @@ stat;crit_rate_stellarglimmer;Шанс крит. попадания Звёздн
 stat;crit_dmg_stellarglimmer;Крит. урон Звёздного блеска;Stellar Glimmer CRIT DMG
 stat;crit_rate_stellarswirl;Шанс крит. попадания Звёздного рассеивания;Stellar Swirl CRIT Rate
 stat;crit_dmg_stellarswirl;Крит. урон Звёздного рассеивания;Stellar Swirl CRIT DMG
+stat;crit_rate_cryo_stellarconduct;Крио Звёздный проводник;Cryo Stellar-Conduct
+stat;crit_rate_cryo_stellarswirl;Крио Звёздное рассеивание;Cryo Stellar Swirl
 
 stat;crit_rate_normal_arlecchino;Приглашение на казнь;Invitation to a Beheading
 stat;crit_rate_burst_arlecchino;Восхождение роковой луны;Balemoon Rising

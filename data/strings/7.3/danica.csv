@@ -1,0 +1,25 @@
+category;name;rus;eng
+feature_skill;danica_scouring_anchor_dmg;Урон навыка;Skill DMG
+feature_skill;danica_will_to_protect;Стремление защищать: урон Звёздного проводника;Will to Protect Stellar-Conduct DMG
+feature_skill;danica_will_to_purge;Стремление искоренять: урон Звёздного проводника;Will to Purge Stellar-Conduct DMG
+feature_skill;danica_storm_anchor_coordinated;Громовой якорь: урон совместной атаки;Storm Anchor Coordinated Attack DMG
+feature_skill;danica_storm_anchor_hit_1;Громовой якорь: Электро урон обычной атаки 1;Storm Anchor Normal Attack 1-Hit Electro DMG
+feature_skill;danica_storm_anchor_hit_2;Громовой якорь: Электро урон обычной атаки 2;Storm Anchor Normal Attack 2-Hit Electro DMG
+feature_skill;danica_storm_anchor_hit_3;Громовой якорь: Электро урон обычной атаки 3;Storm Anchor Normal Attack 3-Hit Electro DMG
+feature_skill;danica_storm_anchor_hit_4;Громовой якорь: Электро урон обычной атаки 4;Storm Anchor Normal Attack 4-Hit Electro DMG
+feature_skill;danica_storm_anchor_duration;Длительность Громового якоря;Storm Anchor Duration
+feature_skill;danica_will_to_protect_cd;Стремление защищать: время отката;Will to Protect CD
+feature_burst;danica_burst_hit_1;Электро урон атаки 1;1-Hit Electro DMG
+feature_burst;danica_burst_hit_1_stellarconduct;Урон Звёздного проводника атаки 1;1-Hit Stellar-Conduct DMG
+feature_burst;danica_burst_hit_234;Электро урон атаки 2/3/4;2/3/4-Hit Electro DMG
+feature_burst;danica_burst_hit_5;Электро урон атаки 5;5-Hit Electro DMG
+feature_burst;danica_burst_hit_5_stellarconduct;Урон Звёздного проводника атаки 5;5-Hit Stellar-Conduct DMG
+feature_burst;danica_atk_bonus_ratio;Коэффициент бонуса атаки;ATK Bonus Ratio
+feature_burst;danica_atk_bonus_max;Макс. бонус атаки;Max ATK Bonus
+feature_burst;danica_will_to_purge_dmg_inc;Стремление искоренять: повышение урона;Will to Purge DMG Increase
+feature_burst;danica_burst_duration;Длительность усиления;Buff Duration
+feature_other;danica_nothing_overlooked;Базовый урон Звёздного проводника от силы атаки;Base Stellar-Conduct DMG from ATK
+feature_other;danica_rite_to_cleanse_the_world_atk;Бонус силы атаки (Личная охрана);ATK Bonus (Maid: Royal Guard)
+talent_name;danica_form_royal_guard;Горничная: Личная охрана;Maid: Royal Guard
+talent_name;danica_form_cleaner;Горничная: Чистильщица;Maid: Cleaner
+talent_name;danica_c2_raise_a_chorus;Торжественный гимн;Raise a Chorus

@@ -48,6 +48,7 @@ import { JadeVista } from "./Bow/JadeVista";
 import { CovenantOfFrostAndSnow } from "./Bow/CovenantOfFrostAndSnow";
 import { BreezeborneRefrain } from "./Bow/BreezeborneRefrain";
 import { HuntersBow } from "./Bow/HuntersBow";
+import { Silverdawn } from "./Bow/Silverdawn";
 
 export const Bows = new DbObjectListSerializeStats({
     AlleyHunter: AlleyHunter,
@@ -99,4 +100,5 @@ export const Bows = new DbObjectListSerializeStats({
     CovenantOfFrostAndSnow: CovenantOfFrostAndSnow, // 257
     BreezeborneRefrain: BreezeborneRefrain, // 263
     HuntersBow: HuntersBow, // 268
+    Silverdawn: Silverdawn, // 272
 });

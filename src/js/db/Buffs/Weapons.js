@@ -12,8 +12,10 @@ import { DbObjectBuff } from "../../classes/DbObject/Buff";
 import { PostEffectStats } from "../../classes/PostEffect/Stats";
 import { PostEffectStatsDef } from "../../classes/PostEffect/Stats/Def";
 import { StatTable } from "../../classes/StatTable";
+import { StatTableConditions } from "../../classes/StatTable/Condition";
 import { CHARACTER_MAX_POSSIBLE_HP } from "../Constants";
 import { partyDmgBoost as breezebornePartyDmgBoost } from "../Weapon/Bow/BreezeborneRefrain";
+import { torrentsAtkBonus, torrentsStellarConductDmg } from "../Weapon/Claymore/TorrentsOfSpring";
 import { HymnofTheMaelstromPartyBuff } from "./Weapons/HymnofTheMaelstrom";
 
 export const Weapons = new DbObjectBuff({
@@ -433,6 +435,50 @@ export const Weapons = new DbObjectBuff({
                     value: 3,
                     setting: 'weapon_breezeborne_refrain_points',
                 }),
+            ]),
+        }),
+        new ConditionPartyWeapon({
+            name: 'weapon_other.weapon_torrents_of_spring',
+            serializeIds: [79],
+            maxDisplay: 1,
+            modeName: 'weapon_other.weapon_torrents_of_spring_mode',
+            modeSerializeIds: [80],
+            modeTitle: 'talent_name.weapon_torrents_of_spring_mode',
+            modeClass: 'medium-text',
+            modeValues: [
+                {
+                    title_str: 'talent_name.weapon_torrents_of_spring_base',
+                    value: 'base',
+                    serializeId: 1,
+                    conditions: [],
+                },
+                {
+                    title_str: 'talent_name.weapon_torrents_of_spring_enhanced',
+                    value: 'enhanced',
+                    serializeId: 2,
+                    conditions: [],
+                },
+            ],
+            title: 'weapon_name.torrents_of_spring',
+            description: 'talent_descr.weapon_torrents_of_spring_party',
+            icon: {
+                rarity: 5,
+                name: 'sprite-weapon-claymore weapon-icon-claymore-torrents-of-spring',
+            },
+            stats: [
+                new StatTable('dmg_stellarconduct', torrentsStellarConductDmg),
+                new StatTableConditions('dmg_stellarconduct', torrentsStellarConductDmg, [
+                    new ConditionBooleanDropdownValue({
+                        name: 'weapon_other.weapon_torrents_of_spring_mode',
+                        value: 'enhanced',
+                    }),
+                ]),
+                new StatTable('text_percent_dmg_base', torrentsStellarConductDmg),
+                new StatTable('text_percent_atk_extra', torrentsAtkBonus),
+                new StatTable('text_percent_dmg_extra', torrentsStellarConductDmg),
+            ],
+            condition: new ConditionNot([
+                new ConditionBoolean({name: 'weapon_torrents_of_spring'}),
             ]),
         }),
         // Athame Artis - Party ATK buff (Day King's Splendor Solis)

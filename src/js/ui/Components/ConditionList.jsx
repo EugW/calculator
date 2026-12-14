@@ -90,7 +90,7 @@ function ConditionItem(props) {
     }
 
     let stats = cond.getStats(props.settings);
-    let separateControlLine = cond.params.separateControlLine && !props.hideControls;
+    let separateControlLine = cond.params.separateControlLine && !props.hideControls && type != 'static';
     let control = props.hideControls ? '' : <div className="control">
         <ConditionControl
             item={cond}

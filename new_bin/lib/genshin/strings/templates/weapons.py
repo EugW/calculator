@@ -9,6 +9,7 @@ description_names = {
     'jade_vista': ['static', 'same', 'other'],
     'hymn_of_the_maelstrom': ['base', 'party'],
     'breezeborne_refrain': ['base', 'party'],
+    'torrents_of_spring': ['1', '2', '3', 'party'],
 }
 
 # The calculator predates the final English release name for this weapon.
@@ -826,5 +827,66 @@ sacrificers_staff_rus = Template(
     sentences=[
         ['6:ignore', '8:atk_percent', '6:recharge'],
         ['3:ignore'],
+    ],
+)
+
+blazing_lionfang_eng = Template(
+    sentences=[
+        ['5:ignore', '20:atk_percent'],
+        ['280:text_percent_dmg', '14:ignore'],
+        ['10:ignore'],
+    ],
+)
+
+blazing_lionfang_rus = Template(
+    sentences=[
+        ['5:ignore', '20:atk_percent'],
+        ['280:text_percent_dmg'],
+        ['14:ignore'],
+        ['10:ignore'],
+    ],
+)
+
+torrents_of_spring_eng = Template(
+    patterns=[
+        (r', and they gain ', '.\nThey gain '),
+    ],
+    sentences=[
+        ['16:atk_percent|16'],
+        ['15:ignore', '20:text_percent_dmg_base|20'],
+        ['16:text_percent_atk_extra|16', '20:text_percent_dmg_extra|20'],
+        [],
+    ],
+    results=[[0], [1], [2, 3], [1, 2, 3]],
+)
+
+torrents_of_spring_rus = Template(
+    sentences=[
+        ['16:atk_percent|16'],
+        ['15:ignore', '20:text_percent_dmg_base|20'],
+        ['16:text_percent_atk_extra|16', '20:text_percent_dmg_extra|20'],
+        [],
+    ],
+    results=[[0], [1], [2, 3], [1, 2, 3]],
+)
+
+silverdawn_eng = Template(
+    sentences=[
+        ['6:ignore', '40:atk_percent', '40:crit_dmg_stellarglimmer'],
+        ['3:ignore'],
+        ['0.1:ignore', '8:ignore'],
+        ['10:text_decimal_energy', '18:ignore'],
+        [],
+    ],
+)
+
+silverdawn_rus = Template(
+    sentences=[
+        ['6:ignore', '40:atk_percent', '40:crit_dmg_stellarglimmer'],
+        ['3:ignore'],
+        ['8:ignore', '0.1:ignore'],
+        ['10:text_decimal_energy'],
+        ['18:ignore'],
+        [],
     ],
 )

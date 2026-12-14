@@ -14,6 +14,6 @@ export class ConditionStellarVortexLevel extends Condition {
         }
 
         let triggerCount = FeatureMultiplierStellarSwirl.getVortexTriggerCount(settings);
-        return FeatureMultiplierStellarSwirl.getVortexLevel(triggerCount) == this.level;
+        return FeatureMultiplierStellarSwirl.getVortexLevel(triggerCount, settings) == this.level;
     }
 }
