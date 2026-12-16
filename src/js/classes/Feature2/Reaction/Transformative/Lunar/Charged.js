@@ -12,6 +12,7 @@ export class FeatureReactionLunarCharged extends FeatureReactionLunar {
     getReactionRate() { return 3; }
     getReactionPenalty() { return 1; }
     getScalingStat(data) { return 'lunarcharged_multi'; }
+    getSpecialBonusStat() { return 'dmg_lunarcharged_special'; }
 
     /**
      * @returns {Array.<string>}

@@ -1,0 +1,255 @@
+.gi-gameplay-import-tab .gi-tab-item-inner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.gi-gameplay-import-tab .gi-tab-item-inner::after {
+    content: '';
+    width: 26px;
+    height: 26px;
+    background-color: #ECE5D8;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8zm-2-12.2 6.8 4.2-6.8 4.2z'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8zm-2-12.2 6.8 4.2-6.8 4.2z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.gi-gameplay-import-tab.active .gi-tab-item-inner::after {
+    background-color: #3B4255;
+}
+
+.gameplay-import-view > .block {
+    padding-right: var(--full-height-gutter);
+}
+
+.gameplay-import-view .gameplay-section {
+    width: calc(100% - 10px);
+    margin: 5px 5px 12px;
+    padding: 12px 14px;
+}
+
+.gameplay-import-view .gameplay-section:last-child {
+    margin-bottom: 5px;
+}
+
+.gameplay-import-view .gameplay-section > .title {
+    height: auto;
+    padding-bottom: 10px;
+}
+
+.gameplay-note {
+    font-size: 13px;
+    line-height: 18px;
+    color: #BEAEA9;
+}
+
+.gameplay-source > .gameplay-note {
+    margin-bottom: 10px;
+}
+
+.gameplay-file-picker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.gameplay-file-picker > .inputs-button {
+    flex-shrink: 0;
+}
+
+.gameplay-file-name {
+    min-width: 0;
+    font-size: 13px;
+    color: #BEAEA9;
+    overflow-wrap: anywhere;
+}
+
+.gameplay-json {
+    display: block;
+    width: 100%;
+    min-height: 76px;
+    max-height: 220px;
+    height: 76px;
+    margin: 10px 0;
+    padding: 8px 10px;
+    box-sizing: border-box;
+    resize: vertical;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 18px;
+    text-align: left;
+}
+
+.gameplay-status {
+    font-size: 13px;
+    line-height: 18px;
+    overflow-wrap: anywhere;
+}
+
+.gameplay-warning {
+    margin: 0 0 10px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    background: rgba(211, 142, 92, 0.16);
+    border: 1px solid rgba(211, 142, 92, 0.45);
+    color: #F4C08A;
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.gameplay-party-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.gameplay-party-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: rgba(23, 17, 16, 0.35);
+}
+
+.gameplay-party-icons {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.gameplay-party-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.gameplay-party-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.gameplay-party-name-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.gameplay-party-name {
+    font-size: 14px;
+    color: #ECE5D8;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.gameplay-party-badge {
+    flex-shrink: 0;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgba(211, 188, 142, 0.16);
+    border: 1px solid rgba(211, 188, 142, 0.35);
+    color: #D3BC8E;
+    font-size: 11px;
+    line-height: 15px;
+    white-space: nowrap;
+}
+
+.gameplay-party-meta {
+    font-size: 12px;
+    color: #D3BC8E;
+    white-space: nowrap;
+}
+
+.gameplay-party-sub {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 2px;
+    font-size: 12px;
+    color: #BEAEA9;
+}
+
+.gameplay-party-weapon {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.gameplay-party-artifacts {
+    flex-shrink: 0;
+    color: #D3BC8E;
+}
+
+.gameplay-enemy-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(236, 229, 216, 0.12);
+    font-size: 13px;
+}
+
+.gameplay-enemy-row strong {
+    font-weight: normal;
+    color: #D3BC8E;
+}
+
+.gameplay-enemy-source {
+    color: #BEAEA9;
+    font-size: 12px;
+}
+
+.gameplay-metrics {
+    font-size: 13px;
+    line-height: 20px;
+    color: #ECE5D8;
+    margin-bottom: 8px;
+}
+
+.gameplay-skipped {
+    margin: 8px 0;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: rgba(23, 17, 16, 0.35);
+    max-height: 140px;
+    overflow-y: auto;
+}
+
+.gameplay-skipped-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 2px 0;
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.gameplay-skipped-row > strong {
+    flex-shrink: 0;
+    font-weight: normal;
+    color: #D3BC8E;
+}
+
+.gameplay-options {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.gameplay-options .checkbox-wrapper {
+    height: auto;
+    min-height: 28px;
+}
+
+.gameplay-options .checkbox-label {
+    white-space: normal;
+    line-height: 18px;
+    padding: 4px 0 4px 5px;
+}

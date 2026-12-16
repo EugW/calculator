@@ -12,6 +12,7 @@ export class FeatureReactionLunarCrystallize extends FeatureReactionLunar {
     getReactionRate() { return 1.6; }
     getReactionPenalty() { return 1; }
     getScalingStat(data) { return 'lunarcrystallize_multi'; }
+    getSpecialBonusStat() { return 'dmg_lunarcrystallize_special'; }
 
     /**
      * @returns {Array.<string>}

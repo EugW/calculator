@@ -184,6 +184,7 @@ const TalentValues = {
 // ModifyDamageMixin damagePercentageRatio, not an Actor property, so there
 // is no premod/extra channel to declare; the default (extra) is kept.
 const fanfareDmgPost = new PostEffectStats({
+    dynamic: true,
     receivers: RECEIVERS.TEAM,
     from: 'furina_fanfare_stacks',
     levelSetting: 'char_skill_burst',
@@ -320,6 +321,7 @@ export const Furina = new DbObjectChar({
             name: 'spiritbreath_thorn_dmg',
             element: 'hydro',
             cannotReact: true,
+            tags: ['furina_arkhe_attack'],
             multipliers: [
                 new FeatureMultiplier({
                     leveling: 'char_skill_attack',
@@ -331,6 +333,7 @@ export const Furina = new DbObjectChar({
             name: 'surging_blade_dmg',
             element: 'hydro',
             cannotReact: true,
+            tags: ['furina_arkhe_attack'],
             multipliers: [
                 new FeatureMultiplier({
                     leveling: 'char_skill_attack',
@@ -499,13 +502,18 @@ export const Furina = new DbObjectChar({
         }),
     ],
     multipliers: [
+        // Game data: Furina_WaterEnhanced_Constellation_2_ExtraBuff applies the
+        // base +18% Max HP flat DMG to NormalAttack_01..05 (including Arkhe
+        // Spiritbreath Thorn / Surging Blade, NormalAttack_05), ExtraAttack,
+        // and FallingAttack, whereas the Pneuma +25% HP bonus only lists
+        // NormalAttack_01..04, ExtraAttack, and FallingAttack.
         new FeatureMultiplier({
             scaling: 'hp*',
             source: 'constellation6',
             values: new ValueTable([TalentValues.C6HpDmg1]),
             condition: new ConditionBoolean({name: 'furina_chalice_of_love'}),
             target: new FeatureMultiplierTarget({
-                tags: ['furina_attack'],
+                tags: ['furina_attack', 'furina_arkhe_attack'],
             }),
         }),
         new FeatureMultiplier({

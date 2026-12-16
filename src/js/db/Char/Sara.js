@@ -374,6 +374,7 @@ export const Sara = new DbObjectChar({
                     // UNIQUE_Sara_Constellation_6_CriticalHurt,
                     // ModifyDamageMixin bonusCriticalHurt) reads no stat;
                     // flat conditions are always premod. Needs nothing.
+                    dynamic: true,
                     title: 'talent_name.kujou_sara_sin_of_pride',
                     description: 'talent_descr.kujou_sara_sin_of_pride',
                     stats: {

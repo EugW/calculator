@@ -438,6 +438,7 @@ export const Alhaitham = new DbObjectChar({
         new FeatureDamageBurst({
             name: 'alhaitham_single_instance_dmg',
             element: 'dendro',
+            snapshots: true,
             damageBonuses: ['dmg_burst_alhaitham'],
             multipliers: [
                 new FeatureMultiplier({
@@ -489,6 +490,7 @@ export const Alhaitham = new DbObjectChar({
         // GO reads input.total.eleMas (with a TODO to test with Nahida).
         new PostEffectStatsMastery({
             reads: CHANNELS.TOTAL,
+            dynamic: true,
             percent: new StatTable('dmg_skill_alhaitham', [TalentValues.A4BonusRatio]),
             statCap: new StatTable('', [TalentValues.A4BonusMax]),
             conditions: [
@@ -499,6 +501,7 @@ export const Alhaitham = new DbObjectChar({
         // same evidence as dmg_skill_alhaitham above.
         new PostEffectStatsMastery({
             reads: CHANNELS.TOTAL,
+            dynamic: true,
             percent: new StatTable('dmg_burst_alhaitham', [TalentValues.A4BonusRatio]),
             statCap: new StatTable('', [TalentValues.A4BonusMax]),
             conditions: [

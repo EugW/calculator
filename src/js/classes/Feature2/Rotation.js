@@ -1,6 +1,6 @@
 import { Feature2 } from "../Feature2";
 import { FeatureResult } from "../FeatureResult";
-import { Feature2RotationTree, forEachHit, getActiveFeature, hitData, isTeamHit } from "./Rotation/Tree";
+import { Feature2RotationTree, editorHitData, forEachHit, getActiveFeature, hitData, isTeamHit } from "./Rotation/Tree";
 
 /**
  * A team's rotation as one member's feature, compiled into the member's
@@ -20,6 +20,8 @@ export class FeatureRotation extends Feature2 {
         this.items = params.items;
         this.viewerSlot = params.viewerSlot;
         this.onlySlot = params.onlySlot;
+        this.snapshots = params.snapshots || null;
+        this.snapshotOrder = params.snapshotOrder || [];
     }
 
     getName() { return this.name; }
@@ -49,6 +51,8 @@ export class FeatureRotation extends Feature2 {
         let tree = new Feature2RotationTree(this.items, Object.assign({}, opts, {
             viewerSlot: this.viewerSlot,
             counts: (hit) => this.counts(hit),
+            snapshots: this.snapshots,
+            snapshotOrder: this.snapshotOrder,
         }));
         return tree.getTree(data);
     }
@@ -158,7 +162,7 @@ function editorResults(items) {
 
     for (let item of items) {
         if (item.type == 'feature') {
-            let data = hitData(item);
+            let data = editorHitData(item);
             let activeFeature = getActiveFeature(item.feature, data);
             if (activeFeature) {
                 result.push({

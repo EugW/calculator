@@ -1,6 +1,7 @@
 import { charTalentTables } from "../../db/generated/CharTalentTables";
 import { percent } from "../../db/Params";
 import { resolveRecording } from "./Capture/Resolver";
+import { AdapterRunner } from "./Capture/Adapters/Context";
 
 export const CODES = {
     OK: 0,
@@ -12,11 +13,12 @@ export const CODES = {
 };
 
 export const CAPTURE_FORMAT = 'gi-rotation';
-export const CAPTURE_VERSION = 2;
+export const CAPTURE_VERSION = 3;
 
 // Damage the whole team deals together has no talent parameter behind it: it
 // is known by the game's attack tag.
 const TEAM_HITS = {
+    MoonShockDamage: 'reaction.lunarcharged',
     MoonCrystallizeWaterDamage: 'reaction.lunarcrystallize',
     // Stellar Swirl: the hit on the reaction, and a vortex's first and second
     // burst, which share a tag and differ in a further one.
@@ -49,6 +51,10 @@ const REACTION_HITS = {
     ShockDamage: 'reaction.electrocharged',
     SuperconductorDamage: 'reaction.superconduct',
     FrozenBrokenDamage: 'reaction.shatter',
+    OverGrowDamage: 'reaction.rupture',
+    OverGrow_Alter_Damage: 'reaction.rupture',
+    OverGrow_Electric_Damage: 'reaction.hyperbloom',
+    OverGrow_Fire_Damage: 'reaction.burgeon',
     Swirl_FireDamage: 'reaction.swirl_pyro',
     Swirl_ElectricDamage: 'reaction.swirl_electro',
     Swirl_WaterDamage: 'reaction.swirl_hydro',
@@ -103,24 +109,30 @@ export class ImporterCapture {
      */
     process(text, team, opts) {
         let json;
-        try {
-            json = JSON.parse(text);
-        } catch (e) {
-            return {code: CODES.ERROR_INVALID_FILE};
+        if (text && typeof text === 'object') {
+            json = text;
+        } else {
+            try {
+                json = JSON.parse(text);
+            } catch (e) {
+                return {code: CODES.ERROR_INVALID_FILE};
+            }
         }
 
-        if (!json || typeof json !== 'object' || json.format !== CAPTURE_FORMAT || !Array.isArray(json.events)) {
-            return {code: CODES.ERROR_INVALID_FORMAT};
-        }
-        if (!Number.isInteger(json.version) || json.version < 1) {
-            return {code: CODES.ERROR_INVALID_FORMAT};
-        }
-        if (json.version > CAPTURE_VERSION) {
-            return {code: CODES.ERROR_NEWER_VERSION};
-        }
-        if (json.version >= 2) {
-            if (!opts || !opts.table) return {code: CODES.ERROR_NO_TABLE};
-            json = resolveRecording(json, opts.table);
+        if (!opts || !opts.resolved) {
+            if (!json || typeof json !== 'object' || json.format !== CAPTURE_FORMAT || !Array.isArray(json.events)) {
+                return {code: CODES.ERROR_INVALID_FORMAT};
+            }
+            if (!Number.isInteger(json.version) || json.version < 1) {
+                return {code: CODES.ERROR_INVALID_FORMAT};
+            }
+            if (json.version > CAPTURE_VERSION) {
+                return {code: CODES.ERROR_NEWER_VERSION};
+            }
+            if (json.version >= 2) {
+                if (!opts || !opts.table) return {code: CODES.ERROR_NO_TABLE};
+                json = resolveRecording(json, opts.table);
+            }
         }
 
         let depots = {};
@@ -135,14 +147,76 @@ export class ImporterCapture {
         let unmatched = new Map();
         let hits = 0;
         let damage = {total: 0, imported: 0};
+
+        let combine = !!(opts && opts.combine);
+        let adapters = opts && opts.adapters ? opts.adapters : null;
+        let hasTelemetryEvents = !!(json.initial || json.events.some((ev) => (
+            ev && (ev.type === 'switch' || ev.type === 'mod' || ev.type === 'gfv')
+        )));
+        let emitSteps = !!adapters && (!opts || opts.importConditions !== false) && hasTelemetryEvents;
+        let runner = adapters ? new AdapterRunner(team, adapters, {emitSteps}) : null;
+        if (runner) {
+            runner.init(json.initial);
+        }
+
         let enter = (event, charId, feature) => {
+            if (runner) {
+                if (feature === 'reaction.stellarswirl_vortex_1') {
+                    runner.setTeamCondition('stellarswirl_vortex_triggers', 0);
+                } else if (feature === 'reaction.stellarswirl_vortex_2') {
+                    runner.setTeamCondition('stellarswirl_vortex_triggers', 3);
+                }
+            }
             let reaction = feature.startsWith('reaction.') ? 0 : hitReaction(event);
-            entries.push({charId: charId, feature: feature, reaction: reaction});
+            let dmgVal = Number(event.damage);
+            let recordedDamage = Number.isFinite(dmgVal) && dmgVal > 0 ? Math.round(dmgVal * 10) / 10 : 0;
+            let recordedCrit = event.crit === true ? 1 : (event.crit === false ? 0 : 2);
+            let entry = {
+                charId: charId,
+                feature: feature,
+                reaction: reaction,
+                recordedDamage: recordedDamage,
+                recordedCrit: recordedCrit,
+            };
+            entries.push(entry);
             damage.imported += Number(event.damage) || 0;
+            if (runner) {
+                let hitItem = {
+                    type: 'feature',
+                    charId: charId,
+                    feature: feature,
+                    count: 1,
+                    reaction: reaction,
+                };
+                if (recordedDamage > 0) {
+                    hitItem.recordedDamage = recordedDamage;
+                    hitItem.recordedCrit = recordedCrit;
+                }
+                runner.recordHit(event, hitItem);
+            }
         };
 
         for (const event of json.events) {
-            if (!event || event.type !== 'hit') continue;
+            if (!event) continue;
+            if (runner) {
+                if (event.type === 'switch') {
+                    runner.onSwitch(event);
+                    continue;
+                }
+                if (event.type === 'mod') {
+                    runner.onModifier(event);
+                    continue;
+                }
+                if (event.type === 'gfv') {
+                    runner.onGlobalValue(event);
+                    continue;
+                }
+                if (event.type === 'cast') {
+                    runner.onCast(event);
+                    continue;
+                }
+            }
+            if (event.type !== 'hit') continue;
             ++hits;
             damage.total += Number(event.damage) || 0;
 
@@ -182,6 +256,14 @@ export class ImporterCapture {
                 feature = features.ofTalent(member, talent, owner);
                 if (feature) break;
             }
+            if (runner) {
+                feature = runner.resolveHit(
+                    Object.assign({charId: member.char.getId()}, event),
+                    feature,
+                    features,
+                    member,
+                );
+            }
 
             if (!feature) {
                 let label = talents.join(', ') || event.tag || '?';
@@ -198,9 +280,18 @@ export class ImporterCapture {
         let noMember = 0;
         for (const item of missing.values()) noMember += item.count;
 
-        return {
+        let items;
+        let snapshots = [];
+        if (emitSteps && runner) {
+            items = combine ? combineHitItems(runner.getItems()) : runner.getItems();
+            snapshots = runner.getSnapshots();
+        } else {
+            items = toItems(entries, combine);
+        }
+        let result = {
             code: CODES.OK,
-            items: toItems(entries, !!(opts && opts.combine)),
+            items: items,
+            snapshots: snapshots,
             counts: {
                 hits: hits,
                 imported: entries.length,
@@ -211,6 +302,15 @@ export class ImporterCapture {
             missing: [...missing.values()],
             unmatched: [...unmatched.values()],
         };
+        if (hasTelemetryEvents) {
+            result.telemetry = {
+                hasEvents: true,
+                conditions: runner ? runner.conditionCount : 0,
+                switches: runner ? runner.switchCount : 0,
+                snapshots: snapshots.length,
+            };
+        }
+        return result;
     }
 }
 
@@ -410,8 +510,73 @@ function toItems(entries, combine) {
             : null;
         if (item) {
             ++item.count;
+            if (entry.recordedDamage > 0) {
+                if (item.recordedDamage > 0) {
+                    item.recordedDamage = Math.round((item.recordedDamage + entry.recordedDamage) * 10) / 10;
+                    if (item.recordedCrit !== entry.recordedCrit) {
+                        item.recordedCrit = 2;
+                    }
+                } else {
+                    item.recordedDamage = entry.recordedDamage;
+                    item.recordedCrit = entry.recordedCrit;
+                }
+            }
         } else {
-            items.push({type: 'feature', charId: entry.charId, feature: entry.feature, count: 1, reaction: reaction});
+            let next = {type: 'feature', charId: entry.charId, feature: entry.feature, count: 1, reaction: reaction};
+            if (entry.recordedDamage > 0) {
+                next.recordedDamage = entry.recordedDamage;
+                next.recordedCrit = entry.recordedCrit;
+            }
+            items.push(next);
+        }
+    }
+    return items;
+}
+
+function hitCombineKey(item) {
+    let ov = [];
+    for (const step of item.overrides || []) {
+        if (step.type === 'action') {
+            ov.push(`a:${step.action}:${step.charId || 0}`);
+        } else if (step.type === 'condition') {
+            ov.push(`c:${step.subtype}:${step.charId || 0}:${step.object || ''}:${step.itemId || 0}:${step.conditionId || 0}:${step.receiverId || 0}:${step.value}`);
+        }
+    }
+    let eff = [];
+    for (const ref of item.effectSnapshots || []) {
+        eff.push(`e:${ref.charId || 0}:${ref.object || ''}:${ref.itemId || 0}:${ref.effectKey || ''}:${ref.snapshotId || 0}`);
+    }
+    return `${item.charId}|${item.feature}|${item.reaction || 0}|${item.castSnapshotId || 0}|${ov.join(';')}|${eff.join(';')}`;
+}
+
+function combineHitItems(rawItems) {
+    let items = [];
+    let byKey = new Map();
+
+    for (const entry of rawItems) {
+        if (!entry || entry.type !== 'feature') {
+            items.push(entry);
+            continue;
+        }
+        let key = hitCombineKey(entry);
+        let existing = byKey.get(key);
+        if (existing) {
+            existing.count = (existing.count || 1) + (entry.count || 1);
+            if (entry.recordedDamage > 0) {
+                if (existing.recordedDamage > 0) {
+                    existing.recordedDamage = Math.round((existing.recordedDamage + entry.recordedDamage) * 10) / 10;
+                    if (existing.recordedCrit !== entry.recordedCrit) {
+                        existing.recordedCrit = 2;
+                    }
+                } else {
+                    existing.recordedDamage = entry.recordedDamage;
+                    existing.recordedCrit = entry.recordedCrit;
+                }
+            }
+        } else {
+            let copy = Object.assign({}, entry);
+            byKey.set(key, copy);
+            items.push(copy);
         }
     }
     return items;

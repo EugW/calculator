@@ -369,6 +369,7 @@ const CONVERTED = [
         on: {
             nicole_grace_of_kenosis: 'guidance',
             nicole_whether_left_or_right_no_matter_which_way_you_turn: true,
+            nicole_this_is_the_path_walk_it_without_delay: true,
             nicole_witch_homework: true,
         },
         carrierTotals: {atk_total: 2000},

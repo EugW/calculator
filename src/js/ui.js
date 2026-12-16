@@ -36,6 +36,7 @@ import { ArtifactSetSettingsModal } from './ui/Modal/ArtifactSetSettings.jsx';
 import { ArtifactSetTab } from './ui/Tab/ArtifactSetTab';
 import { ArtifactsGeneratorTab } from './ui/Tab/ArtifactsGenerator';
 import { ArtifactsStorageTab } from './ui/Tab/ArtifactStorage';
+import { GameplayImportTab } from './ui/Tab/GameplayImport';
 import { GoodImportTab } from './ui/Tab/GoodImport';
 import { ArtifactSubstatTab } from './ui/Tab/ArtifactSubstatTab';
 import { ArtifactTooltip } from './ui/Components/ArtifactTooltip.jsx';
@@ -88,6 +89,7 @@ window.UI = {
     TeamTab: new TeamTab({position: 'right'}),
     BuildTab: new BuildTab({position: 'right'}),
     ArtifactsStorageTab: new ArtifactsStorageTab({position: 'right'}),
+    GameplayImportTab: new GameplayImportTab({position: 'right'}),
     GoodImportTab: new GoodImportTab({position: 'right'}),
     RotationTab: new RotationTab({position: 'right'}),
     CompareTab: new CompareTab({position: 'right'}),

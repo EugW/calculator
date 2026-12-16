@@ -1,6 +1,8 @@
 import { ConditionBooleanDropdownValue } from "../../../classes/Condition/Boolean/DropdownValue";
 import { ConditionBooleanValue } from "../../../classes/Condition/Boolean/Value";
 import { ConditionDropdown } from "../../../classes/Condition/Dropdown";
+import { ConditionOnField } from "../../../classes/Condition/Field";
+import { ConditionReceiver } from "../../../classes/Condition/Receiver";
 import { ConditionStacks } from "../../../classes/Condition/Stacks";
 import { ConditionStaticRefine } from "../../../classes/Condition/Static/Refine";
 import { DbObjectWeapon } from "../../../classes/DbObject/Weapon";
@@ -32,10 +34,9 @@ function makeAtkPostEffect(stacks, mode, multiplier) {
     // Game data: Weapon_Catalyst_Bludnye (UNIQUE_Weapon_Catalyst_Bludnye_GrandHandler)
     // sets _ABILITY_Weapon_Bludnye_MaxHP from FIGHT_PROP_MAX_HP (total HP) on heal,
     // derives Weapon_Bludnye_AttackRatio from it above Weapon_Bludnye_MinHP 40000,
-    // and the stack buffs write Actor_AttackRatio (no "Extra": premod ATK%).
-    // GO has no entry for this weapon yet and KQM has no interaction test;
-    // classified from the traced expression, as for Chevreuse's A4
-    // (Actor_AttackRatio, premod) and Baizhu's A4 (FIGHT_PROP_MAX_HP, total).
+    // and Weapon_Bludnye_Buff_WeakN/_StrongN_AttackPre uses CurLocalAvatarMixinV2
+    // to attach Weapon_Bludnye_AttackRatio_* (Actor_AttackRatio, premod ATK%) to
+    // the currently active party member only (verified live in combat captures).
     // Premod ATK readers (Flins, Ineffa, Sandrone, Nicole, Iansan) count it.
     return new PostEffectStatsHP({
         receivers: RECEIVERS.TEAM,
@@ -57,6 +58,9 @@ function makeAtkPostEffect(stacks, mode, multiplier) {
                 name: 'weapon_hymn_of_the_maelstrom_mode',
                 value: mode,
                 defaultValue: 'hymn',
+            }),
+            new ConditionReceiver({
+                condition: new ConditionOnField(),
             }),
         ],
     });

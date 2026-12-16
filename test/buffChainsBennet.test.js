@@ -168,16 +168,16 @@ describe("Bennett extra ATK from the writers' side", () => {
         const {odette, bennett} = odetteTeam();
         bennett.setCharSettings({bennet_fantastic_voyage: false});
         const atkOff = totalAtk(finalStats(odette));
-        const multiOff = finalStats(odette).get('stellarglimmer_multi');
+        const multiOff = finalStats(odette).get('odette_pathetique_multi');
         expect(multiOff).toBeCloseTo(odetteExpected(atkOff), 8);
         bennett.setCharSettings({bennet_fantastic_voyage: true});
         const atkOn = totalAtk(finalStats(odette));
         expect(atkOn - atkOff).toBeGreaterThan(10);
         // Still under the 0.30 cap here, so the whole gain is counted.
         expect(odetteExpected(atkOn)).toBeLessThan(0.30);
-        expect(finalStats(odette).get('stellarglimmer_multi'))
+        expect(finalStats(odette).get('odette_pathetique_multi'))
             .toBeCloseTo(odetteExpected(atkOn), 8);
-        expect(finalStats(odette).get('stellarglimmer_multi') - multiOff)
+        expect(finalStats(odette).get('odette_pathetique_multi') - multiOff)
             .toBeCloseTo((odetteExpected(atkOn) - odetteExpected(atkOff)), 8);
     });
 

@@ -157,6 +157,104 @@
     line-height: 16px;
 }
 
+.rotation-items-list .recorded-line {
+    padding-bottom: 3px;
+}
+
+.rotation-items-list .recorded-value {
+    color: #D3BC8E;
+}
+
+.rotation-items-list .recorded-tag {
+    margin-left: 5px;
+    font-size: 11px;
+    line-height: 16px;
+    color: #BEAEA9;
+}
+
+.rotation-items-list .recorded-diff,
+.rotation-recorded-summary .recorded-diff {
+    margin-left: 6px;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.rotation-items-list .recorded-diff.close,
+.rotation-recorded-summary .recorded-diff.close {
+    color: #8FD19E;
+}
+
+.rotation-items-list .recorded-diff.warn,
+.rotation-recorded-summary .recorded-diff.warn {
+    color: #F4D399;
+}
+
+.rotation-items-list .recorded-diff.far,
+.rotation-recorded-summary .recorded-diff.far {
+    color: #F09488;
+}
+
+.rotation-recorded-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 12px;
+    margin: 2px 5px 6px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(23, 17, 16, 0.4);
+    border: 1px solid rgba(211, 188, 142, 0.25);
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.rotation-recorded-summary .label {
+    color: #BEAEA9;
+    margin-right: 4px;
+}
+
+.rotation-recorded-summary .val {
+    color: #D3BC8E;
+}
+
+.rotation-items-list .overrides-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+    font-size: 11px;
+    line-height: 16px;
+}
+
+.rotation-items-list .override-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #ECE5D8;
+}
+
+.rotation-items-list .override-chip.snapshot {
+    background-color: rgba(120, 175, 255, 0.16);
+    color: #B9D8FF;
+}
+
+.rotation-items-list .override-chip .chip-icon {
+    width: 16px;
+    height: 16px;
+    transform: scale(0.67);
+    transform-origin: center;
+    margin: -4px -2px;
+    flex-shrink: 0;
+}
+
+.rotation-items-list .override-chip .chip-val {
+    color: #D3BC8E;
+}
+
 .rotation-items-list .condition .icon {
     width: 24px;
     height: 24px;

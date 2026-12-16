@@ -1,4 +1,6 @@
 import { BuildData } from "../../../Build/Data";
+import { makeStatItem } from "../../Compile/Helpers";
+import { CSumPlusOne } from "../../Compile/Types/Block";
 import { CConst } from "../../Compile/Types/Item";
 import { FeatureMultiplierReactionLunarCharged } from "../../Multiplier/Reaction/LunarCharged";
 import { FeatureReactionTransformative } from "../Transformative";
@@ -27,15 +29,29 @@ export class FeatureReactionLunar extends FeatureReactionTransformative {
         return this.getContributionWeight() == 1;
     }
 
+    getSpecialBonusStat() {
+        return null;
+    }
+
     getFinalReactionBaseMultipliers(data) {
+        let result = [];
         let weight = this.getContributionWeight(data);
-        if (!weight || weight == 1) {
-            return [];
+        if (weight && weight != 1) {
+            result.push(
+                new CConst({value: weight, percent: true, comment: 'reaction_contribution'}),
+            );
         }
 
-        return [
-            new CConst({value: weight, percent: true, comment: 'reaction_contribution'}),
-        ];
+        let specialItems = [makeStatItem('dmg_lunar_special', data.stats)];
+        let specific = this.getSpecialBonusStat();
+        if (specific) {
+            specialItems.push(makeStatItem(specific, data.stats));
+        }
+        result.push(
+            new CSumPlusOne(specialItems, {percent: true, comment: specific || 'lunar_special'}),
+        );
+
+        return result;
     }
 
     /**

@@ -1,5 +1,5 @@
 import { DamageGraph } from "../DamageGraph";
-import { getActiveFeature, getReactionName, hitData } from "../Feature2/Rotation/Tree";
+import { editorHitData, getActiveFeature, getReactionName } from "../Feature2/Rotation/Tree";
 import { RotationCompiler } from "../RotationCompiler";
 
 /**
@@ -43,7 +43,7 @@ export class RotationStops {
     collect(items, blocks) {
         for (let item of items) {
             if (item.type == 'feature') {
-                let data = hitData(item);
+                let data = editorHitData(item);
                 let feature = getActiveFeature(item.feature, data);
                 if (!feature) continue;
 
