@@ -119,3 +119,16 @@ test("self chain through total HP: holder stacks raise holder HP, which raises t
     const expectedBoosted = 3 * Math.min(0.08 * 1.75, Math.max(0, holderHpBoosted - 40000) / 1000 * 0.004 * 1.75);
     expect(finalStats(flins).get('atk_percent') - atk0).toBeCloseTo(expectedBoosted, 8);
 });
+
+test("on-field only: ATK% applies to the active party member and not to off-field teammates", () => {
+    const {holder, flins} = team();
+    hymnSettings(holder, 0);
+    const flinsAtk0 = finalStats(flins).get('atk_percent');
+    const holderAtk0 = finalStats(holder).get('atk_percent');
+    hymnSettings(holder, 3, 'hymn');
+    matchCarrierTotals(holder, {hp_total: 60000});
+
+    // Flins is slot 0 (on-field by default): gets +24% ATK; holder is off-field: gets 0%.
+    expect(finalStats(flins).get('atk_percent') - flinsAtk0).toBeCloseTo(0.24, 8);
+    expect(finalStats(holder).get('atk_percent') - holderAtk0).toBeCloseTo(0, 8);
+});

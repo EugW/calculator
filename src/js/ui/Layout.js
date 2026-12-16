@@ -50,6 +50,7 @@ export class Layout {
         UI.BuffsTab.init(app);
         UI.RotationTab.init(app);
         UI.ArtifactsStorageTab.init(app);
+        UI.GameplayImportTab.init(app);
         UI.GoodImportTab.init(app);
         UI.SettingsTab.init(app);
 

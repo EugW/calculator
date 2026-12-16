@@ -92,36 +92,36 @@ describe("Odette A4 reads total ATK", () => {
         // direction is pinned by the game expression, not by these values.
         for (const [atk, expected] of [[500, 0], [1000, 0], [2000, 0.15], [3000, 0.30], [4000, 0.30]]) {
             matchCarrierTotals(odette, {atk_total: atk});
-            expect(finalStats(odette).get('stellarglimmer_multi')).toBeCloseTo(expected, 8);
+            expect(finalStats(odette).get('odette_pathetique_multi')).toBeCloseTo(expected, 8);
         }
     });
 
     test("counts Columbina C2 premod ATK", () => {
         const {odette, columbina} = c2Team();
         matchCarrierTotals(odette, {atk_total: 2000});
-        expect(finalStats(odette).get('stellarglimmer_multi')).toBeCloseTo(0.15, 8);
+        expect(finalStats(odette).get('odette_pathetique_multi')).toBeCloseTo(0.15, 8);
         // 1% of 30000 total HP, premod: Odette (on field) gains 300 ATK.
         expect(delta(odette, () => columbina.setCharSettings({}))('atk')).toBeCloseTo(-300, 8);
         columbina.setCharSettings(C2_ON);
         // 300 ATK at 1.5% per 100, uncapped here: +0.045.
-        expect(delta(odette, () => columbina.setCharSettings({}))('stellarglimmer_multi')).toBeCloseTo(-0.045, 8);
+        expect(delta(odette, () => columbina.setCharSettings({}))('odette_pathetique_multi')).toBeCloseTo(-0.045, 8);
         columbina.setCharSettings(C2_ON);
     });
 
     test("counts Bennett burst extra ATK", () => {
         const {odette, bennett} = neutralTeam();
         matchCarrierTotals(odette, {atk_total: 2000});
-        expect(finalStats(odette).get('stellarglimmer_multi')).toBeCloseTo(0.15, 8);
+        expect(finalStats(odette).get('odette_pathetique_multi')).toBeCloseTo(0.15, 8);
         // Bennett's burst reads base ATK and writes extra ATK: a total read
         // counts it (a premod read would not).
         bennett.setCharSettings({bennet_fantastic_voyage: false});
         const atkBefore = totalAtk(finalStats(odette));
-        const multiBefore = finalStats(odette).get('stellarglimmer_multi');
+        const multiBefore = finalStats(odette).get('odette_pathetique_multi');
         bennett.setCharSettings({bennet_fantastic_voyage: true});
         const dAtk = totalAtk(finalStats(odette)) - atkBefore;
         expect(dAtk).toBeGreaterThan(50);
         // Uncapped in this range (2000 + buff stays under 4000): 1.5%/100.
-        expect(finalStats(odette).get('stellarglimmer_multi') - multiBefore).toBeCloseTo(dAtk / 100 * 0.015, 8);
+        expect(finalStats(odette).get('odette_pathetique_multi') - multiBefore).toBeCloseTo(dAtk / 100 * 0.015, 8);
     });
 });
 

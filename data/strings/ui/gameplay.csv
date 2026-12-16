@@ -1,0 +1,45 @@
+category;name;rus;eng
+tab_header;gameplay_import;Импорт геймплея;Gameplay import
+gameplay_import;import_team;Импортировать команду;Import team
+gameplay_import;load_source;Запись боя (JSON);Recorded fight (JSON)
+gameplay_import;descr;Загрузите запись боя из игры: команда будет полностью заменена на персонажей, оружие, экипированные артефакты и ротацию из записи.;Load a fight recorded from the game: the current team will be replaced with the recorded characters, weapons, equipped artifacts, and rotation.
+gameplay_import;choose_file;Выбрать файл;Choose file
+gameplay_import;no_file_loaded;Файл не загружен;No file loaded
+gameplay_import;paste_text;Или вставьте текст файла сюда;Or paste the file's text here
+gameplay_import;reading;Чтение файла…;Reading file…
+gameplay_import;loading_data;Загрузка игровых данных…;Loading game data…
+gameplay_import;source_empty;Загрузите файл или вставьте JSON записи боя.;Load a file or paste a fight recording JSON.
+gameplay_import;ready;Готово к импорту;Ready to import
+gameplay_import;import_applied;Команда импортирована;Team imported
+gameplay_import;confirm_replace;Текущая команда (персонажи, оружие, артефакты и ротация) будет полностью заменена. Продолжить?;The current team (characters, weapons, artifacts, and rotation) will be completely replaced. Continue?
+gameplay_import;error_1;Не удалось прочитать: это не файл JSON;Cannot be read: this is not a JSON file
+gameplay_import;error_2;Это не запись боя (gi-rotation);This is not a fight recording (gi-rotation)
+gameplay_import;error_3;Запись сделана в более новом формате, чем читает эта версия калькулятора;The recording is in a newer format than this version of the calculator reads
+gameplay_import;error_4;Не удалось загрузить игровые данные, нужные для чтения записи;The game data needed to read the recording could not be loaded
+gameplay_import;error_5;В записи не найдено ни одного известного персонажа;No known characters were found in the recording
+gameplay_import;error_6;Запись содержит бета-контент. Включите отображение бета-контента в настройках.;The recording contains beta content. Enable beta content in Settings.
+gameplay_import;preview_team;Команда;Team
+gameplay_import;preview_empty;Загрузите запись боя для предпросмотра команды и ротации.;Load a fight recording to preview the team and rotation.
+gameplay_import;legacy_no_builds;Эта запись не содержит сборок персонажей — будут загружены стандартные сборки (уровень 90, без артефактов).;This recording has no embedded character builds — default builds (Lv. 90, no artifacts) will be loaded.
+gameplay_import;artifacts_count;Артефактов;Artifacts
+gameplay_import;artifacts_skipped;пропущено;skipped
+gameplay_import;enemy_label;Противник;Enemy
+gameplay_import;enemy_from_capture;из записи (10% сопр.);from recording (10% RES)
+gameplay_import;enemy_kept;сохранён текущий;kept from current team
+gameplay_import;unknown_party;Неизвестные персонажи пропущены;Unknown characters skipped
+gameplay_import;missing_weapons;Неизвестное оружие (выбрано стандартное);Unknown weapons (using default)
+gameplay_import;preview_rotation;Ротация;Rotation
+gameplay_import;count_hits;Ударов;Hits
+gameplay_import;count_imported;будет добавлено;to import
+gameplay_import;count_conditions;условий;conditions
+gameplay_import;count_no_member;не из команды;not in the team
+gameplay_import;count_unmatched;не распознано;not recognised
+gameplay_import;damage_lost;Доля урона записи, которая не будет импортирована;Share of the recorded damage that will not be imported
+gameplay_import;missing_title;Персонажи не из команды, их удары пропущены:;Characters that are not in the team, their hits are skipped:
+gameplay_import;unmatched_title;Удары, для которых нет показателя, пропущены:;Hits that match no feature, skipped:
+gameplay_import;unknown_char;Неизвестный персонаж;Unknown character
+gameplay_import;conditions_opt;Импортировать состояния и баффы в ротацию;Import buff and state conditions into the rotation
+gameplay_import;combine_opt;Объединить одинаковые удары в один элемент;Combine identical hits into one item
+gameplay_import;level_short;Ур.;Lv.
+gameplay_import;constellation_short;С;C
+gameplay_import;refine_short;П;R

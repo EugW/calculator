@@ -61,6 +61,7 @@ const BY_DESIGN = [
     ['Nahida', 'party.nahida_the_root_of_all_fullness_2'],
     ['Xilonen', 'party.xilonen_constellation_3'],
     ['Xilonen', 'party.xilonen_suchitls_trance'],
+    ['Columbina', 'party.columbina_constellation'],
     ['Columbina', 'party.columbina_c2_dominant_lunar'],
     ['Columbina', 'party.columbina_c6_crit'],
     ['Linnea', 'party.linnea_tidings_of_joy_and_sorrow'],

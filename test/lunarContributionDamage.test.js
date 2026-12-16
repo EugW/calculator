@@ -91,3 +91,19 @@ test("Lunar-Charged direct damage does not inherit contribution weighting", () =
 
     expect(result.normal).toBeCloseTo(expected, 5);
 });
+
+test("Lunar base reactions apply umbrella and specific elevation bonuses after flat damage", () => {
+    const feature = new FeatureReactionLunarCrystallize({
+        name: "test_lunarcrystallize_elev",
+        element: "geo",
+        penalty: 0.6,
+    });
+    const data = makeData("geo", "lunarcrystallize_reaction");
+    data.stats.add("dmg_lunar_special", 0.20);
+    data.stats.add("dmg_lunarcrystallize_special", 0.25);
+
+    const result = feature.getResult(data)["reaction.test_lunarcrystallize_elev"];
+    const expected = (reactionDamageValues.getValue(90) * 1.6 + 1000) * 1.45 * 0.6;
+
+    expect(result.normal).toBeCloseTo(expected, 5);
+});

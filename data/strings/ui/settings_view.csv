@@ -23,3 +23,5 @@ settings_view;restore_rotations;Ротации;Rotations
 
 settings_view;beta;Бета-версии;Beta version
 settings_view;show_beta;Показвать контент из бета-версии игры;Show beta version content
+settings_view;gameplay;Геймплей;Gameplay
+settings_view;show_recorded_damage;Показывать записанный урон в ротации;Show recorded damage values in rotation

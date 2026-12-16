@@ -92,7 +92,7 @@ export class TeamEvaluation {
      * @param {boolean} [trace] record where stats come from (see traced)
      * @param {Array.<LegacyEntry>} [legacy] the legacy source's entries in effect
      */
-    constructor(slots, teamSettings, enemy, plan = new StackPlan(), conditionValues = {}, trace = false, legacy = []) {
+    constructor(slots, teamSettings, enemy, plan = new StackPlan(), conditionValues = {}, trace = false, legacy = [], opts = {}) {
         if (!enemy) {
             throw new Error('A team is evaluated against its enemy');
         }
@@ -102,6 +102,7 @@ export class TeamEvaluation {
         this.enemyObject = enemy;
         this.plan = plan;
         this.conditionValues = structuredClone(conditionValues);
+        this.excludeDynamic = !!(opts && opts.excludeDynamic);
         /**
          * Sources of the stats of every pass, by its stats object (Team/StatSources);
          * null unless traced.
@@ -158,13 +159,13 @@ export class TeamEvaluation {
      * @param {Array.<LegacyEntry>} [legacy] the legacy source's entries in effect
      * @returns {TeamEvaluation}
      */
-    static resolve(slots, teamSettings, enemy, choices = {}, conditionValues = {}, legacy = []) {
+    static resolve(slots, teamSettings, enemy, choices = {}, conditionValues = {}, legacy = [], opts = {}) {
         let slotOf = (source) => sourceSlot(slots, legacy, source);
         let eligible = new Map();
         let plan = new StackPlan();
 
         for (let round = 1; ; ++round) {
-            let evaluation = new TeamEvaluation(slots, teamSettings, enemy, plan, conditionValues, false, legacy);
+            let evaluation = new TeamEvaluation(slots, teamSettings, enemy, plan, conditionValues, false, legacy, opts);
             evaluation.collectStackSources().addEligible(eligible);
 
             let next = StackPlan.choose(eligible, choices, slotOf);
@@ -686,9 +687,11 @@ export class TeamEvaluation {
 
         let condData = cond.getData(scope);
         // RES and DEF reductions are the enemy's, see enemyStats.
-        let other = splitEnemyStats(condData.stats).other;
-        stats.concat(other);
-        this.recordStats(stats, SOURCE_KINDS.CONDITION, source, object, cond, other);
+        if (!this.excludeDynamic || !(cond.params && cond.params.dynamic)) {
+            let other = splitEnemyStats(condData.stats).other;
+            stats.concat(other);
+            this.recordStats(stats, SOURCE_KINDS.CONDITION, source, object, cond, other);
+        }
         // Talent level bonuses of different members add up.
         settings.concat(keyBySource(condData.settings, source.getSourceId()));
     }
@@ -835,7 +838,11 @@ export class TeamEvaluation {
     }
 
     ownPostEffects(member) {
-        return member.getPostEffects().filter((item) => reachesSource(item) && !this.yields(member, item, member.char.getId()));
+        return member.getPostEffects().filter((item) => (
+            reachesSource(item)
+            && !this.yields(member, item, member.char.getId())
+            && (!this.excludeDynamic || !(item.params && item.params.dynamic))
+        ));
     }
 
     /**
@@ -857,7 +864,10 @@ export class TeamEvaluation {
      * MemberEvaluation.deliveredPostEffect skips them per receiver.
      */
     deliveredPostEffects(member) {
-        return member.getPostEffects().filter((item) => reachesOthers(item));
+        return member.getPostEffects().filter((item) => (
+            reachesOthers(item)
+            && (!this.excludeDynamic || !(item.params && item.params.dynamic))
+        ));
     }
 
     /**

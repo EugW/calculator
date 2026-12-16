@@ -548,6 +548,7 @@ export const Vodyanitsa = new DbObjectChar({
                 }),
                 new Condition({
                     isHidden: true,
+                    dynamic: true,
                     receivers: RECEIVERS.TEAM,
                     stats: {
                         crit_dmg_hydro: C2HydroCryoCritDmg,
@@ -632,6 +633,7 @@ export const Vodyanitsa = new DbObjectChar({
             conditions: [
                 new ConditionStatic({
                     receivers: RECEIVERS.TEAM,
+                    dynamic: true,
                     title: 'talent_name.vodyanitsa_neverending_song_of_revelry',
                     description: 'talent_descr.vodyanitsa_neverending_song_of_revelry',
                     stats: {

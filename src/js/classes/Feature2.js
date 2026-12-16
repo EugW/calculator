@@ -13,7 +13,7 @@ const FIELD_NAMES = process.env.NODE_ENV !== 'production' ? [
     'damageBonuses', 'critRateBonuses', 'critDamageBonuses', 'reactionBonuses',
     'subtractBoL', 'partyHeal', 'noSelfHeal',
     'rotationHitCount', 'rotationHitDescription',
-    'dmgStats', 'elementSetting', 'receivers',
+    'dmgStats', 'elementSetting', 'receivers', 'snapshots',
 ] : [];
 
 export class Feature2 {
