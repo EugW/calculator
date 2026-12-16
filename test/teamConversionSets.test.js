@@ -48,7 +48,7 @@ test("saved data with retired party set IDs still decodes", () => {
     }
 });
 
-test("Song of Days Past gives the team flat DMG from the wearer's recorded healing", () => {
+test("Song of Days Past gives only the active party member flat DMG from the wearer's recorded healing", () => {
     // The recorded party scenarios switched the toggle and the healing input
     // separately, so this checks the delivered multiplier directly.
     const receiver = makeBaseBuild('Hutao', 0);
@@ -59,11 +59,18 @@ test("Song of Days Past gives the team flat DMG from the wearer's recorded heali
     const team = Team.fromMember(receiver);
     team.setMember(1, wearer);
 
+    // Slot 0 (receiver) is on-field by default -> receives the 4pc flat DMG bonus.
     const data = receiver.getBuildData();
     const delivered = data.multipliers.filter((item) => item.scaling == 'days_past_healing_recorded');
     expect(delivered.length).toBe(1);
     expect(delivered[0].getTree(data).execute(data)).toBeCloseTo(0.08 * 15000, 6);
 
+    // Wearer on-field -> off-field receiver must NOT receive the 4pc bonus (CurLocalAvatarMixinV2).
+    team.setOnFieldMember(wearer);
+    expect(receiver.getBuildData().multipliers.filter((item) => item.scaling == 'days_past_healing_recorded').length).toBe(0);
+    expect(wearer.getBuildData().multipliers.filter((item) => item.scaling == 'days_past_healing_recorded').length).toBe(1);
+
+    team.setOnFieldMember(receiver);
     wearer.setArtifactsSettings({'set.song_of_days_past_4': false, days_past_healing_recorded: 15000});
     expect(receiver.getBuildData().multipliers.filter((item) => item.scaling == 'days_past_healing_recorded').length).toBe(0);
 });

@@ -20,9 +20,13 @@ ensureTestGlobals();
 const FILE = "sets.json";
 const RECORD = process.env.RECORD_BASELINE === "1";
 const RECEIVER = "Hutao";
+// Artifact sets added after the frozen 7.2 pre-team baseline recording.
+const POST_BASELINE_SETS = new Set(["EpochalAdvent", "EmpyreanSojourn"]);
 
 function buildDefinitions() {
-    return getArtifactSetKeys().map((setId) => ({id: setId, setId}));
+    return getArtifactSetKeys()
+        .filter((setId) => RECORD || !POST_BASELINE_SETS.has(setId))
+        .map((setId) => ({id: setId, setId}));
 }
 
 function makeScenario(def) {

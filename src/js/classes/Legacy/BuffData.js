@@ -76,5 +76,7 @@ export const LEGACY_BUFF_DATA = [
     [75, "number", "weapon_hymn_of_the_maelstrom_holder_hp"],
     [76, "dropdown", "weapon_other.weapon_hymn_of_the_maelstrom_mode", {"values": [[7, "-"], [1, "hymn_1"], [2, "hymn_2"], [3, "hymn_3"], [4, "triumph_1"], [5, "triumph_2"], [6, "triumph_3"]]}],
     [77, "stacks", "weapon_other.weapon_breezeborne_refrain"],
+    [79, "stacks", "weapon_other.weapon_torrents_of_spring"],
+    [80, "dropdown", "weapon_other.weapon_torrents_of_spring_mode", {"values": [[1, "base"], [2, "enhanced"]]}],
     [62, "stacks", "weapon_other.weapon_athame_artis"],
 ];

@@ -163,7 +163,7 @@ export class Feature2RotationTree {
                     // strictly earlier priority stages from `snapViewerData`.
                     let byPriority = new Map();
                     for (let [captureKey, wrapped] of snapEntry.effectCaptures.entries()) {
-                        let prio = wrapped.getPriority();
+                        let prio = wrapped.getCapturePriority();
                         if (!byPriority.has(prio)) byPriority.set(prio, []);
                         byPriority.get(prio).push([captureKey, wrapped]);
                     }

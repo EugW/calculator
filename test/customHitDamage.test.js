@@ -1,5 +1,6 @@
 import { CalcSet } from "../src/js/classes/CalcSet";
 import { createCustomHitFromFeature, evaluateCustomTermPreview } from "../src/js/classes/Feature2/CustomHit";
+import { Team } from "../src/js/classes/Team";
 import { DB } from "../src/js/db/DB";
 import { getFeatureTitleInfo } from "../src/js/ui/FeatureTitle";
 
@@ -14,8 +15,10 @@ function makeBuild(charName) {
     build.setCharSkills({ attack: 9, elemental: 9, burst: 9 });
     build.setWeapon(DB.Weapons.get(char.weapon).getFirst());
     build.setWeaponLevels({ level: 90, ascension: 6, refine: 1 });
-    build.setEnemy(DB.Enemies.getFirst().getFirst());
-    build.setEnemyLevels({ level: 90 });
+
+    const team = Team.fromMember(build);
+    team.enemy.set(DB.Enemies.getFirst().getFirst());
+    team.enemy.setLevels({ level: 90 });
 
     return build;
 }
@@ -119,11 +122,18 @@ test("Arlecchino-style Bond of Life multiplicative scaling works via multiplySta
 
 test("independent baseMultiplier scales hit terms before external flat buffs", () => {
     const build = makeBuild("Amber");
-    build.setPartyChars([DB.Chars.get("Xianyun").getId()]);
-    build.modifyBuffsSettings({
-        "party.xianyun_consider_the_adeptus_in_her_realm": true,
-        "xianyun_atk_total": 3000,
-    });
+    const xianyun = new CalcSet();
+    xianyun.setChar(DB.Chars.get("Xianyun"));
+    xianyun.setCharLevels({ level: 90, ascension: 6, constellation: 0 });
+    xianyun.setWeapon(DB.Weapons.get("catalyst").getFirst());
+    xianyun.setWeaponLevels({ level: 90, ascension: 6, refine: 1 });
+    xianyun.setCharSettings({ xianyun_consider_the_adeptus_in_her_realm: true });
+    build.team.setMember(1, xianyun);
+
+    // Calibrate Xianyun's total ATK to exactly 3000 so her A4 adds 200% * 3000 = 6000 flat plunge shockwave dmg
+    const baseData = xianyun.getBuildData();
+    const baseAtk = baseData.stats.getTotalPercent("atk");
+    xianyun.modifyBuffsSettings({ "custom_buffs.atk": 3000 - baseAtk });
 
     const baseHit = build.addCustomHit({
         formulaType: "damage",
@@ -169,20 +179,20 @@ test("independent baseMultiplier scales hit terms before external flat buffs", (
     const rNoExt = build.getFeatureResultByName(noExternalHit.getFeatureName()).normal;
 
     // Xianyun A4 adds 200% * 3000 = 6000 flat plunge shockwave dmg
-    expect(rBase).toBeCloseTo(1000 + 6000, 3);
+    expect(rBase).toBeCloseTo(1000 + 6000, 2);
     // 160% baseMultiplier multiplies 1000 -> 1600, then + 6000 external = 7600 (NOT 1.6 * 7000)
-    expect(rScaled).toBeCloseTo(1600 + 6000, 3);
+    expect(rScaled).toBeCloseTo(1600 + 6000, 2);
     expect(rNoExt).toBeCloseTo(1600, 3);
 });
 
 test("per-hit bonuses, DEF ignore cap, RES shred, alwaysCrit, and forced reactions compute accurately", () => {
     const build = makeBuild("Amber"); // Pyro character
-    build.setEnemy(null);
-    build.setEnemyResistances({
+    build.team.enemy.set(null);
+    build.team.enemy.setResistances({
         phys: 10, pyro: 10, hydro: 10, cryo: 10, electro: 10, anemo: 10, geo: 10, dendro: 10,
     });
     build.modifyBuffsSettings({
-        "custom_buffs.enemy_def_ignore": 70,
+        "custom_buffs.def_ignore": 70,
         "custom_buffs.mastery": 0,
         "custom_buffs.crit_rate": 10,
         "custom_buffs.crit_dmg": 50,

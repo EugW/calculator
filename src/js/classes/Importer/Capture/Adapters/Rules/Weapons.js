@@ -72,6 +72,15 @@ export const WEAPON_RULES = {
         }],
     },
 
+    Silverdawn: {
+        rules: [{
+            kind: 'modBool',
+            ability: 'Weapon_Bow_Ullr',
+            mod: 'UNIQUE_Weapon_Bow_Ullr_Buff#0',
+            cond: 'weapon_silverdawn',
+        }],
+    },
+
     SilvershowerHeartstrings: {
         rules: [{
             kind: 'modLevels',
@@ -422,6 +431,15 @@ export const WEAPON_RULES = {
         }],
     },
 
+    BlazingLionfang: {
+        rules: [{
+            kind: 'modBool',
+            ability: 'Weapon_Claymore_NatlanEventVennessa',
+            mod: 'UNIQUE_Weapon_Claymore_NatlanEventVennessa_Buff#0',
+            cond: 'weapon_blazing_lionfang',
+        }],
+    },
+
     GestOfTheMightyWolf: {
         rules: [{
             kind: 'modCount',
@@ -500,6 +518,23 @@ export const WEAPON_RULES = {
             mod: 'UNIQUE_Weapon_Claymore_Vorpal_Buff#0',
             cond: 'weapon_tidal_shadow',
         }],
+    },
+
+    TorrentsOfSpring: {
+        rules: [
+            {
+                kind: 'modBool',
+                ability: 'Weapon_Claymore_Anchor',
+                mod: 'UNIQUE_Weapon_Claymore_Anchor_CommandBuff_OnSelf#1',
+                cond: 'weapon_torrents_of_spring',
+            },
+            {
+                kind: 'modBool',
+                ability: 'Weapon_Claymore_Anchor',
+                mod: 'UNIQUE_Weapon_Claymore_Anchor_EnhancedAttackBuff#3',
+                cond: 'weapon_torrents_of_spring_enhanced',
+            },
+        ],
     },
 
     Unforged: {

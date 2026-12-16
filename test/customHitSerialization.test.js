@@ -1,6 +1,7 @@
-import { CalcSet } from "../src/js/classes/CalcSet";
+import { BUILD_FORMAT, BUILD_FORMAT_CUSTOM_HITS, CalcSet } from "../src/js/classes/CalcSet";
 import { Rotation } from "../src/js/classes/Rotation";
 import { Serializer } from "../src/js/classes/Serializer";
+import { Team, TEAM_FORMAT } from "../src/js/classes/Team";
 import { DB } from "../src/js/db/DB";
 
 global.DB = DB;
@@ -11,29 +12,28 @@ function makeDefaultBuild() {
 
     build.setChar(char);
     build.setWeapon(DB.Weapons.get(char.weapon).getFirst());
-    build.setEnemy(DB.Enemies.getFirst().getFirst());
 
     return build;
 }
 
-test("builds without custom hits emit v1 format and deserialize legacy v1 hashes cleanly", () => {
+test("builds without custom hits emit BUILD_FORMAT (3) and deserialize legacy v1 hashes cleanly", () => {
     const build = makeDefaultBuild();
     const serialized = build.serialize();
 
-    expect(serialized[0]).toBe(1);
+    expect(serialized[0]).toBe(BUILD_FORMAT);
     const repacked = CalcSet.deserialize(Serializer.unpack(Serializer.pack(build)));
     expect(repacked).not.toBeNull();
     expect(repacked.getCustomHits()).toEqual([]);
     expect(Serializer.pack(repacked)).toBe(Serializer.pack(build));
 
-    // Legacy v1 default hash from App.js still deserializes cleanly
+    // Legacy v1 default hash still deserializes cleanly
     const legacy = CalcSet.deserialize(Serializer.unpack("bbbaabbbabbabaaabcbabrabadaaa"));
     expect(legacy).not.toBeNull();
     expect(legacy.getCustomHits()).toEqual([]);
-    expect(legacy.serialize()[0]).toBe(1);
+    expect(legacy.serialize()[0]).toBe(BUILD_FORMAT);
 });
 
-test("v2 CalcSet round-trips custom hits with UTF-8 titles, multiscaling, signed bonuses, and stable IDs", () => {
+test("CalcSet and Team round-trip custom hits with UTF-8 titles, multiscaling, signed bonuses, and stable IDs", () => {
     const build = makeDefaultBuild();
 
     const hit1 = build.addCustomHit({
@@ -90,9 +90,9 @@ test("v2 CalcSet round-trips custom hits with UTF-8 titles, multiscaling, signed
     expect(hit3.id).toBe(3);
     expect(dup.id).toBe(4);
 
-    // Pack and unpack through URL hash serializer
+    // Pack and unpack standalone CalcSet through URL hash serializer
     const raw = build.serialize();
-    expect(raw[0]).toBe(2);
+    expect(raw[0]).toBe(BUILD_FORMAT_CUSTOM_HITS);
 
     const packed = Serializer.pack(build);
     const restored = CalcSet.deserialize(Serializer.unpack(packed));
@@ -113,11 +113,16 @@ test("v2 CalcSet round-trips custom hits with UTF-8 titles, multiscaling, signed
     expect(hits[1].ignoreRes).toBe(true);
     expect(hits[1].bonusElevation).toBeCloseTo(22.5, 5);
 
-    // Also verify hit1 full rich payload round-trip
+    // Also verify hit1 full rich payload round-trip through Team format (flag 2)
     const richBuild = makeDefaultBuild();
     richBuild.addCustomHit(hit1);
-    const richRestored = CalcSet.deserialize(Serializer.unpack(Serializer.pack(richBuild)));
-    const rHit1 = richRestored.getCustomHits()[0];
+    const team = Team.fromMember(richBuild);
+    const teamRaw = team.serialize();
+    expect(teamRaw[0]).toBe(TEAM_FORMAT);
+
+    const teamRestored = Team.deserialize(Serializer.unpack(Serializer.pack(team)));
+    expect(teamRestored).not.toBeNull();
+    const rHit1 = teamRestored.getMember(0).getCustomHits()[0];
 
     expect(rHit1.title).toBe("Пользовательский <удар> & #1");
     expect(rHit1.damageType).toBe("plunge");
@@ -142,9 +147,7 @@ test("rotations serialize, deserialize, and evaluate custom hits inside top-leve
     const amber = DB.Chars.get("Amber");
     build.setChar(amber);
     build.setWeapon(DB.Weapons.get(amber.weapon).getFirst());
-    build.setEnemy(DB.Enemies.getFirst().getFirst());
     build.setCharLevels({ level: 90, ascension: 6, constellation: 0 });
-    build.setEnemyLevels({ level: 90 });
 
     const hit = build.addCustomHit({
         title: "Rot Nuke",
@@ -158,30 +161,35 @@ test("rotations serialize, deserialize, and evaluate custom hits inside top-leve
         multipliers: [{ scaling: "flat", value: 1000 }],
     });
 
+    const team = Team.fromMember(build);
+    team.enemy.set(DB.Enemies.getFirst().getFirst());
+    team.enemy.setLevels({ level: 90 });
+
+    const charId = amber.getId();
     const rotation = new Rotation({
         items: [
-            { type: "feature", feature: hit.getFeatureName(), count: 2, reaction: 0 },
+            { type: "feature", charId, feature: hit.getFeatureName(), count: 2, reaction: 0 },
             {
                 type: "repeat",
                 count: 3,
                 items: [
-                    { type: "feature", feature: hit.getFeatureName(), count: 1, reaction: 1 }, // Melt 2.0x -> 2000 each
+                    { type: "feature", charId, feature: hit.getFeatureName(), count: 1, reaction: 1 }, // Melt 2.0x -> 2000 each
                 ],
             },
         ],
     });
 
-    build.setRotation(rotation);
+    team.setRotation(rotation);
 
-    const restored = CalcSet.deserialize(Serializer.unpack(Serializer.pack(build)));
-    const rotResult = restored.getFeatureResultByName("rotation.total");
+    const restoredTeam = Team.deserialize(Serializer.unpack(Serializer.pack(team)));
+    const rotResult = restoredTeam.getMember(0).getFeatureResultByName("rotation.total");
 
     // 2 * 1000 + 3 * (1 * 2000) = 8000
     expect(rotResult.normal).toBeCloseTo(8000, 3);
     expect(rotResult.average).toBeCloseTo(8000, 3);
 
-    // Loading that rotation on a build without custom hits fails gracefully without crashing
-    const emptyBuild = makeDefaultBuild();
-    emptyBuild.setRotation(restored.getRotation());
-    expect(emptyBuild.compileRotation()).toBeNull();
+    // Loading that rotation on a team without custom hits fails gracefully without crashing
+    const emptyTeam = Team.fromMember(makeDefaultBuild());
+    emptyTeam.setRotation(restoredTeam.getRotation());
+    expect(emptyTeam.getMember(0).getFeatureResultByName("rotation.total")).toBeUndefined();
 });

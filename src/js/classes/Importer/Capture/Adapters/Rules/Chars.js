@@ -332,6 +332,43 @@ export const CHAR_RULES = {
         ],
     },
 
+    Qiqi: {
+        rules: [
+            {
+                kind: 'castSnapshot',
+                ability: 'Avatar_Qiqi_ElementalArt_Bullet',
+                mod: 'UNIQUE_Qiqi_ElementalArt_Active_Flag#13',
+                feature: 'skill.qiqi_herald_of_frost',
+                clearOnDel: true,
+            },
+            {
+                kind: 'modBool',
+                ability: 'Avatar_Qiqi_PermanentSkill_3',
+                mod: 'Qiqi_ElementalArt_StarStrengthen_EActive#3',
+                cond: 'qiqi_herald_of_frost_radiance',
+            },
+            {
+                kind: 'modBool',
+                ability: 'Avatar_StarSuperconductor_Field_Checker',
+                mod: [
+                    'Avatar_StarSuperconductor_Field_In#0',
+                    'UNIQUE_Avatar_StarSuperconductor_StarMode_Timer#4',
+                ],
+                target: 'anyMember',
+                init: false,
+                cond: 'qiqi_radiance_stellarconduct',
+            },
+            {
+                kind: 'modBool',
+                ability: 'Avatar_Qiqi_PermanentSkill_3',
+                mod: 'UNIQUE_Qiqi_PermanentSkill_3_StarSwirlBuff#13',
+                target: 'anyMember',
+                init: false,
+                cond: 'qiqi_radiance_stellarswirl',
+            },
+        ],
+    },
+
     Rosaria: {
         rules: [
             {
@@ -473,30 +510,6 @@ export const CHAR_RULES = {
             target: 'monster',
             cond: 'xingqiu_rainbow_upon_the_azure_sky',
         }],
-    },
-
-    YaeMiko: {
-        rules: [
-            {
-                kind: 'modBool',
-                ability: 'Avatar_Yae_Constellation_4',
-                mod: 'UNIQUE_Yae_Constellation_ElecAddHurt#0',
-                init: false,
-                cond: 'miko_sakura_channeling',
-            },
-            {
-                kind: 'modLevels',
-                ability: 'Avatar_Yae_PermanentSkill_3',
-                mode: 'last',
-                cond: 'yae_miko_sesshou_sakura_level',
-                mods: {
-                    'UNIQUE_Yae_Constellation2_FoxCountBuff_LocalAvatar_1#5': 1,
-                    'UNIQUE_Yae_Constellation2_FoxCountBuff_LocalAvatar_2#6': 2,
-                    'UNIQUE_Yae_Constellation2_FoxCountBuff_LocalAvatar_3#7': 3,
-                    'UNIQUE_Yae_Constellation2_FoxCountBuff_LocalAvatar_4#8': 4,
-                },
-            },
-        ],
     },
 
     Zhongli: {

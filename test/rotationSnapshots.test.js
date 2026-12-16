@@ -604,4 +604,159 @@ describe('Mechanism 2: Ability / Gadget FightProp snapshots + dynamic routing', 
             expect(perHit[3].result.normal).toBeGreaterThan(perHit[1].result.normal);
         }
     });
+
+    test('Cast-order snapshot chaining across Danica (TOTAL->PREMOD) <-> Nicole (PREMOD->EXTRA) SCC in both cast orders', () => {
+        const danica = makeMember('Danica', {constellation: 0, weaponType: 'claymore', weaponKey: 'WasterGreatsword'});
+        danica.setWeaponLevels({level: 1, ascension: 0, refine: 1});
+        danica.setBuffsSettings({'custom_buffs.atk': 2000});
+
+        const nicole = makeMember('Nicole', {constellation: 0, weaponType: 'catalyst', weaponKey: 'ApprenticesNotes'});
+        nicole.setWeaponLevels({level: 1, ascension: 0, refine: 1});
+        nicole.setBuffsSettings({'custom_buffs.atk': 400});
+
+        const danicaId = charId('Danica');
+        const nicoleId = charId('Nicole');
+        const nicoleRatio = DB.Chars.get('Nicole').talents.get('skill.nicole_grace_of_kenosis_atk_bonus_ratio').getValue(10) / 100;
+        const danicaRatio = DB.Chars.get('Danica').talents.get('burst.danica_atk_bonus_ratio').getValue(10) / 100;
+
+        const team = makeTeam([danica, nicole]);
+        team.modifySettings({polestar_field: true});
+
+        const processedAtk = (stats) => stats.get('atk_base') * (1 + stats.get('atk_percent')) + stats.get('atk');
+        // Royal Guard form automatically activates Danica's A4 +20% ATK at ascension >= 4.
+        const danicaBaseStats = team.view().member(danica).getBuildData().stats;
+        const baseDanicaAtk = processedAtk(danicaBaseStats) + danicaBaseStats.get('atk_base') * 0.2;
+        const baseNicoleAtk = processedAtk(team.view().member(nicole).getBuildData().stats);
+        const nicoleBaseGrace = baseNicoleAtk * nicoleRatio;
+        const danicaBaseGuard = baseDanicaAtk * danicaRatio;
+
+        // Order A: Nicole Skill (#1) -> Danica Burst (#2).
+        // #1 freezes Nicole's Grace (EXTRA ATK). #2 reads TOTAL ATK, so Danica sees Nicole's frozen Grace.
+        const rotNicoleFirst = new Rotation({
+            snapshots: [
+                {
+                    id: 1,
+                    overrides: [
+                        condStep('Nicole', 'char', nicoleId, 1, 1),
+                    ],
+                },
+                {
+                    id: 2,
+                    overrides: [
+                        condStep('Nicole', 'char', nicoleId, 1, 1),
+                        condStep('Danica', 'char', danicaId, 1, 1),
+                        condStep('Danica', 'char', danicaId, 2, 1),
+                    ],
+                    effectSnapshots: [
+                        {charId: nicoleId, object: 'char', itemId: nicoleId, effectKey: 'grace_atk', snapshotId: 1},
+                    ],
+                },
+            ],
+            items: [
+                {
+                    type: 'feature', charId: danicaId, feature: 'attack.normal_hit_1', count: 1, reaction: 0,
+                    overrides: [
+                        condStep('Nicole', 'char', nicoleId, 1, 1),
+                        condStep('Danica', 'char', danicaId, 1, 1),
+                        condStep('Danica', 'char', danicaId, 2, 1),
+                    ],
+                    effectSnapshots: [
+                        {charId: nicoleId, object: 'char', itemId: nicoleId, effectKey: 'grace_atk', snapshotId: 1},
+                        {charId: danicaId, object: 'char', itemId: danicaId, effectKey: 'royal_guard_atk', snapshotId: 2},
+                    ],
+                },
+            ],
+        });
+
+        // Order B: Danica Burst (#1) -> Nicole Skill (#2).
+        // #1 freezes Danica's Royal Guard (PREMOD ATK). #2 reads PREMOD ATK, so Nicole sees Danica's frozen Guard.
+        const rotDanicaFirst = new Rotation({
+            snapshots: [
+                {
+                    id: 1,
+                    overrides: [
+                        condStep('Danica', 'char', danicaId, 1, 1),
+                        condStep('Danica', 'char', danicaId, 2, 1),
+                    ],
+                },
+                {
+                    id: 2,
+                    overrides: [
+                        condStep('Danica', 'char', danicaId, 1, 1),
+                        condStep('Danica', 'char', danicaId, 2, 1),
+                        condStep('Nicole', 'char', nicoleId, 1, 1),
+                    ],
+                    effectSnapshots: [
+                        {charId: danicaId, object: 'char', itemId: danicaId, effectKey: 'royal_guard_atk', snapshotId: 1},
+                    ],
+                },
+            ],
+            items: [
+                {
+                    type: 'feature', charId: danicaId, feature: 'attack.normal_hit_1', count: 1, reaction: 0,
+                    overrides: [
+                        condStep('Danica', 'char', danicaId, 1, 1),
+                        condStep('Danica', 'char', danicaId, 2, 1),
+                        condStep('Nicole', 'char', nicoleId, 1, 1),
+                    ],
+                    effectSnapshots: [
+                        {charId: danicaId, object: 'char', itemId: danicaId, effectKey: 'royal_guard_atk', snapshotId: 1},
+                        {charId: nicoleId, object: 'char', itemId: nicoleId, effectKey: 'grace_atk', snapshotId: 2},
+                    ],
+                },
+            ],
+        });
+
+        // Control: independent snapshots (neither active when the other casts).
+        const rotIndependent = new Rotation({
+            snapshots: [
+                {id: 1, overrides: [condStep('Nicole', 'char', nicoleId, 1, 1)]},
+                {id: 2, overrides: [condStep('Danica', 'char', danicaId, 1, 1), condStep('Danica', 'char', danicaId, 2, 1)]},
+            ],
+            items: [
+                {
+                    type: 'feature', charId: danicaId, feature: 'attack.normal_hit_1', count: 1, reaction: 0,
+                    overrides: [
+                        condStep('Nicole', 'char', nicoleId, 1, 1),
+                        condStep('Danica', 'char', danicaId, 1, 1),
+                        condStep('Danica', 'char', danicaId, 2, 1),
+                    ],
+                    effectSnapshots: [
+                        {charId: nicoleId, object: 'char', itemId: nicoleId, effectKey: 'grace_atk', snapshotId: 1},
+                        {charId: danicaId, object: 'char', itemId: danicaId, effectKey: 'royal_guard_atk', snapshotId: 2},
+                    ],
+                },
+            ],
+        });
+
+        const run = (rot) => {
+            team.setRotation(rot);
+            const res = {};
+            for (const viewerIdx of [0, 1]) {
+                const {rotFeat, buildData, total, perHit} = evalRotation(team, viewerIdx);
+                expect(total.normal).toBeCloseTo(perHit[0].result.normal, 4);
+                expect(total.crit).toBeCloseTo(perHit[0].result.crit, 4);
+                const tree = rotFeat.getTree(buildData);
+                const wgsl = new WGSLFeatureCompiler(tree, []);
+                wgsl.prepareWGSL(buildData, {staticStats: []});
+                expect(wgsl.getWGSLCode({})).toContain('return vec3<f32>');
+                res[viewerIdx] = total.normal;
+            }
+            expect(res[0]).toBeCloseTo(res[1], 4);
+            return res[0];
+        };
+
+        const dmgIndep = run(rotIndependent);
+        const dmgNicoleFirst = run(rotNicoleFirst);
+        const dmgDanicaFirst = run(rotDanicaFirst);
+
+        const atkIndep = baseDanicaAtk + nicoleBaseGrace + danicaBaseGuard;
+        const atkNicoleFirst = atkIndep + nicoleBaseGrace * danicaRatio;
+        const atkDanicaFirst = atkIndep + danicaBaseGuard * nicoleRatio;
+
+        expect(dmgNicoleFirst / dmgIndep).toBeCloseTo(atkNicoleFirst / atkIndep, 5);
+        expect(dmgDanicaFirst / dmgIndep).toBeCloseTo(atkDanicaFirst / atkIndep, 5);
+        expect(dmgNicoleFirst).toBeGreaterThan(dmgIndep);
+        expect(dmgDanicaFirst).toBeGreaterThan(dmgNicoleFirst);
+    });
 });

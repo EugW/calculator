@@ -41,6 +41,8 @@ import { FeatureMultiplierStatic } from "./Multiplier/Static";
 import { FeatureReactionLunarBloomLike } from "./Reaction/Transformative/Lunar/BloomLike";
 import { FeatureReactionLunarChargedLike } from "./Reaction/Transformative/Lunar/ChargedLike";
 import { FeatureReactionLunarCrystallizeLike } from "./Reaction/Transformative/Lunar/CrystallizeLike";
+import { enemyStatName } from "../Team/EnemyStats";
+import { enemyScope } from "../Team/Scope";
 
 const BONUS_STAT_BASES = {
     atk_bonus: 'atk',
@@ -267,7 +269,7 @@ function withCustomHitCommon(BaseClass) {
 
             if (
                 config.alwaysCrit
-                || (config.formulaType === 'damage' && config.damageType === 'charged' && config.weakSpotShot && data.settings.enemy_weak_shot)
+                || (config.formulaType === 'damage' && config.damageType === 'charged' && config.weakSpotShot && enemyScope(data.settings).enemy_weak_shot)
             ) {
                 return new CCritRate([new CConst({ value: 1 })]);
             }
@@ -307,14 +309,8 @@ function withCustomHitCommon(BaseClass) {
         }
 
         getResistanceMultiplier(data) {
-            let statName = 'enemy_res_' + this.getElement(data);
             let items = [
-                new CConst({
-                    value: data.settings.get(statName) / 100,
-                    comment: 'base_res',
-                    percent: true,
-                }),
-                makeStatItem(statName, data.stats),
+                makeStatItem(enemyStatName('enemy_res_' + this.getElement(data)), data.stats),
             ];
 
             if (this.customConfig.bonusResShred) {
@@ -328,12 +324,12 @@ function withCustomHitCommon(BaseClass) {
             return new CResistanceValue(items, { percent: true });
         }
 
-        getResult(data) {
+        getResult(data, compiler) {
             if (!this.checkConditions(data)) {
                 return {};
             }
 
-            let compiler = this.getCompiled(data);
+            compiler ||= this.getCompiled(data);
             let [normal, crit, average] = compiler.execute(data);
 
             return {
@@ -446,7 +442,7 @@ class FeatureCustomDamage extends withCustomHitCommon(FeatureDamage) {
         ]);
         let target = new CSum([
             new CConst({ value: 100 }),
-            new CConst({ value: data.settings.enemy_level, comment: 'enemy_level' }),
+            new CConst({ value: enemyScope(data.settings).enemy_level, comment: 'enemy_level' }),
         ]);
 
         let defIgnoreItems = this.getStatsDefIgnore(data).map((stat) => makeStatItem(stat, data.stats));
@@ -466,7 +462,7 @@ class FeatureCustomDamage extends withCustomHitCommon(FeatureDamage) {
                     new CSubtract([
                         new CConst({ value: 1 }),
                         new CMin([
-                            makeStatItem('enemy_def_reduce', data.stats),
+                            makeStatItem(enemyStatName('enemy_def_reduce'), data.stats),
                             new CConst({ value: 0.9, comment: 'def_reduce_cap' }),
                         ]),
                     ]),
@@ -520,6 +516,10 @@ class FeatureCustomDamage extends withCustomHitCommon(FeatureDamage) {
 
         data.stats.ensure(compiler.usedStats);
         data.stats.ensure(compiler.assignedStats);
+        if (effectiveData !== data) {
+            effectiveData.stats.ensure(compiler.usedStats);
+            effectiveData.stats.ensure(compiler.assignedStats);
+        }
         compiler.prepare(effectiveData, opts);
         compiler.compile(opts);
 

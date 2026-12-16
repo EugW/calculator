@@ -17,7 +17,7 @@ import { SOURCE_KINDS, StatSources } from "./StatSources";
  * `buffs`, where the party conditions of the old model are. The enemy is not
  * a member object: it belongs to the team (see resolveEnemy).
  */
-export const MEMBER_OBJECTS = ['char', 'weapon', 'artifacts', 'buffs', 'food', 'reaction', 'static'];
+export const MEMBER_OBJECTS = ['char', 'weapon', 'artifacts', 'buffs', 'customHits', 'food', 'reaction', 'static'];
 const DELIVERY_AFTER = 'buffs';
 /**
  * Evaluations a team's stack sources may take to settle (see resolve). Like

@@ -4,6 +4,7 @@ import { CalcSet } from "../src/js/classes/CalcSet";
 import { Condition } from "../src/js/classes/Condition";
 import { WGSLMegaKernelCompiler } from "../src/js/classes/Feature2/WGSLCompiler";
 import { Rotation } from "../src/js/classes/Rotation";
+import { Team } from "../src/js/classes/Team";
 import { DB } from "../src/js/db/DB";
 
 global.DB = DB;
@@ -16,8 +17,10 @@ function makeBuild() {
     build.setCharLevels({ level: 90, ascension: 6, constellation: 0 });
     build.setWeapon(DB.Weapons.get(char.weapon).getFirst());
     build.setWeaponLevels({ level: 90, ascension: 6, refine: 1 });
-    build.setEnemy(DB.Enemies.getFirst().getFirst());
-    build.setEnemyLevels({ level: 90 });
+
+    const team = Team.fromMember(build);
+    team.enemy.set(DB.Enemies.getFirst().getFirst());
+    team.enemy.setLevels({ level: 90 });
 
     return build;
 }
@@ -149,9 +152,9 @@ test("Rotation containing custom hits compiles for both CPU optimizer and WGSL",
         ],
     });
 
-    build.setRotation(new Rotation({
+    build.team.setRotation(new Rotation({
         items: [
-            { type: "feature", feature: hit.getFeatureName(), count: 3, reaction: 2 }, // Vaporize
+            { type: "feature", charId: build.char.getId(), feature: hit.getFeatureName(), count: 3, reaction: 2 }, // Vaporize
         ],
     }));
 

@@ -4,6 +4,16 @@ import { CConst, CVarValue } from "../Feature2/Compile/Types/Item";
 import { addressTree } from "./Namespace";
 
 /**
+ * Priority for already-frozen snapshotted post-effects applied in later states.
+ * Because the effect's value was captured at an earlier timestamp (emitted as
+ * a CVarValue or CConst with no live stat reads), running it before all live
+ * stages lets later casts see earlier frozen buffs in exact cast order (even
+ * across real-game SCCs like Danica <-> Nicole/Iansan) while preserving
+ * premod/extra isolation through the `extra` flag on each CPostEffect.
+ */
+export const SNAPSHOTTED_PRIORITY = 0;
+
+/**
  * A PostEffect whose carrier-stat evaluation was frozen in an earlier
  * rotation snapshot (`snapId`).
  *
@@ -49,6 +59,16 @@ export class SnapshottedPostEffect {
     }
 
     getPriority() {
+        return SNAPSHOTTED_PRIORITY;
+    }
+
+    /**
+     * Live dependency stage at which `rawEffect` is evaluated when being
+     * captured inside its own snapshot state.
+     *
+     * @returns {number}
+     */
+    getCapturePriority() {
         return this.orig.getPriority();
     }
 
@@ -122,7 +142,7 @@ export class SnapshottedPostEffect {
                 new CVarValue({ref: snapVars[idx]}),
             ], {
                 stat: t.stat,
-                priority: t.priority,
+                priority: SNAPSHOTTED_PRIORITY,
                 extra: t.extra,
             }));
         }
@@ -132,7 +152,7 @@ export class SnapshottedPostEffect {
             new CConst({value: values[idx] || 0}),
         ], {
             stat: t.stat,
-            priority: t.priority,
+            priority: SNAPSHOTTED_PRIORITY,
             extra: t.extra,
         }));
     }

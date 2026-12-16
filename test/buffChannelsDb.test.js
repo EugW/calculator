@@ -31,7 +31,34 @@ describe('the database', () => {
         }
     });
 
-    test('no effects depend on each other in a cycle', () => {
-        expect(stageCycles().map((cycle) => cycle.map((post) => JSON.stringify(post.getWriteStats())))).toEqual([]);
+    function postEffectOwners() {
+        const owners = new Map();
+        for (const char of DB.Chars.getList(true)) {
+            for (const post of char.getPostEffects()) owners.set(post, char.name);
+        }
+        for (const type of ['sword', 'bow', 'claymore', 'catalyst', 'polearm']) {
+            for (const weapon of DB.Weapons.get(type).getList(true)) {
+                for (const post of weapon.getPostEffects()) owners.set(post, weapon.name);
+            }
+        }
+        for (const set of DB.Artifacts.Sets.getList(true)) {
+            for (const post of set.getPostEffects()) owners.set(post, set.name);
+        }
+        return owners;
+    }
+
+    test('only known real-game cast-order cycles exist', () => {
+        // Danica's Burst Royal Guard ATK (7.3) is the first ability in the game
+        // that reads TOTAL ATK (FIGHT_PROP_CUR_ATTACK) and writes PREMOD ATK
+        // (Actor_AttackDelta), creating a real cast-order cycle with Nicole and
+        // Iansan (PREMOD ATK -> EXTRA ATK). Pin the exact cycle so any other
+        // accidental cycle still fails loudly.
+        const owners = postEffectOwners();
+        const cycles = stageCycles()
+            .map((cycle) => cycle.map((post) => `${owners.get(post) || 'unknown'}:${JSON.stringify(post.getWriteStats())}`).sort())
+            .sort();
+        expect(cycles).toEqual([
+            ['danica:["atk"]', 'iansan:["atk"]', 'nicole:["atk"]'],
+        ]);
     });
 });

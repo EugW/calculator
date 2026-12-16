@@ -354,6 +354,7 @@ export const Qiqi = new DbObjectChar({
         new FeatureDamageSkill({
             name: 'qiqi_herald_of_frost',
             element: 'cryo',
+            snapshots: true,
             multipliers: [
                 new FeatureMultiplier({
                     leveling: 'char_skill_elemental',
