@@ -12,6 +12,7 @@ export class FeatureReactionLunarBloom extends FeatureReactionLunar {
     getReactionRate() { return 2; }
     getReactionPenalty() { return 1; }
     getScalingStat(data) { return 'lunarbloom_multi'; }
+    getSpecialBonusStat() { return 'dmg_lunarbloom_special'; }
 
     /**
      * @returns {Array.<string>}

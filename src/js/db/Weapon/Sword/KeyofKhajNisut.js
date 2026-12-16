@@ -59,6 +59,8 @@ export const KeyofKhajNisut = new DbObjectWeapon({
     ],
     postEffects: [
         new PostEffectStatsHP({
+            snapshots: true,
+            snapshotKey: 'self_em',
             // Game data: UNIQUE_Sword_Deshret_Stack_MasteryUp properties
             // Actor_ElemMasteryExtraDelta = [FIGHT_PROP_MAX_HP,
             // MaxHPTransformRatio, MUL, Stack, MUL] (total HP read, extra EM
@@ -69,6 +71,7 @@ export const KeyofKhajNisut = new DbObjectWeapon({
             // writes total.eleMas. Game formula R1: 0.12% of Max HP per
             // Grand Hymn stack (affix 111511 paramList[1]).
             reads: CHANNELS.TOTAL,
+            levelSetting: 'weapon_refine',
             stacksSetting: 'weapon_key_of_khaj_nisut',
             percent: new StatTable('mastery', weaponPassiveTables.KeyofKhajNisut.p2),
             conditions: [
@@ -91,6 +94,8 @@ export const KeyofKhajNisut = new DbObjectWeapon({
         // Nahida evidence). Game formula R1: 0.2% of the wielder's Max HP
         // (affix 111511 paramList[4]); both parts reach the wielder.
         new PostEffectStatsHP({
+            snapshots: true,
+            snapshotKey: 'team_em',
             receivers: RECEIVERS.TEAM,
             stack: 'key_of_khaj_nisut',
             reads: CHANNELS.TOTAL,

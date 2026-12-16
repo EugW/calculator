@@ -84,9 +84,9 @@ export class Team {
      *
      * @returns {TeamEvaluation}
      */
-    evaluate() {
+    evaluate(opts) {
         return TeamEvaluation.resolve(this.getSlots(), this.getSettings(), this.enemy, this.stackChoices, this.conditionValues,
-            this.legacy.active(this.getMembers()));
+            this.legacy.active(this.getMembers()), opts);
     }
 
     /**

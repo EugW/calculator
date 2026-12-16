@@ -43,6 +43,9 @@ const offFieldCondition = new ConditionAnd([
 // The old party row excluded the wielder's own Pathfinder's Light. Both
 // recipient variants belong to the same non-stacking effect.
 const activePathfindersLight = new PostEffectStatsAtk({
+    snapshots: true,
+    snapshotKey: 'pathfinders_light',
+    dynamic: true,
     receivers: RECEIVERS.TEAM,
     stack: 'angelos_heptades',
     levelSetting: 'weapon_refine',
@@ -59,6 +62,9 @@ const activePathfindersLight = new PostEffectStatsAtk({
 // (ModifyDamageMixin, no Actor_ write). Same evidence as the active variant:
 // default confirmed, no params.
 const offFieldHexereiPathfindersLight = new PostEffectStatsAtk({
+    snapshots: true,
+    snapshotKey: 'pathfinders_light',
+    dynamic: true,
     receivers: RECEIVERS.TEAM,
     stack: 'angelos_heptades',
     levelSetting: 'weapon_refine',

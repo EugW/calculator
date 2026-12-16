@@ -26,20 +26,73 @@
 const MAX_GADGET_SHIFT = 2;
 
 /**
- * @param {Object} json a version 2 recording: {avatars: [{entity, skills,
- *     abilities}], events: [...]}
+ * The game's 32-bit hash of an ability, GlobalValue, or animation event name.
+ *
+ * @param {string} name
+ * @returns {number}
+ */
+export function abilityHash(name) {
+    let value = 0;
+    for (let i = 0; i < name.length; ++i) {
+        value = (name.charCodeAt(i) + 131 * value) >>> 0;
+    }
+    return value;
+}
+
+// Dynamic ability granted to opening characters of the current Imaginarium
+// Theater season (Fantastical Blessings: +20% HP, ATK, DEF inside and outside
+// the Theater). Its onAdded unconditionally attaches the single modifier below.
+export const ROLE_COMBAT_OUTSIDER_BUFF = abilityHash('ActivityAbility_RoleCombat_OutsiderBuff_01');
+export const ROLE_COMBAT_OUTSIDER_BUFF_MOD = 'UNIQUE_ActivityAbility_RoleCombat_OutsiderBuff';
+
+/**
+ * Resolve a modifier local index to its sorted modifier name when the table
+ * carries modifier lists (bin/import/hit_table.py).
+ *
+ * @param {Object} table
+ * @param {number} ability
+ * @param {number} mod
+ * @returns {string|null}
+ */
+function modifierName(table, ability, mod) {
+    let list = table && table.modifiers ? table.modifiers[ability] : null;
+    return Array.isArray(list) && Number.isInteger(mod) && mod >= 0 && mod < list.length
+        ? list[mod]
+        : null;
+}
+
+/**
+ * @param {Object} json a version 2 or 3 recording: {avatars: [{entity, skills,
+ *     abilities}], initial?, enemies?, events: [...]}
  * @param {Object} table the hit table
- * @returns {Object} {team: [{avatar, depot}], events}: the events in the terms
- *     of version 1 (see Importer/Capture), each hit with `unresolved: true`
+ * @returns {Object} {team: [{avatar, depot}], events, initial?, enemies?}: the
+ *     events in the terms of version 1 (see Importer/Capture), plus resolved
+ *     v3 state events (`switch`, `mod`, `gfv`), each hit with `unresolved: true`
  *     when the table does not know it
  */
 export function resolveRecording(json, table) {
     let avatars = new Map();
+    let theaterAvatars = new Set();
     for (const facts of Array.isArray(json.avatars) ? json.avatars : []) {
         let known = facts ? identify(table, facts) : null;
-        if (known) avatars.set(facts.entity, known);
+        if (known) {
+            avatars.set(facts.entity, known);
+            if (Array.isArray(facts.abilities) && facts.abilities.includes(ROLE_COMBAT_OUTSIDER_BUFF)) {
+                theaterAvatars.add(known[0]);
+            }
+        }
     }
     let avatarOf = (entity) => (avatars.get(entity) || [0])[0];
+    let resolveTarget = (target) => {
+        if (typeof target === 'string') return target;
+        if (typeof target === 'number') {
+            let av = avatarOf(target);
+            if (av) return av;
+            let kind = (target >>> 27) & 0xf;
+            if (kind === 2) return 'monster';
+        }
+        return 0;
+    };
 
     let events = Array.isArray(json.events) ? json.events.filter((event) => event && typeof event == 'object') : [];
     let shifts = gadgetShifts(table, events);
@@ -52,11 +105,51 @@ export function resolveRecording(json, table) {
         }
     };
 
+    let resolveMod = (event) => {
+        if (typeof event.target === 'number') join(event.target);
+        let item = {
+            type: 'mod',
+            t: event.t,
+            act: event.act,
+            target: resolveTarget(event.target),
+            ability: event.ability,
+            mod: event.mod,
+        };
+        let modName = modifierName(table, event.ability, event.mod);
+        if (modName) item.modName = modName;
+        if (event.caster !== undefined) item.caster = resolveTarget(event.caster);
+        return item;
+    };
+
+    let resolveGfv = (event) => {
+        if (typeof event.target === 'number') join(event.target);
+        let item = {
+            type: 'gfv',
+            t: event.t,
+            act: event.act,
+            target: resolveTarget(event.target),
+            ability: event.ability,
+            key: event.key,
+        };
+        if (event.val !== undefined) item.val = event.val;
+        return item;
+    };
+
     let resolved = events.map((event) => {
         if (event.type == 'cast') {
             join(event.entity);
             let caster = avatars.get(event.entity) || table.skills[event.skill] || [0];
             return {type: 'cast', t: event.t, avatar: caster[0], skill: event.skill};
+        }
+        if (event.type == 'switch') {
+            join(event.entity);
+            return {type: 'switch', t: event.t, avatar: avatarOf(event.entity)};
+        }
+        if (event.type == 'mod') {
+            return resolveMod(event);
+        }
+        if (event.type == 'gfv') {
+            return resolveGfv(event);
         }
         if (event.type != 'hit') return event;
 
@@ -77,6 +170,7 @@ export function resolveRecording(json, table) {
             element: event.element,
         };
         if (event.reaction) hit.reaction = event.reaction;
+        if (event.server_damage !== undefined) hit.server_damage = event.server_damage;
         if (attack && attack.tag) hit.tag = attack.tag;
         if (attack && Array.isArray(attack.tags)) hit.tags = attack.tags;
         // A talent of one character can make another attack: the hit is the
@@ -87,7 +181,39 @@ export function resolveRecording(json, table) {
         return hit;
     });
 
-    return {team: team, events: resolved};
+    let result = {team: team, events: resolved};
+    if (json.initial && typeof json.initial === 'object') {
+        let initial = {};
+        if (json.initial.active !== undefined) {
+            join(json.initial.active);
+            initial.active = avatarOf(json.initial.active);
+        }
+        if (Array.isArray(json.initial.mods)) {
+            initial.mods = json.initial.mods
+                .filter((ev) => ev && typeof ev === 'object')
+                .map((ev) => resolveMod(Object.assign({act: 'add', t: 0}, ev)));
+            for (const mod of initial.mods) {
+                if ((mod.ability === ROLE_COMBAT_OUTSIDER_BUFF || mod.modName === ROLE_COMBAT_OUTSIDER_BUFF_MOD)
+                    && mod.act !== 'del'
+                    && typeof mod.target === 'number' && mod.target) {
+                    theaterAvatars.add(mod.target);
+                }
+            }
+        }
+        if (Array.isArray(json.initial.gfvs)) {
+            initial.gfvs = json.initial.gfvs
+                .filter((ev) => ev && typeof ev === 'object')
+                .map((ev) => resolveGfv(Object.assign({act: 'set', t: 0}, ev)));
+        }
+        result.initial = initial;
+    }
+    if (theaterAvatars.size) {
+        result.theaterAvatars = Array.from(theaterAvatars);
+    }
+    if (Array.isArray(json.enemies)) {
+        result.enemies = json.enemies;
+    }
+    return result;
 }
 
 /**

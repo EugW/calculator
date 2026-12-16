@@ -224,4 +224,30 @@ describe('importing a recording that says only what the game said', () => {
             ['attack.normal_hit_1', 0],
         ]);
     });
+
+    test('detects Imaginarium Theater Fantastical Blessings from avatar abilities and initial mods', () => {
+        const OUTSIDER_BUFF = nameHash('ActivityAbility_RoleCombat_OutsiderBuff_01');
+        const v2 = recording([
+            {entity: ZIBAI_ENTITY, skills: [11262], abilities: [OUTSIDER_BUFF]},
+            {entity: NICOLE_ENTITY, skills: [11312], abilities: []},
+        ], [
+            hit(ZIBAI_ENTITY, {anim: nameHash('ATK01')}),
+        ]);
+        expect(resolveRecording(v2, table).theaterAvatars).toEqual([ZIBAI]);
+
+        const v3 = {
+            format: 'gi-rotation',
+            version: 3,
+            game: '7.2',
+            avatars: [
+                {entity: ZIBAI_ENTITY, skills: [11262], abilities: []},
+                {entity: NICOLE_ENTITY, skills: [11312], abilities: []},
+            ],
+            initial: {
+                mods: [{ability: OUTSIDER_BUFF, mod: 0, target: NICOLE_ENTITY}],
+            },
+            events: [hit(NICOLE_ENTITY, {ability: nameHash('Avatar_Nicole_Attack01'), local: 529})],
+        };
+        expect(resolveRecording(v3, table).theaterAvatars).toEqual([NICOLE]);
+    });
 });

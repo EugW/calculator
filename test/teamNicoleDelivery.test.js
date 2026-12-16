@@ -194,3 +194,42 @@ test("off-field Nicole's controls survive a team save and keep delivering", () =
     const clone = receiver.clone();
     expect(feature(clone, AP).normal).toBeCloseTo(projection, 6);
 });
+
+test("C6 40% DEF ignore is controlled by its own toggle under Guidance of Theosis", () => {
+    const {team, receiver, nicole} = setup();
+    nicole.setCharLevels({level: 90, ascension: 6, constellation: 6});
+    nicole.setCharSettings({nicole_grace_of_kenosis: 'guidance'});
+
+    // Off by default until toggled on.
+    expect(finalStats(nicole).get('def_ignore')).toBeCloseTo(0, 9);
+    expect(finalStats(receiver).get('def_ignore')).toBeCloseTo(0, 9);
+
+    nicole.setCharSettings({
+        nicole_grace_of_kenosis: 'guidance',
+        nicole_this_is_the_path_walk_it_without_delay: true,
+    });
+    expect(finalStats(nicole).get('def_ignore')).toBeCloseTo(0.4, 9);
+    expect(finalStats(receiver).get('def_ignore')).toBeCloseTo(0.4, 9);
+
+    // Requires Guidance (inactive under Grace) and C6.
+    nicole.setCharSettings({
+        nicole_grace_of_kenosis: 'grace',
+        nicole_this_is_the_path_walk_it_without_delay: true,
+    });
+    expect(finalStats(nicole).get('def_ignore')).toBeCloseTo(0, 9);
+    expect(finalStats(receiver).get('def_ignore')).toBeCloseTo(0, 9);
+
+    nicole.setCharSettings({
+        nicole_grace_of_kenosis: 'guidance',
+        nicole_this_is_the_path_walk_it_without_delay: true,
+    });
+    nicole.setCharLevels({level: 90, ascension: 6, constellation: 5});
+    expect(finalStats(nicole).get('def_ignore')).toBeCloseTo(0, 9);
+    expect(finalStats(receiver).get('def_ignore')).toBeCloseTo(0, 9);
+
+    // Survives team serialization round-trip.
+    nicole.setCharLevels({level: 90, ascension: 6, constellation: 6});
+    const loaded = Team.deserialize(team.serialize());
+    expect(finalStats(loaded.getMember(0)).get('def_ignore')).toBeCloseTo(0.4, 9);
+    expect(finalStats(loaded.getMember(1)).get('def_ignore')).toBeCloseTo(0.4, 9);
+});

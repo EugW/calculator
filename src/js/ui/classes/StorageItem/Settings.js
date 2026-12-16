@@ -22,6 +22,10 @@ export class StorageItemSettings extends StorageItem {
         return !!this.get('show_beta_content');
     }
 
+    showRecordedDamage() {
+        return !!parseInt(this.get('show_recorded_damage') || 0);
+    }
+
     getDefaultValue(name) {
         if (name.match(/_arr$/)) {
             return [];

@@ -126,6 +126,13 @@ export class ArtifactsSuggest {
             if (feature.items) {
                 this.addDynamicStatsFromItems(feature.items, feature.viewerSlot);
             }
+            if (feature.snapshots && feature.snapshots.size) {
+                for (let snap of feature.snapshots.values()) {
+                    if (snap && snap.state) {
+                        this.addDynamicStatsFromItems([snap.state], feature.viewerSlot);
+                    }
+                }
+            }
 
             // Track set info for GPU variation lookup
             let setInfo = [];

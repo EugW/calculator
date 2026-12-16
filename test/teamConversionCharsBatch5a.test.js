@@ -38,6 +38,24 @@ const CONVERTED = [
                 scenarios: ['Itto__with_Columbina'],
                 featureFactors: {'burst.atk_bonus': (959.1555042 + 300) / 959.1555042},
             },
+            {
+                // Base Lunar reactions (FeatureReactionLunar) now apply
+                // Columbina's C1-C6 +20% elevation (dmg_lunar_special).
+                scenarios: [
+                    'Itto__with_Columbina',
+                    'Keqing__with_Columbina',
+                    'Tartaglia__with_Columbina',
+                    'Wanderer__with_Columbina',
+                ],
+                featureFactors: {
+                    'reaction.lunarcharged_contrubution': 1.2,
+                    'reaction.lunarcharged_contrubution_2': 1.2,
+                    'reaction.lunarcharged_contrubution_12': 1.2,
+                    'reaction.lunarcrystallize_contrubution': 1.2,
+                    'reaction.lunarcrystallize_contrubution_2': 1.2,
+                    'reaction.lunarcrystallize_contrubution_12': 1.2,
+                },
+            },
         ],
     },
     {

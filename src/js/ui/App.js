@@ -499,6 +499,10 @@ export class App {
         return this.storage.settings.showBetaContent();
     }
 
+    showRecordedDamage() {
+        return this.storage.settings.showRecordedDamage();
+    }
+
     getSetting(name) {
         return this.storage.settings.get(name);
     }

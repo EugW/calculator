@@ -103,6 +103,30 @@ test("formula parity: R1 0.12% of Max HP per self stack, 0.2% party at 3 stacks"
     }
 });
 
+test("self and party EM scale with weapon refinement (R1-R5)", () => {
+    const selfRates = [0.0012, 0.0015, 0.0018, 0.0021, 0.0024];
+    const teamRates = [0.002, 0.0025, 0.003, 0.0035, 0.004];
+
+    for (let refine = 1; refine <= 5; ++refine) {
+        const {kazuha, eula} = neutralTeam();
+        kazuha.setWeaponLevels({level: 90, ascension: 6, refine});
+        matchCarrierTotals(kazuha, {hp_total: 50000});
+        const gotHp = totalHp(finalStats(kazuha));
+
+        kazuha.setWeaponSettings({weapon_key_of_khaj_nisut: 0});
+        const baseHolder = totalMastery(finalStats(kazuha));
+        const baseAlly = totalMastery(finalStats(eula));
+
+        kazuha.setWeaponSettings({weapon_key_of_khaj_nisut: 1});
+        expect(totalMastery(finalStats(kazuha)) - baseHolder).toBeCloseTo(selfRates[refine - 1] * gotHp, 6);
+        expect(totalMastery(finalStats(eula)) - baseAlly).toBeCloseTo(0, 6);
+
+        kazuha.setWeaponSettings({weapon_key_of_khaj_nisut: 3});
+        expect(totalMastery(finalStats(kazuha)) - baseHolder).toBeCloseTo((3 * selfRates[refine - 1] + teamRates[refine - 1]) * gotHp, 6);
+        expect(totalMastery(finalStats(eula)) - baseAlly).toBeCloseTo(teamRates[refine - 1] * gotHp, 6);
+    }
+});
+
 test("counts premod HP: Hydro resonance", () => {
     // Resonance team: hydro pair (Barbara + Xingqiu) -> +25% Max HP (a
     // stage-0 premod condition). A total read counts premod writes.

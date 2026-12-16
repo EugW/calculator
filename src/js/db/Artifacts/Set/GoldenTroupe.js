@@ -39,6 +39,7 @@ export const GoldenTroupe = new ArtifactSet({
                 new ConditionBoolean({
                     name: 'set.golden_troupe_4',
                     serializeId: 34,
+                    dynamic: true,
                     title: 'set_bonus.golden_troupe_4',
                     description: 'set_descr.golden_troupe_4_2',
                     stats: {

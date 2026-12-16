@@ -202,6 +202,8 @@ function condGuidanceHolderElement(element) {
 // GO: input.premod.atk into teamBuff total atk). The default premod read
 // and extra write are confirmed.
 const graceAtkPost = new PostEffectStats({
+    snapshots: true,
+    snapshotKey: 'grace_atk',
     receivers: RECEIVERS.TEAM,
     from: 'atk*',
     levelSetting: 'char_skill_elemental',
@@ -524,15 +526,37 @@ export const Nicole = new DbObjectChar({
                     },
                     condition: condGraceOrGuidance,
                 }),
+                // Per-element monster RES debuff state for rotation captures:
+                // the debuff persists on the enemy ~1s after Guidance expires
+                // on a member (and survives when Nicole's own Guidance expires
+                // before a teammate's).
+                new ConditionDropdown({
+                    name: 'nicole_c2_res_shred',
+                    serializeId: 5,
+                    multiple: true,
+                    isHidden: true,
+                    title: 'talent_name.nicole_i_will_guide_you_and_show_you_the_path_you_should_tread',
+                    values: Elements.map((element, index) => ({
+                        value: element,
+                        title_str: 'elements.' + element,
+                        serializeId: index + 1,
+                    })),
+                }),
                 ...Elements.map((element) => new Condition({
                     isHidden: true,
                     receivers: RECEIVERS.TEAM,
                     stats: {
                         ['enemy_res_' + element]: -C2ResShred,
                     },
-                    condition: new ConditionAnd([
-                        condGuidance,
-                        condGuidanceHolderElement(element),
+                    condition: new ConditionOr([
+                        new ConditionAnd([
+                            condGuidance,
+                            condGuidanceHolderElement(element),
+                        ]),
+                        new ConditionBooleanDropdownValue({
+                            name: 'nicole_c2_res_shred',
+                            value: element,
+                        }),
                     ]),
                 })),
             ],
@@ -572,7 +596,9 @@ export const Nicole = new DbObjectChar({
         {
             conditions: [
                 // From C6 every member holds Guidance of Theosis with Nicole.
-                new ConditionStatic({
+                new ConditionBoolean({
+                    name: 'nicole_this_is_the_path_walk_it_without_delay',
+                    serializeId: 4,
                     receivers: RECEIVERS.TEAM,
                     title: 'talent_name.nicole_this_is_the_path_walk_it_without_delay',
                     description: 'talent_descr.nicole_this_is_the_path_walk_it_without_delay',

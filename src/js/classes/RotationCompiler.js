@@ -3,8 +3,11 @@ import { FeatureRotation } from "./Feature2/Rotation";
 import { isTeamHit } from "./Feature2/Rotation/Tree";
 import { Rotation } from "./Rotation";
 import { isEnemySetting } from "./CalcObject/Enemy";
+import { Stats } from "./Stats";
 import { isLegacySource } from "./Team/Legacy";
 import { isTeamSetting } from "./Team/Settings";
+import { SnapshottedPostEffect } from "./Team/SnapshottedPostEffect";
+import { evaluateDynamicPostDeltas, evaluateMemberPostStats, isDynamicPostEffect } from "./Team/SnapshotHelpers";
 
 /** The whole team's damage in the rotation. */
 export const ROTATION_TEAM = 'rotation.total';
@@ -32,9 +35,13 @@ export function compileRotationFeatures(viewer, compiled) {
     }
 
     let slot = viewer.team.slotOf(viewer);
-    let result = [new FeatureRotation({name: ROTATION_TEAM, items: compiled.items, viewerSlot: slot})];
+    let snapOpts = {
+        snapshots: compiled.snapshots,
+        snapshotOrder: compiled.snapshotOrder,
+    };
+    let result = [new FeatureRotation(Object.assign({name: ROTATION_TEAM, items: compiled.items, viewerSlot: slot}, snapOpts))];
     if (compiled.ownSlots.has(slot)) {
-        result.push(new FeatureRotation({name: ROTATION_SELF, items: compiled.items, viewerSlot: slot, onlySlot: slot}));
+        result.push(new FeatureRotation(Object.assign({name: ROTATION_SELF, items: compiled.items, viewerSlot: slot, onlySlot: slot}, snapOpts)));
     }
     return result;
 }
@@ -81,16 +88,188 @@ export class RotationCompiler {
 
         this.hitSlots = new Set();
         this.ownSlots = new Set();
+        this.snapshots = new Map();
+        this.snapshotOrder = [];
+        this.hitStateCache = new Map();
+        this.stateIds = new WeakMap();
+        this.nextStateId = 1;
 
         // The rotation's copy of the team, with the artifact settings the
         // members' controls set (they are not saved).
         let copy = this.team.cloneWithArtifactSettings();
-        let items = this.processBlock(copy, this.rotation.getItems(), this.state(copy), false);
+        let entryState = this.state(copy);
+        this.entryState = entryState;
+        let items = this.processBlock(copy, this.rotation.getItems(), entryState, false);
         if (this.hitSlots.size == 0) {
             return null;
         }
 
-        return {items, ownSlots: this.ownSlots};
+        return {
+            items,
+            ownSlots: this.ownSlots,
+            snapshots: this.snapshots,
+            snapshotOrder: this.snapshotOrder,
+        };
+    }
+
+    getStateId(state) {
+        let id = this.stateIds.get(state);
+        if (!id) {
+            id = this.nextStateId++;
+            this.stateIds.set(state, id);
+        }
+        return id;
+    }
+
+    /**
+     * Resolve a snapshot entry from `this.rotation.snapshots` in topological
+     * DAG order (resolving any nested `effectSnapshots` first).
+     *
+     * @param {number} snapId
+     * @param {Set.<number>} [visiting]
+     * @returns {Object|null}
+     */
+    resolveSnapshot(snapId, visiting = new Set()) {
+        if (!snapId) return null;
+        if (this.snapshots.has(snapId)) {
+            return this.snapshots.get(snapId);
+        }
+        if (visiting.has(snapId)) {
+            return null;
+        }
+        let snapDef = this.rotation.getSnapshot ? this.rotation.getSnapshot(snapId) : null;
+        if (!snapDef) return null;
+
+        visiting.add(snapId);
+        let snapCopy = this.team.cloneWithArtifactSettings();
+        let rawState;
+        if (Array.isArray(snapDef.overrides) && snapDef.overrides.length) {
+            this.applySteps(snapCopy, snapDef.overrides, this.entryState);
+            rawState = this.state(snapCopy);
+        } else {
+            rawState = this.entryState;
+        }
+
+        if (Array.isArray(snapDef.effectSnapshots) && snapDef.effectSnapshots.length) {
+            rawState = this.applyEffectSnapshots(snapCopy, rawState, snapDef.effectSnapshots, visiting);
+        }
+
+        let compiler = this;
+        let entry = {
+            id: snapId,
+            state: rawState,
+            teamCopy: snapCopy,
+            numericCache: new Map(),
+            effectCaptures: new Map(),
+            castSlots: new Set(),
+            castEffectSnapshots: Array.isArray(snapDef.effectSnapshots) ? snapDef.effectSnapshots : [],
+            staticState: null,
+            staticEvaluatedBySlot: new Map(),
+            getStaticState() {
+                if (!this.staticState) {
+                    let s = compiler.state(this.teamCopy, {excludeDynamic: true});
+                    if (this.castEffectSnapshots.length) {
+                        s = compiler.applyEffectSnapshots(this.teamCopy, s, this.castEffectSnapshots, new Set(), {excludeDynamic: true});
+                    }
+                    this.staticState = s;
+                }
+                return this.staticState;
+            },
+            getStaticEvaluatedStats(slot) {
+                if (!this.staticEvaluatedBySlot.has(slot)) {
+                    let sData = this.getStaticState().members.get(slot);
+                    this.staticEvaluatedBySlot.set(slot, sData ? evaluateMemberPostStats(sData) : null);
+                }
+                return this.staticEvaluatedBySlot.get(slot);
+            },
+        };
+        visiting.delete(snapId);
+        this.snapshots.set(snapId, entry);
+        this.snapshotOrder.push(snapId);
+        return entry;
+    }
+
+    /**
+     * Produce a derived state whose matching `PostEffect`s are wrapped in
+     * `SnapshottedPostEffect` bound to their resolved snapshot entries.
+     *
+     * @param {Team} teamCopy
+     * @param {Object} state
+     * @param {Array} effectSnapshots
+     * @param {Set.<number>} [visiting]
+     * @param {Object} [opts]
+     * @returns {Object}
+     */
+    applyEffectSnapshots(teamCopy, state, effectSnapshots, visiting = new Set(), opts = {}) {
+        let excludeDynamic = !!(opts && opts.excludeDynamic);
+        let bySourceEffect = new Map();
+
+        for (const ref of effectSnapshots) {
+            if (!ref || !ref.snapshotId) continue;
+            let snapEntry = this.resolveSnapshot(ref.snapshotId, visiting);
+            if (!snapEntry) continue;
+
+            let sourceMember = findMember(teamCopy, ref.charId);
+            if (!sourceMember) continue;
+            let sourceSlot = teamCopy.slotOf(sourceMember);
+            let matched = matchPostEffects(sourceMember, ref);
+            if (excludeDynamic) {
+                matched = matched.filter(({effect}) => !isDynamicPostEffect(effect));
+            }
+            if (!matched.length) continue;
+
+            if (!bySourceEffect.has(sourceSlot)) {
+                bySourceEffect.set(sourceSlot, new Map());
+            }
+            let effMap = bySourceEffect.get(sourceSlot);
+            for (const {effect, index} of matched) {
+                effMap.set(effect, {snapEntry, ref, effectIndex: index});
+            }
+        }
+
+        if (bySourceEffect.size === 0) {
+            return state;
+        }
+
+        let newMembers = new Map();
+        for (const [viewSlot, buildData] of state.members.entries()) {
+            let cloned = buildData.clone();
+            cloned.postEffects = cloned.postEffects.map((pe) => {
+                let rawEffect = pe.effect || pe;
+                let sourceSlot = pe.slots ? pe.slots.read : viewSlot;
+                let writeSlot = pe.slots ? pe.slots.write : viewSlot;
+                let effMap = bySourceEffect.get(sourceSlot);
+                let match = effMap ? effMap.get(rawEffect) : null;
+                if (!match) return pe;
+
+                // Unwrapped self-effects on `viewSlot` are checked for activity here.
+                if (!pe.slots && rawEffect.isActive && !rawEffect.isActive(cloned.settings)) {
+                    return pe;
+                }
+
+                let perReceiver = rawEffect.params && rawEffect.params.fromScope === 'receiver';
+                let captureKey = `${match.snapEntry.id}|${sourceSlot}|${match.effectIndex}${perReceiver ? '|' + writeSlot : ''}`;
+                let wrapped = new SnapshottedPostEffect({
+                    orig: pe,
+                    rawEffect: rawEffect,
+                    snapId: match.snapEntry.id,
+                    snapEntry: match.snapEntry,
+                    sourceSlot: sourceSlot,
+                    writeSlot: writeSlot,
+                    viewSlot: viewSlot,
+                    captureKey: captureKey,
+                });
+                if (!match.snapEntry.effectCaptures.has(captureKey)) {
+                    match.snapEntry.effectCaptures.set(captureKey, wrapped);
+                }
+                return wrapped;
+            });
+            newMembers.set(viewSlot, cloned);
+        }
+
+        let derived = {type: 'state', members: newMembers};
+        if (state.team) derived.team = state.team;
+        return derived;
     }
 
     /**
@@ -102,15 +281,15 @@ export class RotationCompiler {
      * @returns {{type: 'state', members: Map.<number, BuildData>, team: (Team|undefined)}}
      *     team: the team at this point, when the compiler keeps teams
      */
-    state(copy) {
-        let evaluation = copy.evaluate();
+    state(copy, evalOpts) {
+        let evaluation = copy.evaluate(evalOpts);
         let members = new Map();
         for (let member of copy.getMembers()) {
             members.set(copy.slotOf(member), evaluation.member(member).programData());
         }
 
         let state = {type: 'state', members};
-        if (this.keepTeams) {
+        if (this.keepTeams && !(evalOpts && evalOpts.excludeDynamic)) {
             // Later steps change the copy: the state keeps one of its own.
             state.team = copy.cloneWithArtifactSettings();
         }
@@ -126,7 +305,8 @@ export class RotationCompiler {
      */
     processBlock(copy, items, entry, insideBlock) {
         let result = [entry];
-        let state = entry;
+        let baseState = entry;
+        let emittedState = entry;
         let pending = [];
 
         for (const item of items) {
@@ -138,27 +318,86 @@ export class RotationCompiler {
             }
 
             if (pending.length) {
-                if (this.applySteps(copy, pending, state)) {
-                    state = this.state(copy);
-                    result.push(state);
+                if (this.applySteps(copy, pending, baseState)) {
+                    baseState = this.state(copy);
+                    result.push(baseState);
+                    emittedState = baseState;
                 }
                 pending = [];
             }
 
             if (item.type == 'feature') {
-                let hit = this.compileHit(copy, item, state, insideBlock);
+                let hasOverrides = Array.isArray(item.overrides) && item.overrides.length > 0;
+                let hasEffects = Array.isArray(item.effectSnapshots) && item.effectSnapshots.length > 0;
+                let hitState = baseState;
+                let hitCopy = copy;
+
+                if (hasOverrides || hasEffects) {
+                    let hitKey = canonicalHitStateKey(this.getStateId(baseState), item.overrides, item.effectSnapshots);
+                    hitState = this.hitStateCache.get(hitKey);
+                    if (!hitState) {
+                        hitCopy = hasOverrides ? copy.cloneWithArtifactSettings() : copy;
+                        let rawHitState = baseState;
+                        if (hasOverrides) {
+                            this.applySteps(hitCopy, item.overrides, baseState);
+                            rawHitState = this.state(hitCopy);
+                        }
+                        hitState = hasEffects
+                            ? this.applyEffectSnapshots(hitCopy, rawHitState, item.effectSnapshots)
+                            : rawHitState;
+                        hitState._teamCopy = hasOverrides ? hitCopy : null;
+                        this.hitStateCache.set(hitKey, hitState);
+                    } else if (hitState._teamCopy) {
+                        hitCopy = hitState._teamCopy;
+                    }
+                }
+
+                if (hitState !== emittedState) {
+                    result.push(hitState);
+                    emittedState = hitState;
+                }
+
+                let hit = this.compileHit(copy, item, hitState, insideBlock);
+                if (hit.type == 'feature' && item.castSnapshotId && !(hit.featureName && hit.featureName.startsWith('reaction.'))) {
+                    let castSnap = this.resolveSnapshot(item.castSnapshotId);
+                    if (castSnap) {
+                        castSnap.getStaticState();
+                        hit.castSnapshotId = item.castSnapshotId;
+                        hit.castSnapEntry = castSnap;
+                        castSnap.castSlots.add(hit.slot);
+                        if (!hitState._staticMembers) {
+                            let evalStatic = hitCopy.evaluate({excludeDynamic: true});
+                            hitState._staticMembers = new Map();
+                            for (let m of hitCopy.getMembers()) {
+                                hitState._staticMembers.set(hitCopy.slotOf(m), evalStatic.member(m).programData());
+                            }
+                        }
+                        let staticMember = hitState._staticMembers.get(hit.slot);
+                        let fullMember = hitState.members.get(hit.slot);
+                        hit.hitDynamicFlat = staticMember && fullMember
+                            ? Stats.diff(staticMember.stats, fullMember.stats)
+                            : new Stats();
+                        let dynPostCache = null;
+                        hit.getHitDynamicPostDeltas = () => {
+                            if (!dynPostCache) {
+                                dynPostCache = fullMember ? evaluateDynamicPostDeltas(fullMember, hit.slot) : new Stats();
+                            }
+                            return dynPostCache;
+                        };
+                    }
+                }
                 result.push(hit);
                 if (hit.type == 'feature') {
                     pending.push(...afterItems(hit, item, insideBlock));
                 }
             } else if (item.type == 'repeat') {
-                let block = this.processBlock(copy.cloneWithArtifactSettings(), item.items, state, true);
+                let block = this.processBlock(copy.cloneWithArtifactSettings(), item.items, baseState, true);
                 result.push({type: 'repeat', count: item.count, items: block});
             } else if (item.type == 'uptime') {
                 // The block's features with its conditions for the uptime,
                 // without them for the rest.
-                let on = this.processBlock(copy.cloneWithArtifactSettings(), [...item.conditions, ...item.features], state, true);
-                let off = this.processBlock(copy.cloneWithArtifactSettings(), item.features, state, true);
+                let on = this.processBlock(copy.cloneWithArtifactSettings(), [...item.conditions, ...item.features], baseState, true);
+                let off = this.processBlock(copy.cloneWithArtifactSettings(), item.features, baseState, true);
                 result.push({type: 'uptime', percent: item.percent, on, off});
             }
         }
@@ -490,4 +729,72 @@ function sameControlValue(cond, a, b) {
  */
 function findMember(team, charId) {
     return team.getMembers().find((member) => member.char.getId() == charId);
+}
+
+/**
+ * Find the PostEffect instances on `member` targeted by an effect snapshot ref.
+ *
+ * @param {CalcSet} member
+ * @param {Object} ref {charId, object, itemId, effectKey?, snapshotId}
+ * @returns {Array.<{effect: PostEffect, index: number}>}
+ */
+function matchPostEffects(member, ref) {
+    let candidates = [];
+    if (ref.object === 'char') {
+        let charObj = member.char && member.char.get ? member.char.get() : null;
+        if (charObj && charObj.getId() == ref.itemId) {
+            candidates = member.char.getPostEffects();
+        }
+    } else if (ref.object === 'weapon') {
+        let weaponObj = member.weapon && member.weapon.get ? member.weapon.get() : null;
+        if (weaponObj && weaponObj.getId() == ref.itemId) {
+            candidates = member.weapon.getPostEffects();
+        }
+    } else if (ref.object === 'artifacts') {
+        let setObj = DB.Artifacts.Sets.getById(ref.itemId);
+        if (setObj && member.artifacts && member.artifacts.getPostEffects) {
+            let setPosts = new Set(setObj.getPostEffects ? setObj.getPostEffects(5) : []);
+            candidates = member.artifacts.getPostEffects().filter((pe) => setPosts.has(pe));
+        }
+    }
+
+    if (!candidates.length) return [];
+
+    let indexed = candidates.map((effect, index) => ({effect, index}));
+    if (ref.effectKey) {
+        return indexed.filter(({effect}) => effect.params && effect.params.snapshotKey === ref.effectKey);
+    }
+    let tagged = indexed.filter(({effect}) => effect.params && effect.params.snapshots);
+    return tagged.length ? tagged : indexed;
+}
+
+/**
+ * Canonical cache key for per-hit state deduplication in RotationCompiler.
+ *
+ * @param {number} baseStateId
+ * @param {Array} [overrides]
+ * @param {Array} [effectSnapshots]
+ * @returns {string}
+ */
+function canonicalHitStateKey(baseStateId, overrides, effectSnapshots) {
+    let ovParts = [];
+    if (Array.isArray(overrides)) {
+        for (const step of overrides) {
+            if (!step || step.disabled) continue;
+            if (step.type === 'action') {
+                ovParts.push(`a:${step.action}:${step.charId || 0}`);
+            } else if (step.type === 'condition') {
+                ovParts.push(`c:${step.subtype}:${step.charId || 0}:${step.object || ''}:${step.itemId || 0}:${step.conditionId || 0}:${step.receiverId || 0}:${step.value}`);
+            }
+        }
+    }
+    let effParts = [];
+    if (Array.isArray(effectSnapshots)) {
+        for (const ref of effectSnapshots) {
+            if (!ref || !ref.snapshotId) continue;
+            effParts.push(`e:${ref.charId || 0}:${ref.object || ''}:${ref.itemId || 0}:${ref.effectKey || ''}:${ref.snapshotId}`);
+        }
+        effParts.sort();
+    }
+    return `${baseStateId}|${ovParts.join(';')}|${effParts.join(';')}`;
 }

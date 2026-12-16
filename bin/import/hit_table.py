@@ -1,9 +1,12 @@
 """Writes the hit table: which talent parameter scales each attack of the game.
 
-    python bin/import/hit_table.py OUT.json[.gz] --data-root ...
+    python bin/import/hit_table.py [--slim] OUT.json[.gz] --data-root ...
 
 The calculator's copy is src/js/classes/Importer/Capture/HitTable.json; a
-recorder of the game's traffic has its own, for the names it shows.
+recorder of the game's traffic has its own, for the names it shows. Passing
+--slim omits recorder-only labels and non-player monster abilities while
+keeping player/weapon/artifact modifier lists for the calculator's capture
+adapters.
 
 A recorder of the game's traffic sees a hit only as numbers: the hash of an
 ability name with a position inside that ability, the ID of a summon or
@@ -238,6 +241,113 @@ def attack_record(ability_name, specials, formula, tag, feeds, feeders=None):
     return record
 
 
+# Prefixes of abilities whose modifiers track player, weapon, artifact, or team
+# buffs on the wire.
+BUFF_ABILITY_PREFIXES = (
+    'Avatar_',
+    'Weapon_',
+    'Relic_',
+    'TeamResonance_',
+    'ActivityAbility_RoleCombat_OutsiderBuff',
+)
+
+# Scene / reaction attack tags kept even when no talent parameter scales them
+# (mirrors TEAM_HITS and REACTION_HITS in src/js/classes/Importer/Capture.js).
+NAMED_NON_TALENT_TAGS = frozenset({
+    'MoonShockDamage',
+    'MoonCrystallizeWaterDamage',
+    'StarSwirlWindDamage_Reaction',
+    'StarSwirl_Ice_Burst_01',
+    'StarSwirl_Ice_Burst_02',
+    'BurningDamage',
+    'ExplodeDamage',
+    'ShockDamage',
+    'SuperconductorDamage',
+    'FrozenBrokenDamage',
+    'OverGrowDamage',
+    'OverGrow_Alter_Damage',
+    'OverGrow_Electric_Damage',
+    'OverGrow_Fire_Damage',
+    'Swirl_FireDamage',
+    'Swirl_ElectricDamage',
+    'Swirl_WaterDamage',
+    'Swirl_IceDamage',
+})
+
+
+def ability_modifiers(ability):
+    """Sorted modifier names of an ability: index == wire modifier local ID."""
+    modifiers = ability.get('modifiers') or {}
+    if not isinstance(modifiers, dict):
+        return []
+    return sorted(name for (name, value) in modifiers.items() if isinstance(value, dict))
+
+
+def is_buff_ability(name, owned_hashes, feed_abilities):
+    """Whether an ability's modifier list is useful for capture buff adapters."""
+    if not name:
+        return False
+    if name.startswith(BUFF_ABILITY_PREFIXES):
+        return True
+    if name in feed_abilities:
+        return True
+    return ability_hash(name) in owned_hashes
+
+
+def slim_table(table):
+    """Trim recorder-only labels and non-player monster attacks for the calculator."""
+    kept_tags = set(NAMED_NON_TALENT_TAGS)
+    slim_avatars = {}
+    for (avatar_id, entry) in (table.get('avatars') or {}).items():
+        tags = entry.get('tags') or {}
+        anim = entry.get('anim') or {}
+        kept_tags.update(tags.keys())
+        item = {}
+        if anim:
+            item['anim'] = anim
+        if tags:
+            item['tags'] = tags
+        if item:
+            slim_avatars[avatar_id] = item
+
+    scene_hashes = set()
+    for hashes in (table.get('scene') or {}).values():
+        scene_hashes.update(hashes)
+
+    def keep_attack(attack):
+        if attack.get('talents') or attack.get('avatars'):
+            return True
+        if attack.get('tag') in kept_tags:
+            return True
+        return any(tag in kept_tags for tag in attack.get('tags') or [])
+
+    slim_abilities = {}
+    for (ab_hash, attacks) in (table.get('abilities') or {}).items():
+        if ab_hash in scene_hashes or any(keep_attack(a) for a in attacks.values()):
+            slim_abilities[ab_hash] = attacks
+
+    slim_gadgets = {
+        gid: hashes
+        for (gid, hashes) in (table.get('gadgets') or {}).items()
+        if any(h in slim_abilities for h in hashes)
+    }
+
+    slim = {
+        'format': table['format'],
+        'version': table['version'],
+        'avatars': slim_avatars,
+        'skills': table.get('skills') or {},
+        'abilities': slim_abilities,
+        'gadgets': slim_gadgets,
+        'owners': table.get('owners') or {},
+        'scene': table.get('scene') or {},
+    }
+    if table.get('modifiers'):
+        slim['modifiers'] = table['modifiers']
+    slim['revision'] = table_revision(slim)
+    return slim
+
+
 def ability_attacks(ability, feeds, feeders=None):
     """{local ID: attack} of every action of an ability that deals a hit."""
     name = ability.get('abilityName')
@@ -285,33 +395,150 @@ def ability_attacks(ability, feeds, feeders=None):
     return result
 
 
-def anim_event_attacks(avatar_config, abilities, feeds):
+def collect_ability_refs(node, gadget_ids, trigger_abilities):
+    """Collect bullet/gadget IDs and TriggerAbility names referenced inside an ability."""
+    if isinstance(node, dict):
+        for key in ('bulletID', 'gadgetID'):
+            value = node.get(key)
+            if isinstance(value, int):
+                gadget_ids.add(value)
+        if node.get('$type') == 'TriggerAbility' and isinstance(node.get('abilityName'), str):
+            trigger_abilities.add(node['abilityName'])
+        for value in node.values():
+            collect_ability_refs(value, gadget_ids, trigger_abilities)
+    elif isinstance(node, list):
+        for item in node:
+            collect_ability_refs(item, gadget_ids, trigger_abilities)
+
+
+def anim_event_attacks(avatar_config, abilities, feeds, gadget_configs=None, extra_abilities=None):
     """{hash of the event's name: attack} of a character's animation events:
-    its normal, charged and plunging attacks.
+    its normal, charged and plunging attacks, plus unambiguous animation events
+    on projectile gadgets (such as bow normal-attack arrows).
 
     An event carries no multiplier itself: a ModifyDamageMixin of one of the
-    character's abilities attaches it by the event's name.
+    character's (or projectile gadget's) abilities attaches it by the event's
+    name or attack tag.
     """
     events = (avatar_config.get('combat') or {}).get('animEvents') or {}
     multipliers = {}
+    tag_multipliers = {}
     for entry in avatar_config.get('abilities') or []:
         ability = abilities.get(entry.get('abilityName'))
         for mixin in (ability or {}).get('abilityMixins') or []:
             if not isinstance(mixin, dict) or mixin.get('$type') != 'ModifyDamageMixin':
                 continue
-            formula = {key: value for (key, value) in mixin.items() if key != 'animEventNames'}
+            formula = {
+                key: value for (key, value) in mixin.items()
+                if key not in ('$type', 'animEventNames', 'attackTags')
+            }
             for event_name in mixin.get('animEventNames') or []:
                 multipliers.setdefault(event_name, (ability, formula))
+            for tag_name in mixin.get('attackTags') or []:
+                tag_multipliers.setdefault(tag_name, (ability, formula))
 
     result = {}
     for (event_name, event) in events.items():
         if not isinstance(event, dict):
             continue
-        tag = (event.get('attackInfo') or {}).get('attackTag')
+        info = event.get('attackInfo') or {}
+        tag = info.get('attackTag')
         (ability, formula) = multipliers.get(event_name, ({}, None))
-        result[ability_hash(event_name)] = attack_record(
+        record = attack_record(
             ability.get('abilityName'), ability.get('abilitySpecials') or {}, formula, tag, feeds,
         )
+        ftags = further_tags(info)
+        if ftags:
+            record['tags'] = ftags
+        result[ability_hash(event_name)] = record
+
+    if not gadget_configs:
+        return result
+
+    # Walk abilities reachable from the character to find projectile gadgets
+    # (bow arrows, C6 phantoms, etc.) whose combat.animEvents arrive on the
+    # wire as {anim} hits attributed to the character.
+    seen_abilities = set()
+    queue = [
+        entry.get('abilityName')
+        for entry in avatar_config.get('abilities') or []
+        if isinstance(entry, dict) and entry.get('abilityName')
+    ]
+    for name in extra_abilities or ():
+        if name:
+            queue.append(name)
+
+    gadget_ids = set()
+    while queue:
+        ab_name = queue.pop()
+        if ab_name in seen_abilities:
+            continue
+        seen_abilities.add(ab_name)
+        ab = abilities.get(ab_name)
+        if not ab:
+            continue
+        triggered = set()
+        collect_ability_refs(ab, gadget_ids, triggered)
+        for next_ab in triggered:
+            if next_ab not in seen_abilities:
+                queue.append(next_ab)
+
+    gadget_candidates = {}
+    for gid in sorted(gadget_ids):
+        gcfg = gadget_configs.get(gid)
+        if not isinstance(gcfg, dict):
+            continue
+        g_events = (gcfg.get('combat') or {}).get('animEvents')
+        if not isinstance(g_events, dict) or not g_events:
+            continue
+
+        g_by_event = dict(multipliers)
+        g_by_tag = dict(tag_multipliers)
+        for entry in gcfg.get('abilities') or []:
+            ability = abilities.get(entry.get('abilityName')) if isinstance(entry, dict) else None
+            for mixin in (ability or {}).get('abilityMixins') or []:
+                if not isinstance(mixin, dict) or mixin.get('$type') != 'ModifyDamageMixin':
+                    continue
+                formula = {
+                    key: value for (key, value) in mixin.items()
+                    if key not in ('$type', 'animEventNames', 'attackTags')
+                }
+                for event_name in mixin.get('animEventNames') or []:
+                    g_by_event.setdefault(event_name, (ability, formula))
+                for tag_name in mixin.get('attackTags') or []:
+                    g_by_tag.setdefault(tag_name, (ability, formula))
+
+        for (event_name, event) in g_events.items():
+            if not isinstance(event, dict):
+                continue
+            info = event.get('attackInfo') or {}
+            tag = info.get('attackTag')
+            ftags = further_tags(info)
+            (ability, formula) = g_by_event.get(event_name, ({}, None))
+            if not ability:
+                for cand_tag in ftags + ([tag] if tag else []):
+                    if cand_tag in g_by_tag:
+                        (ability, formula) = g_by_tag[cand_tag]
+                        break
+            record = attack_record(
+                ability.get('abilityName'), ability.get('abilitySpecials') or {}, formula, tag, feeds,
+            )
+            if ftags:
+                record['tags'] = ftags
+            if not record:
+                continue
+            gadget_candidates.setdefault(event_name, []).append(record)
+
+    for (event_name, records) in gadget_candidates.items():
+        ev_hash = ability_hash(event_name)
+        if ev_hash in result:
+            continue
+        # Only keep unambiguous anim events: skip shared names like 'ATK01'
+        # reused across distinct combo hits on early bow characters.
+        unique = {json.dumps(rec, sort_keys=True) for rec in records}
+        if len(unique) == 1:
+            result[ev_hash] = records[0]
+
     return result
 
 
@@ -451,23 +678,35 @@ def scene_abilities():
     return {'elements': names('levelElementAbilities'), 'level': names('defaultMPLevelAbilities')}
 
 
-def gadget_abilities():
-    """{gadget ID: [ability name]} in the order the gadget's config lists them."""
-    configs = {}
+def load_gadget_configs():
+    """{gadget ID: gadget config} of every gadget listed in GadgetExcelConfigData."""
+    by_name = {}
     for path in sorted(bin_output_path('Gadget').glob('*.json')):
         with path.open('r', encoding='utf-8') as file:
             data = json.load(file)
         for (name, config) in (data.items() if isinstance(data, dict) else []):
             if isinstance(config, dict):
-                configs[name] = [
-                    entry.get('abilityName') or ''
-                    for entry in config.get('abilities') or [] if isinstance(entry, dict)
-                ]
+                by_name[name] = config
     result = {}
     for row in load_excel('GadgetExcelConfigData.json'):
-        names = configs.get(row.get('jsonName'))
-        if row.get('id') and names:
-            result[row['id']] = names
+        config = by_name.get(row.get('jsonName'))
+        if row.get('id') and config:
+            result[row['id']] = config
+    return result
+
+
+def gadget_abilities(gadget_configs=None):
+    """{gadget ID: [ability name]} in the order the gadget's config lists them."""
+    if gadget_configs is None:
+        gadget_configs = load_gadget_configs()
+    result = {}
+    for (gadget_id, config) in gadget_configs.items():
+        names = [
+            entry.get('abilityName') or ''
+            for entry in config.get('abilities') or [] if isinstance(entry, dict)
+        ]
+        if names:
+            result[gadget_id] = names
     return result
 
 
@@ -481,6 +720,7 @@ def build_table():
     configs = parse_talent_configs('AvatarTalents')
     abilities = load_abilities()
     avatar_configs = load_avatar_configs()
+    gadget_configs = load_gadget_configs()
 
     # Every depot's feeds go into one map: an ability a talent feeds belongs
     # to that talent's character, so the names do not clash.
@@ -523,24 +763,33 @@ def build_table():
             'name': lang.get(str(row.get('nameTextMapHash'))) or icon[len(AVATAR_ICON_PREFIX):],
             'labels': labels,
             'config': find_avatar_config(icon[len(AVATAR_ICON_PREFIX):], avatar_configs, wanted),
+            'wanted': wanted,
             'depot': row.get('skillDepotId') or 0,
         }
 
     owners = ability_owners(avatars)
     for avatar in avatars.values():
         config = avatar.pop('config')
+        wanted = avatar.pop('wanted')
         del avatar['depot']
-        avatar['anim'] = anim_event_attacks(config, abilities, feeds) if config else {}
+        avatar['anim'] = anim_event_attacks(config, abilities, feeds, gadget_configs, wanted) if config else {}
         avatar['tags'] = tag_talents(config, abilities, feeds) if config else {}
 
+    feed_abilities = {ability_name for (ability_name, _) in feeds}
     ability_table = {}
+    modifier_table = {}
     for (name, ability) in abilities.items():
         attacks = ability_attacks(ability, feeds, feeders)
+        ab_hash = ability_hash(name)
         if attacks:
-            ability_table[ability_hash(name)] = attacks
+            ability_table[ab_hash] = attacks
+        if is_buff_ability(name, owners, feed_abilities):
+            mods = ability_modifiers(ability)
+            if mods:
+                modifier_table[ab_hash] = mods
 
     gadgets = {}
-    for (gadget_id, names) in gadget_abilities().items():
+    for (gadget_id, names) in gadget_abilities(gadget_configs).items():
         hashes = [ability_hash(name) for name in names]
         # Only summons and projectiles that can deal a hit.
         if any(value in ability_table for value in hashes):
@@ -554,6 +803,7 @@ def build_table():
         'abilities': ability_table,
         'gadgets': gadgets,
         'owners': owners,
+        'modifiers': modifier_table,
         'scene': {
             key: [ability_hash(name) for name in names]
             for (key, names) in scene_abilities().items()
@@ -585,11 +835,15 @@ def table_revision(table):
 def main():
     # Selecting the checkout takes its own options off the command line.
     get_data_source()
-    if len(sys.argv) != 2:
-        sys.exit('usage: hit_table.py OUT.json[.gz] --data-root PATH')
-    out_path = sys.argv[1]
+    slim = '--slim' in sys.argv[1:]
+    args = [arg for arg in sys.argv[1:] if arg != '--slim']
+    if len(args) != 1:
+        sys.exit('usage: hit_table.py [--slim] OUT.json[.gz] --data-root PATH')
+    out_path = args[0]
 
     table = build_table()
+    if slim:
+        table = slim_table(table)
     text = table_text(table)
     if out_path.endswith('.gz'):
         # mtime 0: the same data gives the same file.
@@ -605,6 +859,7 @@ def main():
         f"{len(table['avatars'])} characters, {len(table['abilities'])} abilities with "
         f"{attacks} attacks, {len(table['gadgets'])} gadgets, {len(table['skills'])} skills, "
         f"{len(table['owners'])} owned abilities, "
+        f"{len(table.get('modifiers') or {})} modifier lists, "
         f"{sum(len(names) for names in table['scene'].values())} scene abilities, "
         f"revision {table['revision']} "
         f'-> {out_path}',

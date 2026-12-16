@@ -294,6 +294,7 @@ export const Xiangling = new DbObjectChar({
         }),
         new FeatureDamageBurst({
             element: 'pyro',
+            snapshots: true,
             multipliers: [
                 new FeatureMultiplier({
                     leveling: 'char_skill_burst',

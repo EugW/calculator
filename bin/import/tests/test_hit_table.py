@@ -15,11 +15,14 @@ from hit_table import (
     MODIFIER_MIXIN,
     ability_attacks,
     ability_hash,
+    ability_modifiers,
     anim_event_attacks,
     block_labels,
     block_names,
+    is_buff_ability,
     local_id,
     number_actions,
+    slim_table,
     table_revision,
     tag_talents,
 )
@@ -205,6 +208,65 @@ class AnimEventTests(unittest.TestCase):
             ability_hash('ATK02'): {'tag': 'NormalAttack_02'},
         })
 
+    def test_projectile_gadget_anim_events_keep_unambiguous_and_skip_colliding(self):
+        config = {
+            'abilities': [
+                {'abilityName': 'Avatar_Bow_Shoot_1'},
+                {'abilityName': 'Avatar_Bow_Shoot_2'},
+                {'abilityName': 'Avatar_Bow_Damage_Handler'},
+            ],
+        }
+        abilities = {
+            'Avatar_Bow_Shoot_1': {
+                'abilityName': 'Avatar_Bow_Shoot_1',
+                'onAbilityStart': [{'$type': 'TriggerBullet', 'bulletID': 41001}, {'$type': 'TriggerBullet', 'bulletID': 41003}],
+            },
+            'Avatar_Bow_Shoot_2': {
+                'abilityName': 'Avatar_Bow_Shoot_2',
+                'onAbilityStart': [{'$type': 'TriggerBullet', 'bulletID': 41002}, {'$type': 'TriggerBullet', 'bulletID': 41004}],
+            },
+            'Avatar_Bow_Damage_Handler': {
+                'abilityName': 'Avatar_Bow_Damage_Handler',
+                'abilitySpecials': {'D1': 0.0},
+                'abilityMixins': [
+                    {'$type': 'ModifyDamageMixin', 'attackTags': ['Bow_Arrow_ATK01'], 'damagePercentage': 'D1'},
+                ],
+            },
+            'Bullet_Bow_Damage': {
+                'abilityName': 'Bullet_Bow_Damage',
+                'abilitySpecials': {'D2': 0.0},
+                'abilityMixins': [
+                    {'$type': 'ModifyDamageMixin', 'animEventNames': ['Arrow_ATK02'], 'damagePercentage': 'D2'},
+                ],
+            },
+        }
+        gadgets = {
+            41001: {
+                'abilities': [{'abilityName': 'Avatar_Bow_Damage_Handler'}],
+                'combat': {'animEvents': {
+                    'Arrow_ATK01': {'attackInfo': {'attackTag': 'NormalAttack_01', 'KCDMMFINAFG': ['Bow_Arrow_ATK01']}},
+                }},
+            },
+            41002: {
+                'abilities': [{'abilityName': 'Bullet_Bow_Damage'}],
+                'combat': {'animEvents': {
+                    'Arrow_ATK02': {'attackInfo': {'attackTag': 'NormalAttack_02'}},
+                }},
+            },
+            # Two gadgets sharing 'ATK01' with different tags are ambiguous and skipped.
+            41003: {'combat': {'animEvents': {'ATK01': {'attackInfo': {'attackTag': 'NormalAttack_01'}}}}},
+            41004: {'combat': {'animEvents': {'ATK01': {'attackInfo': {'attackTag': 'NormalAttack_02'}}}}},
+        }
+        feeds = {
+            ('Avatar_Bow_Damage_Handler', 'D1'): ['s1.p1'],
+            ('Bullet_Bow_Damage', 'D2'): ['s1.p2'],
+        }
+
+        self.assertEqual(anim_event_attacks(config, abilities, feeds, gadgets), {
+            ability_hash('Arrow_ATK01'): {'tag': 'NormalAttack_01', 'talents': ['s1.p1'], 'tags': ['Bow_Arrow_ATK01']},
+            ability_hash('Arrow_ATK02'): {'tag': 'NormalAttack_02', 'talents': ['s1.p2']},
+        })
+
 
 class TagTalentTests(unittest.TestCase):
     def test_a_characters_abilities_give_its_attacks_of_a_tag_their_multiplier(self):
@@ -288,6 +350,77 @@ class RevisionTests(unittest.TestCase):
         # As the file gives it back: every key a string.
         self.assertEqual(table_revision(dict(table, abilities={'7': {'1553': {'tag': 'ExtraAttack'}}})), revision)
         self.assertNotEqual(table_revision(dict(table, abilities={7: {1553: {'tag': 'Normal'}}})), revision)
+
+
+class ModifierAndSlimTests(unittest.TestCase):
+    def test_ability_modifiers_follow_wire_sort_order(self):
+        ability = {
+            'abilityName': 'Avatar_Test_Skill',
+            'modifiers': {
+                'Test_Tick': {'onThinkInterval': []},
+                'TestBuff': {'onAdded': []},
+                'Ignored': 'not-a-dict',
+            },
+        }
+        # Uppercase ASCII sorts before underscore, matching ability_attacks() local_id numbering.
+        self.assertEqual(ability_modifiers(ability), ['TestBuff', 'Test_Tick'])
+        self.assertEqual(ability_modifiers({'abilityName': 'Empty'}), [])
+
+    def test_is_buff_ability_matches_player_equipment_and_owned_abilities(self):
+        owned = {ability_hash('CustomOwnedAbility')}
+        feeds = {'FedAbility'}
+        self.assertTrue(is_buff_ability('Avatar_Nicole_ElementalArt', owned, feeds))
+        self.assertTrue(is_buff_ability('Weapon_Sword_Deshret', owned, feeds))
+        self.assertTrue(is_buff_ability('Relic_6.6_Nicole', owned, feeds))
+        self.assertTrue(is_buff_ability('TeamResonance_Fire', owned, feeds))
+        self.assertTrue(is_buff_ability('CustomOwnedAbility', owned, feeds))
+        self.assertTrue(is_buff_ability('FedAbility', owned, feeds))
+        self.assertFalse(is_buff_ability('Monster_Hilichurl_Attack', owned, feeds))
+
+    def test_slim_table_strips_labels_and_monster_attacks_while_keeping_player_and_scene(self):
+        player_ab = ability_hash('Avatar_Test_Skill')
+        tagged_ab = ability_hash('Avatar_Test_Blade')
+        scene_ab = ability_hash('Scene_Swirl')
+        monster_ab = ability_hash('Monster_Slime_Jump')
+        table = {
+            'format': 'gi-hit-table',
+            'version': 1,
+            'avatars': {
+                10000001: {
+                    'name': 'Test',
+                    'labels': {'s1.p1': '1-Hit DMG'},
+                    'anim': {ability_hash('ATK01'): {'tag': 'NormalAttack_01', 'talents': ['s1.p1']}},
+                    'tags': {'Custom_Blade': ['s2.p1']},
+                },
+                10000002: {'name': 'EmptyChar', 'labels': {'s1.p1': 'Hit'}, 'anim': {}, 'tags': {}},
+            },
+            'skills': {1001: [10000001, 101]},
+            'abilities': {
+                player_ab: {1553: {'tag': 'Elemental_Art', 'talents': ['s2.p1'], 'avatars': [10000001]}},
+                tagged_ab: {529: {'tag': 'Custom_Blade'}},
+                scene_ab: {529: {'tag': 'Swirl_FireDamage'}},
+                monster_ab: {529: {'tag': 'Monster_Melee'}},
+            },
+            'gadgets': {
+                41000001: [player_ab],
+                49999999: [monster_ab],
+            },
+            'owners': {player_ab: [10000001, 101]},
+            'modifiers': {player_ab: ['Buff_A', 'Buff_B']},
+            'scene': {'elements': [scene_ab], 'level': []},
+        }
+        slim = slim_table(table)
+        self.assertNotIn('labels', slim['avatars'][10000001])
+        self.assertNotIn('name', slim['avatars'][10000001])
+        self.assertNotIn(10000002, slim['avatars'])
+        self.assertIn(player_ab, slim['abilities'])
+        self.assertIn(tagged_ab, slim['abilities'])
+        self.assertIn(scene_ab, slim['abilities'])
+        self.assertNotIn(monster_ab, slim['abilities'])
+        self.assertIn(41000001, slim['gadgets'])
+        self.assertNotIn(49999999, slim['gadgets'])
+        self.assertEqual(slim['modifiers'], {player_ab: ['Buff_A', 'Buff_B']})
+        self.assertEqual(slim['revision'], table_revision(slim))
 
 
 if __name__ == '__main__':

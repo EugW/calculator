@@ -346,7 +346,7 @@ describe('importing a recorded fight into a rotation', () => {
         expect(importer.process('not json', team).code).toBe(CODES.ERROR_INVALID_FILE);
         expect(importer.process('{"format": "GOOD", "artifacts": []}', team).code).toBe(CODES.ERROR_INVALID_FORMAT);
         expect(importer.process('{"format": "gi-rotation", "version": 1}', team).code).toBe(CODES.ERROR_INVALID_FORMAT);
-        expect(importer.process(capture([], {version: 3}), team).code).toBe(CODES.ERROR_NEWER_VERSION);
+        expect(importer.process(capture([], {version: 4}), team).code).toBe(CODES.ERROR_NEWER_VERSION);
         expect(importer.process(capture([]), team)).toMatchObject({code: CODES.OK, items: []});
     });
 });

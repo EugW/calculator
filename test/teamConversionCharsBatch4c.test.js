@@ -66,8 +66,10 @@ const CONVERTED = [
     {
         // The recorded 4 Marvelous Splendor stacks are the ones the other
         // members hold; Snow Swan's Dream (C4: 50% for the others) and C6's
-        // elevation for everyone affected by Splendor. Radiance states stay
-        // on the source (no Polestar Field in the recording).
+        // elevation for everyone affected by Splendor. Dance of Aurore's
+        // 0.7%-per-100-ATK team base bonus (14% at 2000 ATK) is unconditional
+        // in game; the pre-fix recording gated it behind anyRadianceCondition,
+        // which was inactive without a Polestar Field.
         char: 'Odette',
         constellation: 6,
         on: {
@@ -80,6 +82,28 @@ const CONVERTED = [
         },
         carrierTotals: {atk_total: 2000},
         ignoreStats: ['odette_atk_total', 'odette_char_skill_burst'],
+        corrections: [
+            {
+                scenarios: [
+                    'Alhaitham__with_Odette',
+                    'Eula__with_Odette',
+                    'Hutao__with_Odette',
+                    'Itto__with_Odette',
+                    'Keqing__with_Odette',
+                    'Tartaglia__with_Odette',
+                    'Wanderer__with_Odette',
+                ],
+                stats: {stellarglimmer_multi: 0.14},
+                featureFactors: {
+                    'reaction.stellarswirl_anemo_contribution': 1.14,
+                    'reaction.stellarswirl_anemo_contribution_2': 1.14,
+                    'reaction.stellarswirl_anemo_contribution_12': 1.14,
+                    'reaction.stellarswirl_vortex_1_contribution': 1.14,
+                    'reaction.stellarswirl_vortex_1_contribution_2': 1.14,
+                    'reaction.stellarswirl_vortex_1_contribution_12': 1.14,
+                },
+            },
+        ],
     },
     {
         // C1 Morrow 30% stellar + lightBase ATK-scaled glimmer multi (TEAM).

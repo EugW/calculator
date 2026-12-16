@@ -194,14 +194,15 @@ test("Marvelous Splendor models self-to-party transfer, C1 capacity, and C2 ATK 
     expect(getCondition("odette_marvelous_splendor_others").getBuffRotationSection()).toBe("self");
 });
 
-test("A4 increases original Glimmer base damage above 1000 ATK and caps at 30%", () => {
+test("A4 increases original Glimmer DMG above 1000 ATK (cap 30%) and multiplies with Dance of Aurore", () => {
     const scaled = new BuildData({char_ascension: 4}, {
         atk_base: 1000,
         atk: 1000,
     });
     scaled.postEffects = Odette.getPostEffects();
     scaled.applyPostEffects();
-    expect(scaled.stats.get("stellarglimmer_multi")).toBeCloseTo(0.15, 5);
+    expect(scaled.stats.get("odette_pathetique_multi")).toBeCloseTo(0.15, 5);
+    expect(scaled.stats.get("stellarglimmer_multi")).toBeCloseTo(0.14, 5);
 
     const capped = new BuildData({char_ascension: 4}, {
         atk_base: 1000,
@@ -209,26 +210,54 @@ test("A4 increases original Glimmer base damage above 1000 ATK and caps at 30%",
     });
     capped.postEffects = Odette.getPostEffects();
     capped.applyPostEffects();
-    expect(capped.stats.get("stellarglimmer_multi")).toBeCloseTo(0.3, 5);
+    expect(capped.stats.get("odette_pathetique_multi")).toBeCloseTo(0.3, 5);
+    expect(capped.stats.get("stellarglimmer_multi")).toBeCloseTo(0.14, 5);
 
     const threshold = new BuildData({char_ascension: 4}, {atk_base: 1000});
     threshold.postEffects = Odette.getPostEffects();
     threshold.applyPostEffects();
-    expect(threshold.stats.get("stellarglimmer_multi")).toBe(0);
+    expect(threshold.stats.get("odette_pathetique_multi")).toBe(0);
+    expect(threshold.stats.get("stellarglimmer_multi")).toBeCloseTo(0.07, 5);
+
+    // Direct Stellar hits multiply A4 (1 + 0.30) and Dance of Aurore (1 + 0.14) = 1.482
+    // even without Polestar Field or a Radiance state (verified against live 17-36 capture).
+    const baseData = new BuildData({
+        char_level: 90,
+        char_ascension: 6,
+        char_constellation: 6,
+        char_skill_elemental: 10,
+        enemy_level: 90,
+        odette_solo_dance_double: true,
+        odette_coda_at_dawns_tolling: true,
+    }, {
+        atk_base: 1000,
+        atk: 2000,
+    });
+    const noPost = new BuildData(baseData.settings, {atk_base: 1000, atk: 2000});
+    baseData.postEffects = Odette.getPostEffects();
+    baseData.applyPostEffects();
+
+    for (const featureName of [
+        "skill.odette_coda_stellarconduct",
+        "skill.odette_c1_coda_stellarconduct",
+        "other.odette_c4_coordinated_stellarconduct",
+    ]) {
+        const feature = getFeature(featureName);
+        const raw = feature.getResult(noPost)[featureName].normal;
+        const buffed = feature.getResult(baseData)[featureName].normal;
+        expect(buffed / raw).toBeCloseTo(1.30 * 1.14, 6);
+    }
 });
 
-test("Radiance converts the branch and adds the capped 0.7%-per-100-ATK base bonus", () => {
-    const self = new BuildData({
-        polestar_field: true,
-        odette_radiance_stellarconduct: true,
-    }, {
+test("Dance of Aurore adds the capped 0.7%-per-100-ATK base bonus unconditionally", () => {
+    const self = new BuildData({}, {
         atk_base: 1000,
     });
     self.postEffects = Odette.getPostEffects();
     self.applyPostEffects();
     expect(self.stats.get("stellarglimmer_multi")).toBeCloseTo(0.07, 5);
 
-    const capped = new BuildData({odette_radiance_stellarswirl: true}, {
+    const capped = new BuildData({}, {
         atk_base: 1000,
         atk: 2000,
     });
@@ -236,18 +265,16 @@ test("Radiance converts the branch and adds the capped 0.7%-per-100-ATK base bon
     capped.applyPostEffects();
     expect(capped.stats.get("stellarglimmer_multi")).toBeCloseTo(0.14, 5);
 
-    // Party model retired: Swirl radiance base (no polestar needed) delivers to a real team.
+    // Delivers to a real team without requiring a Radiance toggle or Polestar Field.
     const radianceReceiver = makeBuild('Ayaka');
     const radianceCarrier = makeBuild('Odette');
     const radianceTeam = Team.fromMember(radianceReceiver);
     radianceTeam.setMember(1, radianceCarrier);
-    radianceCarrier.setCharSettings({odette_radiance_stellarswirl: true});
     const carrierStats = finalStats(radianceCarrier);
     radianceCarrier.modifyBuffsSettings({
         'custom_buffs.atk': 1000 - carrierStats.get('atk_base') - carrierStats.get('atk'),
     });
     expect(finalStats(radianceReceiver).get("stellarglimmer_multi")).toBeCloseTo(0.07, 5);
-
 });
 
 test("Snow Swan uses generated burst p3, C4 grants half, and C5 adds three levels", () => {
@@ -371,6 +398,16 @@ test("C6 applies 25% to the modeled all-party Splendor state plus 20% to Odette"
     c6Team.setMember(1, c6Carrier);
     c6Carrier.setCharLevels({level: 90, ascension: 6, constellation: 6});
     c6Carrier.setCharSettings({odette_all_party_marvelous_splendor: true});
+    expect(finalStats(c6Receiver).get("dmg_stellarglimmer_special")).toBeCloseTo(0.25, 10);
+    expect(finalStats(c6Carrier).get("dmg_stellarglimmer_special")).toBeCloseTo(0.45, 10);
+
+    // Holding Marvelous Splendor directly also activates C6 25% elevation per recipient.
+    c6Carrier.setCharSettings({odette_marvelous_splendor: 6});
+    expect(finalStats(c6Carrier).get("dmg_stellarglimmer_special")).toBeCloseTo(0.45, 10);
+    expect(finalStats(c6Receiver).get("dmg_stellarglimmer_special")).toBeCloseTo(0, 10);
+
+    c6Carrier.setCharSettings({odette_marvelous_splendor: 0, odette_marvelous_splendor_others: 4});
+    expect(finalStats(c6Carrier).get("dmg_stellarglimmer_special")).toBeCloseTo(0.20, 10);
     expect(finalStats(c6Receiver).get("dmg_stellarglimmer_special")).toBeCloseTo(0.25, 10);
 });
 

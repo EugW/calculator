@@ -461,7 +461,10 @@ export const Linnea = new DbObjectChar({
             scaling: 'def*',
             source: 'linnea_provisional_classification',
             values: new StatTable('linnea_provisional_classification_team', [ProvisionalClassificationFieldCatalogScale]),
-            condition: new ConditionConstellation({constellation: 1}),
+            condition: new ConditionAnd([
+                new ConditionConstellation({constellation: 1}),
+                new ConditionNot([new ConditionBoolean({name: 'linnea_c1_exhausted'})]),
+            ]),
             target: new FeatureMultiplierTarget({
                 tags: ['lunarcrystallize_reaction'],
                 options: ['reaction_flat'],
@@ -473,9 +476,45 @@ export const Linnea = new DbObjectChar({
             scaling: 'def*',
             source: 'linnea_golden_beagles_dream',
             values: new StatTable('linnea_golden_beagles_dream_team', [C6ProvisionalClassificationExtraScale]),
-            condition: new ConditionConstellation({constellation: 6}),
+            condition: new ConditionAnd([
+                new ConditionConstellation({constellation: 6}),
+                new ConditionNot([new ConditionBoolean({name: 'linnea_c1_exhausted'})]),
+            ]),
             target: new FeatureMultiplierTarget({
                 tags: ['lunarcrystallize_reaction'],
+                options: ['reaction_flat'],
+            }),
+        }),
+        // Linnea's own team Lunar-Crystallize reaction contribution also
+        // receives Field Catalog (Avatar_Linnea_Constellation_1 applies to
+        // AllPlayerAvatars on MoonCrystallizeWaterDamage). Scoped to
+        // damageTypes: ['lunarreaction'] so it does not double-apply to her
+        // direct Hammer/Crush hits below.
+        new FeatureMultiplier({
+            scaling: 'def*',
+            source: 'linnea_provisional_classification',
+            values: new StatTable('linnea_provisional_classification_self_reaction', [ProvisionalClassificationFieldCatalogScale]),
+            condition: new ConditionAnd([
+                new ConditionConstellation({constellation: 1}),
+                new ConditionNot([new ConditionBoolean({name: 'linnea_c1_exhausted'})]),
+            ]),
+            target: new FeatureMultiplierTarget({
+                tags: ['lunarcrystallize_reaction'],
+                damageTypes: ['lunarreaction'],
+                options: ['reaction_flat'],
+            }),
+        }),
+        new FeatureMultiplier({
+            scaling: 'def*',
+            source: 'linnea_golden_beagles_dream',
+            values: new StatTable('linnea_golden_beagles_dream_self_reaction', [C6ProvisionalClassificationExtraScale]),
+            condition: new ConditionAnd([
+                new ConditionConstellation({constellation: 6}),
+                new ConditionNot([new ConditionBoolean({name: 'linnea_c1_exhausted'})]),
+            ]),
+            target: new FeatureMultiplierTarget({
+                tags: ['lunarcrystallize_reaction'],
+                damageTypes: ['lunarreaction'],
                 options: ['reaction_flat'],
             }),
         }),
@@ -483,7 +522,10 @@ export const Linnea = new DbObjectChar({
             scaling: 'def*',
             source: 'linnea_provisional_classification',
             values: new StatTable('linnea_provisional_classification_heavy_overdrive_hammer', [ProvisionalClassificationFieldCatalogScale]),
-            condition: new ConditionConstellation({constellation: 1}),
+            condition: new ConditionAnd([
+                new ConditionConstellation({constellation: 1}),
+                new ConditionNot([new ConditionBoolean({name: 'linnea_c1_exhausted'})]),
+            ]),
             target: new FeatureMultiplierTarget({
                 tags: ['linnea_heavy_overdrive_hammer'],
                 options: ['reaction_flat'],
@@ -493,7 +535,10 @@ export const Linnea = new DbObjectChar({
             scaling: 'def*',
             source: 'linnea_golden_beagles_dream',
             values: new StatTable('linnea_golden_beagles_dream_heavy_overdrive_hammer', [C6ProvisionalClassificationExtraScale]),
-            condition: new ConditionConstellation({constellation: 6}),
+            condition: new ConditionAnd([
+                new ConditionConstellation({constellation: 6}),
+                new ConditionNot([new ConditionBoolean({name: 'linnea_c1_exhausted'})]),
+            ]),
             target: new FeatureMultiplierTarget({
                 tags: ['linnea_heavy_overdrive_hammer'],
                 options: ['reaction_flat'],
@@ -540,6 +585,13 @@ export const Linnea = new DbObjectChar({
                     description: 'talent_descr.linnea_provisional_classification',
                     rotation: 'self',
                     maxStacks: ProvisionalClassificationMaxMillionTonCrushStacks,
+                    condition: new ConditionConstellation({constellation: 1}),
+                }),
+                new ConditionBoolean({
+                    name: 'linnea_c1_exhausted',
+                    serializeId: 8,
+                    isHidden: true,
+                    rotation: 'self',
                     condition: new ConditionConstellation({constellation: 1}),
                 }),
             ],

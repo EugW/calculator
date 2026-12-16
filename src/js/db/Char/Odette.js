@@ -2,6 +2,7 @@ import { Condition } from "../../classes/Condition";
 import { ConditionAnd } from "../../classes/Condition/And";
 import { ConditionAscensionChar } from "../../classes/Condition/Ascension/Char";
 import { ConditionBoolean } from "../../classes/Condition/Boolean";
+import { ConditionBooleanValue } from "../../classes/Condition/Boolean/Value";
 import { ConditionTeam } from "../../classes/Condition/Team";
 import { ConditionBooleanLevels } from "../../classes/Condition/Boolean/Levels";
 import { ConditionConstellation } from "../../classes/Condition/Constellation";
@@ -219,37 +220,43 @@ const conductOrNoRadianceCondition = new ConditionNot([
     radianceSwirlCondition,
 ]);
 
-// A4 (Pathetique of Pateticheskaya): self Stellar Glimmer base bonus from ATK.
-// Game data: Avatar_Odette_PermanentSkill_2 reads FIGHT_PROP_CUR_ATTACK
+// A4 (Pathetique of Pateticheskaya): self Stellar Glimmer original DMG multiplier
+// from ATK. Game data: Avatar_Odette_PermanentSkill_2 reads FIGHT_PROP_CUR_ATTACK
 // (total) into _ABILITY_Odette_Talent2_AttackCache, computes
 // (cache - Talent2_AttackThreshold) x Talent2_DamageUpPer100Attack x 0.01
 // (cap Talent2_MaxDamageUpRatio; ProudSkill Odette_PermanentSkill_2 =
 // [1000, 0.015, 0.30], GO: prod(input.total.atk - thresh, ...) into the
 // stellar multiplier), applied as _ABILITY_Odette_Talent2_StarReactDamageUpRatio
-// = 1 + ratio on the stellar hits (FIGHT_PROP_CUR_ATTACK x ... x ratio).
-// stellarglimmer_multi has no extra lane, so only the read matters: TOTAL.
+// = 1 + ratio on Odette's direct stellar hits (FIGHT_PROP_CUR_ATTACK x ... x ratio).
+// Writes to its own odette_pathetique_multi stat so it multiplies with
+// Dance of Aurore's stellarglimmer_multi (1.30 x 1.14 = 1.482, verified live).
 const a4BasePost = new PostEffectStatsAtk({
     reads: CHANNELS.TOTAL,
-    percent: new StatTable('stellarglimmer_multi', [A4BaseScalePer100Atk / 100]),
+    percent: new StatTable('odette_pathetique_multi', [A4BaseScalePer100Atk / 100]),
     exceed: A4AtkThreshold,
     statCap: new ValueTable([A4BaseScaleCap]),
     condition: new ConditionAscensionChar({ascension: 4}),
 });
-// Radiance (Dance of Aurore): team Stellar Glimmer base bonus from ATK.
-// Game data: Avatar_Odette_PermanentSkill_3 sets it with
+// Stellar Jubilee (Dance of Aurore): unconditional team Stellar Glimmer base
+// bonus from ATK. Game data: Avatar_Odette_PermanentSkill_3 sets it with
 // SetNewElementReactionBaseDamageRatioParam (AttackTransferRatio x 0.01, cap
 // MaxTransRatio; ProudSkill Odette_PermanentSkill_3 = [0.007, 0.14]), which
 // names no premod/total read: the engine resolves the ATK stat itself. The
-// same call reads the total ATK in game
-// (Ineffa's Benediction, in-game test: md/buff_chains.md), as GO does
-// (input.total.atk).
+// same call reads the total ATK in game (Ineffa's Benediction, in-game test:
+// md/buff_chains.md), as GO does (input.total.atk), and applies unconditionally
+// even without a Radiance state (verified live in a 2-char Odette + Nicole duo).
 const radianceBasePost = new PostEffectStatsAtk({
     receivers: RECEIVERS.TEAM,
     reads: CHANNELS.TOTAL,
     percent: new StatTable('stellarglimmer_multi', [RadianceBaseScalePer100Atk / 100]),
     statCap: new ValueTable([RadianceBaseScaleCap]),
-    condition: anyRadianceCondition,
 });
+
+const pathetiqueScaling = {
+    scalingSource: 'ascension4',
+    scalingMultiplier: 'odette_pathetique_multi',
+    scalingMultiplierCondition: new ConditionAscensionChar({ascension: 4}),
+};
 
 function attackMultiplier(name) {
     return new FeatureMultiplier({
@@ -258,10 +265,11 @@ function attackMultiplier(name) {
     });
 }
 
-function skillMultiplier(name) {
+function skillMultiplier(name, pathetique = false) {
     return new FeatureMultiplier({
         leveling: 'char_skill_elemental',
         values: Talents.get('skill.' + name),
+        ...(pathetique ? pathetiqueScaling : {}),
     });
 }
 
@@ -358,7 +366,7 @@ export const Odette = new DbObjectChar({
             category: 'skill',
             name: 'odette_coda_stellarconduct',
             element: 'cryo',
-            multipliers: [skillMultiplier('odette_coda_stellarconduct')],
+            multipliers: [skillMultiplier('odette_coda_stellarconduct', true)],
             condition: new ConditionAnd([
                 codaCondition,
                 conductOrNoRadianceCondition,
@@ -368,7 +376,7 @@ export const Odette = new DbObjectChar({
             category: 'skill',
             name: 'odette_coda_stellarswirl',
             element: 'cryo',
-            multipliers: [skillMultiplier('odette_coda_stellarswirl')],
+            multipliers: [skillMultiplier('odette_coda_stellarswirl', true)],
             condition: new ConditionAnd([
                 codaCondition,
                 radianceSwirlCondition,
@@ -384,7 +392,7 @@ export const Odette = new DbObjectChar({
             category: 'skill',
             name: 'odette_plume_stellarconduct',
             element: 'cryo',
-            multipliers: [skillMultiplier('odette_plume_stellarconduct')],
+            multipliers: [skillMultiplier('odette_plume_stellarconduct', true)],
             condition: new ConditionAnd([
                 codaCondition,
                 radianceConductCondition,
@@ -394,7 +402,7 @@ export const Odette = new DbObjectChar({
             category: 'skill',
             name: 'odette_plume_stellarswirl',
             element: 'cryo',
-            multipliers: [skillMultiplier('odette_plume_stellarswirl')],
+            multipliers: [skillMultiplier('odette_plume_stellarswirl', true)],
             condition: new ConditionAnd([
                 codaCondition,
                 radianceSwirlCondition,
@@ -410,7 +418,7 @@ export const Odette = new DbObjectChar({
             category: 'skill',
             name: 'odette_wing_stellarconduct',
             element: 'cryo',
-            multipliers: [skillMultiplier('odette_wing_stellarconduct')],
+            multipliers: [skillMultiplier('odette_wing_stellarconduct', true)],
             condition: new ConditionAnd([
                 codaCondition,
                 radianceConductCondition,
@@ -420,7 +428,7 @@ export const Odette = new DbObjectChar({
             category: 'skill',
             name: 'odette_wing_stellarswirl',
             element: 'cryo',
-            multipliers: [skillMultiplier('odette_wing_stellarswirl')],
+            multipliers: [skillMultiplier('odette_wing_stellarswirl', true)],
             condition: new ConditionAnd([
                 codaCondition,
                 radianceSwirlCondition,
@@ -444,6 +452,7 @@ export const Odette = new DbObjectChar({
                 new FeatureMultiplier({
                     source: 'constellation1',
                     values: new ValueTable([C1CodaConductDmg]),
+                    ...pathetiqueScaling,
                 }),
             ],
             condition: new ConditionAnd([
@@ -460,6 +469,7 @@ export const Odette = new DbObjectChar({
                 new FeatureMultiplier({
                     source: 'constellation1',
                     values: new ValueTable([C1CodaSwirlDmg]),
+                    ...pathetiqueScaling,
                 }),
             ],
             condition: new ConditionAnd([
@@ -476,6 +486,7 @@ export const Odette = new DbObjectChar({
                 new FeatureMultiplier({
                     source: 'constellation4',
                     values: new ValueTable([C4CoordinatedConductDmg]),
+                    ...pathetiqueScaling,
                 }),
             ],
             condition: new ConditionAnd([
@@ -491,6 +502,7 @@ export const Odette = new DbObjectChar({
                 new FeatureMultiplier({
                     source: 'constellation4',
                     values: new ValueTable([C4CoordinatedSwirlDmg]),
+                    ...pathetiqueScaling,
                 }),
             ],
             condition: new ConditionAnd([
@@ -510,7 +522,6 @@ export const Odette = new DbObjectChar({
             name: 'odette_radiance_base_bonus',
             postEffect: radianceBasePost,
             format: 'percent',
-            condition: anyRadianceCondition,
         }),
     ],
     conditions: [
@@ -812,6 +823,39 @@ export const Odette = new DbObjectChar({
                         new ConditionBoolean({
                             name: 'odette_all_party_marvelous_splendor',
                         }),
+                    ]),
+                }),
+                // C6 also elevates any character holding Marvelous Splendor
+                // directly, even before the all-party toggle is active (e.g.
+                // Odette on-field with her own stacks, or teammates holding
+                // transferred stacks).
+                new Condition({
+                    isHidden: true,
+                    stats: {
+                        dmg_stellarglimmer_special: C6SplendorElevation,
+                    },
+                    condition: new ConditionAnd([
+                        new ConditionAscensionChar({ascension: 1}),
+                        new ConditionConstellation({constellation: 6}),
+                        new ConditionNot([
+                            new ConditionBoolean({name: 'odette_all_party_marvelous_splendor'}),
+                        ]),
+                        new ConditionBooleanValue({setting: splendorName, cond: 'ge', value: 1}),
+                    ]),
+                }),
+                new Condition({
+                    isHidden: true,
+                    receivers: RECEIVERS.OTHERS,
+                    stats: {
+                        dmg_stellarglimmer_special: C6SplendorElevation,
+                    },
+                    condition: new ConditionAnd([
+                        new ConditionAscensionChar({ascension: 1}),
+                        new ConditionConstellation({constellation: 6}),
+                        new ConditionNot([
+                            new ConditionBoolean({name: 'odette_all_party_marvelous_splendor'}),
+                        ]),
+                        new ConditionBooleanValue({setting: splendorOthersName, cond: 'ge', value: 1}),
                     ]),
                 }),
             ],

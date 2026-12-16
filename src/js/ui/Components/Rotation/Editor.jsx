@@ -6,13 +6,13 @@ import { RotationFeatureModal } from "./FeatureModal";
 import { ControlsBar } from "../ControlsBar";
 import { TitledButton } from "../Inputs/Buttons";
 import { FullHeight, FullHeightScrollable, FullHeightStatic } from "../FullHeight";
-import { RotationList } from "./List";
+import { formatRecordedDiff, recordedDiffClass, RotationList, summarizeRecordedDamage } from "./List";
 import { Rotation } from "../../../classes/Rotation";
+import { Stats } from "../../../classes/Stats";
 import { RotationStorageModal } from "./StorageModal";
 import { RotationBlockModal } from "./BlockModal";
 import { RotationArtifactConditionModal } from "./ArtifactConditionModal";
 import { RotationSwitchModal } from "./SwitchModal";
-import { RotationCaptureModal } from "./CaptureModal";
 import { ROTATION_TEAM } from "../../../classes/RotationCompiler";
 
 const lang = new Lang();
@@ -96,27 +96,6 @@ export class RotationEditor extends React.Component {
         });
     }
 
-    handleImportCapture() {
-        this.captureModal.show({}, (items, opts) => {
-            let load = () => {
-                if (!opts.append) {
-                    this.rotation = new Rotation();
-                }
-                for (const item of items) {
-                    this.rotation.addItem(item);
-                }
-                this.triggerRotationUpdate();
-            };
-
-            // Replacing a rotation is confirmed, as loading a saved one is.
-            if (!opts.append && this.rotation.getItems().length) {
-                UI.ConfirmWindow.show('modal.confirm', 'rotation_view.confirm_load', load);
-            } else {
-                load();
-            }
-        });
-    }
-
     handleOpenStorage() {
         this.rotation = this.props.build.team.getRotation();
 
@@ -132,6 +111,24 @@ export class RotationEditor extends React.Component {
             this.featureModal.show(item, (data) => {
                 if (data && Rotation.isSupportedFeature(data.feature)) {
                     data.type = "feature";
+                    if (item.recordedDamage > 0
+                        && data.charId == item.charId
+                        && data.feature == item.feature
+                        && (data.reaction || 0) == (item.reaction || 0)
+                        && (data.count || 1) == (item.count || 1)
+                    ) {
+                        data.recordedDamage = item.recordedDamage;
+                        data.recordedCrit = item.recordedCrit;
+                    }
+                    if (Array.isArray(item.overrides) && item.overrides.length) {
+                        data.overrides = item.overrides;
+                    }
+                    if (item.castSnapshotId) {
+                        data.castSnapshotId = item.castSnapshotId;
+                    }
+                    if (Array.isArray(item.effectSnapshots) && item.effectSnapshots.length) {
+                        data.effectSnapshots = item.effectSnapshots;
+                    }
                     this.rotation.replaceItem(index, data);
                     this.triggerRotationUpdate();
                 }
@@ -297,11 +294,6 @@ export class RotationEditor extends React.Component {
                 title: lang.get('rotation_view.save_load'),
                 onClick: () => this.handleOpenStorage(),
             },
-            {
-                icon: 'icon-copy',
-                title: lang.get('rotation_view.import_capture'),
-                onClick: () => this.handleImportCapture(),
-            },
         ];
     }
 
@@ -315,6 +307,8 @@ export class RotationEditor extends React.Component {
 
         let items = this.dataRotationItems();
         let hasItems = items.length > 0;
+        let showRecordedDamage = !!(this.props.app && this.props.app.showRecordedDamage && this.props.app.showRecordedDamage());
+        let recordedSummary = showRecordedDamage ? summarizeRecordedDamage(items, featureItems) : null;
 
         this.lastBuildHash = this.props.build.getHash();
 
@@ -331,6 +325,23 @@ export class RotationEditor extends React.Component {
                             onClick={() => UI.DamageGraphModal.showRotation()}
                         />
                     </ControlsBar>
+                    {recordedSummary ? (
+                        <div className="rotation-recorded-summary">
+                            <span>
+                                <span className="label">{lang.get('rotation_view.recorded_total')}:</span>
+                                <span className="val">{Stats.format('', recordedSummary.recorded)}</span>
+                            </span>
+                            <span>
+                                <span className="label">{lang.get('rotation_view.recorded_calc_total')}:</span>
+                                <span className="val">{Stats.format('', recordedSummary.calc)}</span>
+                                {recordedSummary.diffPct !== null ? (
+                                    <span className={'recorded-diff ' + recordedDiffClass(recordedSummary.diffPct)}>
+                                        ({formatRecordedDiff(recordedSummary.diffPct)})
+                                    </span>
+                                ) : null}
+                            </span>
+                        </div>
+                    ) : null}
                 </FullHeightStatic>
                 <FullHeightScrollable>
                     <RotationList
@@ -338,6 +349,7 @@ export class RotationEditor extends React.Component {
                         items={items}
                         featureItems={featureItems}
                         settings={data.settings}
+                        showRecordedDamage={showRecordedDamage}
                         onSortItems={(rotation) => this.handleRotationUpdate(rotation)}
                         onEdit={(index) => this.handleEditItem(index)}
                         onDelete={(index) => this.handleDeleteItem(index)}
@@ -374,10 +386,6 @@ export class RotationEditor extends React.Component {
                 />
                 <RotationSwitchModal
                     ref={obj => this.switchModal = obj}
-                    build={this.props.build}
-                />
-                <RotationCaptureModal
-                    ref={obj => this.captureModal = obj}
                     build={this.props.build}
                 />
             </FullHeight>

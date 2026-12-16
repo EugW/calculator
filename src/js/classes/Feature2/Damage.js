@@ -31,6 +31,7 @@ export class FeatureDamage extends Feature2 {
         this.cannotReact = !!params.cannotReact;
         this.damageBonuses = params.damageBonuses || [];
         this.allowInfusion = params.allowInfusion;
+        this.snapshots = !!params.snapshots;
     }
 
     isDamage() {

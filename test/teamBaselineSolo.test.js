@@ -72,6 +72,11 @@ function makeScenario(def) {
         charSettings.durin_c1_cycle_party = false;
         charSettings.durin_c2_dmg_bonus = false;
     }
+    // Linnea's hidden exhaustion switch turns Field Catalog OFF when true;
+    // keep it false so the all-on scenario keeps C1/C6 active as recorded.
+    if (def.charKey === 'Linnea') {
+        charSettings.linnea_c1_exhausted = false;
+    }
     build.setCharSettings(charSettings);
     // Nahida's A1 reads the team's highest Elemental Mastery; the recording
     // typed it in as 1000 (party_max_mastery). A teammate that holds it and
@@ -232,6 +237,38 @@ function durinA4Correction(constellation) {
 CORRECTIONS.Durin_c0 = durinA4Correction(0);
 CORRECTIONS.Durin_c6 = durinA4Correction(6);
 
+// Base Lunar reactions (FeatureReactionLunar) now apply Lunar elevation
+// (dmg_lunar_special + dmg_lunar*_special) just like direct Lunar hits
+// (confirmed against live 7.2 captures).
+const LUNAR_CHARGED_ROWS = [
+    'reaction.lunarcharged_contrubution',
+    'reaction.lunarcharged_contrubution_2',
+    'reaction.lunarcharged_contrubution_12',
+];
+const LUNAR_CRYSTALLIZE_ROWS = [
+    'reaction.lunarcrystallize_contrubution',
+    'reaction.lunarcrystallize_contrubution_2',
+    'reaction.lunarcrystallize_contrubution_12',
+];
+
+CORRECTIONS.Flins_c6 = (expected) => corrected(
+    expected, {}, LUNAR_CHARGED_ROWS, 1 + (expected.stats.dmg_lunarcharged_special || 0),
+);
+CORRECTIONS.Columbina_c6 = (expected) => corrected(
+    expected, {}, LUNAR_CHARGED_ROWS.concat(LUNAR_CRYSTALLIZE_ROWS), 1 + (expected.stats.dmg_lunar_special || 0),
+);
+// Linnea's Field Catalog C1/C6 flat DEF applies to AllPlayerAvatars on
+// MoonCrystallizeWaterDamage (including Linnea's own reaction contribution).
+CORRECTIONS.Linnea_c6 = (expected) => {
+    const stats = expected.stats;
+    const def = stats.def_base * (1 + (stats.def_percent || 0)) + (stats.def || 0);
+    const res = 0.1 + (stats.enemy_res_geo || 0);
+    const resMult = res < 0 ? 1 - res / 2 : 1 - res;
+    const oldNormal = expected.features['reaction.lunarcrystallize_contrubution'].normal;
+    const added = 1.125 * def * 0.6 * resMult;
+    return corrected(expected, {}, LUNAR_CRYSTALLIZE_ROWS, (oldNormal + added) / oldNormal);
+};
+
 /**
  * Xinyan's C6 ATK is 50% of her DEF ("an ATK Bonus equal to 50% of her DEF";
  * talent Xinyan_Constellation_6 paramList [-0.3, 0.5]); the old table used the
@@ -366,13 +403,17 @@ function modeAttackRows(rows) {
         return Object.assign({}, expected, {features});
     };
 }
-CORRECTIONS.Zibai_c0 = CORRECTIONS.Zibai_c6 = modeAttackRows({
+const zibaiModeAttackRows = modeAttackRows({
     'skill.zibai_lunar_phase_shift_hit_1': 'attack.normal_hit_1',
     'skill.zibai_lunar_phase_shift_hit_2': 'attack.normal_hit_2',
     'skill.zibai_lunar_phase_shift_hit_3': 'attack.normal_hit_3',
     'skill.zibai_lunar_phase_shift_hit_4': 'attack.normal_hit_4',
     'skill.zibai_lunar_phase_shift_charged': 'attack.charged_hit',
 });
+CORRECTIONS.Zibai_c0 = zibaiModeAttackRows;
+CORRECTIONS.Zibai_c6 = (expected) => corrected(
+    zibaiModeAttackRows(expected), {}, LUNAR_CRYSTALLIZE_ROWS, 1 + (expected.stats.dmg_lunarcrystallize_special || 0),
+);
 CORRECTIONS.Lohen_c0 = CORRECTIONS.Lohen_c6 = modeAttackRows(Object.fromEntries([
     'normal_hit_1', 'normal_hit_2', 'normal_hit_3', 'normal_hit_4', 'normal_hit_5', 'normal_hit_5_1', 'normal_hit_5_2',
     'charged_hit', 'plunge', 'plunge_low', 'plunge_high',
@@ -459,6 +500,43 @@ function mityaBaseMastery(expected) {
     return result;
 }
 CORRECTIONS.Mitya_c0 = CORRECTIONS.Mitya_c6 = mityaBaseMastery;
+
+/**
+ * Odette's A4 (Pathetique of Pateticheskaya, 1.5%/100 ATK above 1000, cap 30%)
+ * multiplies her own direct Stellar Glimmer hit ratios (`odette_pathetique_multi`)
+ * rather than adding into `stellarglimmer_multi`, and Dance of Aurore (0.7%/100
+ * ATK, cap 14%) applies unconditionally to `stellarglimmer_multi` even without
+ * a Radiance state (verified live in 17-36: 1.30 * 1.14 = 1.482).
+ *
+ * In the old solo recording (Radiance off), `stellarglimmer_multi` held only A4
+ * (`pathetique`), so:
+ * - triggered reaction contributions scale by `(1 + aurore) / (1 + pathetique)`;
+ * - Odette's direct Stellar hits scale by `(1 + pathetique) * (1 + aurore) / (1 + pathetique) = 1 + aurore`;
+ * - `other.odette_radiance_base_bonus` is now visible unconditionally as `100 * aurore`.
+ */
+function odetteBaseMulti(expected) {
+    const stats = expected.stats;
+    const atk = stats.atk_base * (1 + (stats.atk_percent || 0)) + (stats.atk || 0);
+    const pathetique = Math.min(0.30, Math.max(0, atk - 1000) * 0.00015);
+    const aurore = Math.min(0.14, atk * 0.00007);
+    expect(stats.stellarglimmer_multi || 0).toBeCloseTo(pathetique, 10);
+
+    const reactionNames = Object.keys(expected.features).filter((name) => name.startsWith('reaction.stellarswirl_'));
+    const directNames = Object.keys(expected.features).filter((name) => (
+        (name.startsWith('skill.odette_') || name.startsWith('other.odette_c4_'))
+        && (name.includes('stellarconduct') || name.includes('stellarswirl'))
+    ));
+
+    let result = corrected(expected, {
+        stellarglimmer_multi: aurore,
+        odette_pathetique_multi: pathetique,
+    }, reactionNames, (1 + aurore) / (1 + pathetique));
+    result = corrected(result, {}, directNames, 1 + aurore);
+    const val = 100 * aurore;
+    result.features['other.odette_radiance_base_bonus'] = {normal: val, crit: val, average: val};
+    return result;
+}
+CORRECTIONS.Odette_c0 = CORRECTIONS.Odette_c6 = odetteBaseMulti;
 
 function corrected(expected, stats, features, factor) {
     const result = Object.assign({}, expected, {

@@ -1,11 +1,18 @@
-import { makeRoyalAverageCrit, variableName } from "../Compile/Helpers";
+import { makeRoyalAverageCrit, makeStatItem, makeStatTotalItem, variableName } from "../Compile/Helpers";
 import { getUsedStats } from "../Compile/Stats";
-import { CIsolatedBlock, CMulti, CStatIncrease, CSubtract, CVar, CVarIncrease } from "../Compile/Types/Block";
+import { CIsolatedBlock, CMulti, CStatIncrease, CSubtract, CSum, CVar, CVarIncrease } from "../Compile/Types/Block";
 import { CDamageRotation } from "../Compile/Types/Damage";
-import { CConst, CVarValue } from "../Compile/Types/Item";
+import { CConst, CStatTotal, CVarValue } from "../Compile/Types/Item";
 import { FeatureCompiler } from "../Compiler";
 import { Stats } from "../../Stats";
 import { moveTree } from "../../Team/Namespace";
+import {
+    isDynamicPostEffect,
+    isSnapshottableCasterStat,
+    mergeAbilitySnapshotEditorData,
+    statOwnerSlot,
+    stripMemberPrefix,
+} from "../../Team/SnapshotHelpers";
 
 const reactions = ['', 'melt', 'vaporize', 'quicken'];
 
@@ -30,21 +37,245 @@ export class Feature2RotationTree {
         this.opts = Object.assign({}, opts);
         this.viewerSlot = this.opts.viewerSlot;
         this.counts = this.opts.counts || (() => true);
+        this.snapshots = this.opts.snapshots || null;
+        this.snapshotOrder = Array.isArray(this.opts.snapshotOrder) ? this.opts.snapshotOrder : [];
     }
 
     getTree(origData, usedStats) {
         // Only hits of this element or damage type (a Features tab row).
         this.filter = origData.settings ? origData.settings.rotation_include : '';
 
+        let snapVars = new Map();
+        let castVars = new Map();
+        let preamble = this.buildSnapshotPreamble(origData, {
+            usedStats: usedStats,
+            snapVars: snapVars,
+            castVars: castVars,
+        });
+
         let [blocks, totalNormal, totalCrit, totalAverage] = this.processBlock(this.items, origData, {
             usedStats: usedStats,
+            snapVars: snapVars,
+            castVars: castVars,
         }, null);
 
-        return new CDamageRotation(blocks, {vars: [
+        return new CDamageRotation([...preamble, ...blocks], {vars: [
             new CVarValue({ref: totalNormal}),
             new CVarValue({ref: totalCrit}),
             new CVarValue({ref: totalAverage})
         ]});
+    }
+
+    /**
+     * Collect all caster FightProp stats needed from each ability `castSnapshotId`
+     * across counted hits in this rotation.
+     *
+     * @returns {Map.<number, Map.<string, {kind: string, stat: string}>>}
+     */
+    collectNeededCastCaptures() {
+        let needed = new Map();
+        forEachHit(this.items, (hit) => {
+            if (!hit.castSnapEntry || !this.counts(hit)) return;
+            let memberData = hitData(hit);
+            let activeFeature = getActiveFeature(hit.feature, memberData);
+            if (!activeFeature) return;
+            if (this.filter) {
+                let element = activeFeature.getElement(memberData);
+                let damageType = activeFeature.getDamageType();
+                if (this.filter != element && this.filter != damageType) return;
+            }
+            let preview = moveTree(activeFeature.getTree(memberData), hit.slot, this.viewerSlot);
+            let snapId = hit.castSnapshotId;
+            if (!needed.has(snapId)) needed.set(snapId, new Map());
+            let map = needed.get(snapId);
+
+            preview.walk((node) => {
+                let type = node.getType ? node.getType() : '';
+                if (type !== 'item_stat' && type !== 'item_stat_total') return;
+                if (statOwnerSlot(node.stat, this.viewerSlot) !== hit.slot) return;
+                let bare = stripMemberPrefix(node.stat);
+                if (!isSnapshottableCasterStat(bare)) return;
+                let kind = type === 'item_stat_total' ? 'total' : 'stat';
+                let key = castCaptureKey(snapId, kind, node.stat);
+                if (!map.has(key)) {
+                    map.set(key, {kind, stat: node.stat});
+                }
+            });
+        });
+        return needed;
+    }
+
+    /**
+     * Emit top-level SSA CVar definitions for every snapshotted PostEffect
+     * (Mechanism 1) and snapshotted ability FightProp sheet (Mechanism 2)
+     * referenced by hits in this rotation, in topological DAG order of
+     * `snapshotOrder`. Uses isolated `copyOptsStats` renames so `origData`'s
+     * stats remain untouched for the main rotation walk.
+     *
+     * @param {BuildData} origData
+     * @param {Object} opts
+     * @returns {Array.<CBlock>}
+     */
+    buildSnapshotPreamble(origData, opts) {
+        if (!this.snapshots || !this.snapshotOrder.length) {
+            return [];
+        }
+
+        let neededCast = this.collectNeededCastCaptures();
+        let blocks = [];
+
+        for (let snapId of this.snapshotOrder) {
+            let snapEntry = this.snapshots.get(snapId);
+            if (!snapEntry) continue;
+
+            // Mechanism 1: Buff / PostEffect carrier snapshots
+            if (snapEntry.effectCaptures && snapEntry.effectCaptures.size > 0) {
+                let snapViewerData = snapEntry.state.members.get(this.viewerSlot);
+                if (snapViewerData) {
+                    let snapOpts = copyOptsStats(opts);
+                    let changes = Stats.diff(origData.stats, snapViewerData.stats);
+                    let snapCondItems = [];
+
+                    for (let stat of Object.keys(changes)) {
+                        if (/^text_/.test(stat) || typeof changes[stat] != 'number') continue;
+                        let newStat = getNewStatName(stat);
+                        snapOpts.stats[stat] = newStat;
+                        snapCondItems.push(new CStatIncrease([
+                            new CConst({value: changes[stat]}),
+                        ], {stat: stat, newName: newStat}));
+                    }
+
+                    let changeStats = Object.keys(snapOpts.stats);
+                    let allSnapPost = [];
+                    for (let postItem of snapViewerData.getActivePostEffects()) {
+                        if (!postItem.getTree) continue;
+                        let prio = postItem.getPriority();
+                        for (let itemTree of postItem.getTree(snapViewerData, snapOpts)) {
+                            if (changeStats.includes(itemTree.stat)) {
+                                itemTree.stat = snapOpts.stats[itemTree.stat];
+                            }
+                            statReplace(itemTree, snapOpts);
+                            allSnapPost.push({tree: itemTree, priority: prio});
+                        }
+                    }
+
+                    // Group captures by priority ascending so each capture sees only
+                    // strictly earlier priority stages from `snapViewerData`.
+                    let byPriority = new Map();
+                    for (let [captureKey, wrapped] of snapEntry.effectCaptures.entries()) {
+                        let prio = wrapped.getPriority();
+                        if (!byPriority.has(prio)) byPriority.set(prio, []);
+                        byPriority.get(prio).push([captureKey, wrapped]);
+                    }
+
+                    let subBlocks = [];
+                    let sortedPrios = [...byPriority.keys()].sort((a, b) => a - b);
+                    for (let prio of sortedPrios) {
+                        let groupVars = [];
+                        for (let [captureKey, wrapped] of byPriority.get(prio)) {
+                            let srcTrees = wrapped.buildSourceTrees(this.viewerSlot);
+                            let varRefs = [];
+                            for (let srcTree of srcTrees) {
+                                statReplace(srcTree, snapOpts);
+                                let v = new CVar([new CMulti(srcTree.items)], {name: 'snap_pe_' + snapId});
+                                groupVars.push(v);
+                                varRefs.push(v);
+                            }
+                            opts.snapVars.set(captureKey, varRefs);
+                        }
+
+                        if (!groupVars.length) continue;
+                        let prereqPost = allSnapPost
+                            .filter((item) => item.priority < prio)
+                            .map((item) => item.tree);
+                        let isolated = createIsolatedBlock(groupVars, [], prereqPost, snapOpts);
+                        if (isolated) {
+                            subBlocks.push(isolated);
+                        }
+                    }
+
+                    if (subBlocks.length) {
+                        let neededStats = new Set(getUsedStats(...subBlocks));
+                        let neededConds = snapCondItems.filter((inc) => (
+                            neededStats.has(inc.stat) || neededStats.has(inc.newName)
+                        ));
+                        blocks.push(new CIsolatedBlock([
+                            ...neededConds,
+                            ...subBlocks,
+                        ]));
+                    }
+                }
+            }
+
+            // Mechanism 2: Ability / Gadget FightProp snapshots (excluding `dynamic: true`)
+            let castMap = neededCast.get(snapId);
+            if (castMap && castMap.size > 0) {
+                let staticState = snapEntry.getStaticState();
+                let castViewerData = staticState && staticState.members.get(this.viewerSlot);
+                if (castViewerData) {
+                    let castOpts = copyOptsStats(opts);
+                    let changes = Stats.diff(origData.stats, castViewerData.stats);
+                    let castCondItems = [];
+
+                    for (let stat of Object.keys(changes)) {
+                        if (/^text_/.test(stat) || typeof changes[stat] != 'number') continue;
+                        let newStat = getNewStatName(stat);
+                        castOpts.stats[stat] = newStat;
+                        castCondItems.push(new CStatIncrease([
+                            new CConst({value: changes[stat]}),
+                        ], {stat: stat, newName: newStat}));
+                    }
+
+                    let changeStats = Object.keys(castOpts.stats);
+                    let castPost = [];
+                    for (let postItem of castViewerData.getActivePostEffects()) {
+                        if (!postItem.getTree) continue;
+                        for (let itemTree of postItem.getTree(castViewerData, castOpts)) {
+                            if (changeStats.includes(itemTree.stat)) {
+                                itemTree.stat = castOpts.stats[itemTree.stat];
+                            }
+                            statReplace(itemTree, castOpts);
+                            castPost.push(itemTree);
+                        }
+                    }
+
+                    let castVarNodes = [];
+                    for (let [key, spec] of castMap.entries()) {
+                        let node = spec.kind === 'total'
+                            ? new CStatTotal({
+                                stat: spec.stat,
+                                value: castViewerData.stats.get(spec.stat + '_base')
+                                    * (1 + castViewerData.stats.get(spec.stat + '_percent'))
+                                    + castViewerData.stats.get(spec.stat),
+                                baseBalue: castViewerData.stats.get(spec.stat + '_base'),
+                                percentValue: castViewerData.stats.get(spec.stat + '_percent'),
+                                flatValue: castViewerData.stats.get(spec.stat),
+                            })
+                            : makeStatItem(spec.stat, castViewerData.stats);
+                        let v = new CVar([node], {name: 'snap_cast_' + snapId + '_' + spec.stat});
+                        statReplace(v, castOpts);
+                        castVarNodes.push(v);
+                        opts.castVars.set(key, v);
+                    }
+
+                    if (castVarNodes.length) {
+                        let isolated = createIsolatedBlock(castVarNodes, [], castPost, castOpts);
+                        if (isolated) {
+                            let neededStats = new Set(getUsedStats(isolated));
+                            let neededConds = castCondItems.filter((inc) => (
+                                neededStats.has(inc.stat) || neededStats.has(inc.newName)
+                            ));
+                            blocks.push(new CIsolatedBlock([
+                                ...neededConds,
+                                isolated,
+                            ]));
+                        }
+                    }
+                }
+            }
+        }
+
+        return blocks;
     }
 
     /**
@@ -95,6 +326,9 @@ export class Feature2RotationTree {
                 }
 
                 let featureTree = moveTree(activeFeature.getTree(memberData), item.slot, this.viewerSlot);
+                if (item.castSnapEntry && opts.castVars && opts.castVars.size > 0) {
+                    substituteAbilitySnapshot(featureTree, item, this.viewerSlot, data, opts);
+                }
                 statReplace(featureTree, opts);
 
                 if (featureTree.getType() == 'damage_contribution_result') {
@@ -309,6 +543,92 @@ export function hitData(hit) {
         data.settings.inside_rotation_block = 1;
     }
     return data;
+}
+
+/**
+ * A hit's evaluated data for single-hit display (`editorResults` /
+ * `RotationStops`), merging ability `castSnapshotId` FightProp stats when
+ * present so single-hit values match `Feature2RotationTree` exactly.
+ *
+ * @param {Object} hit
+ * @returns {BuildData}
+ */
+export function editorHitData(hit) {
+    let base = hitData(hit);
+    return hit.castSnapEntry ? mergeAbilitySnapshotEditorData(hit, base) : base;
+}
+
+function castCaptureKey(snapId, kind, addressedStat) {
+    return `${snapId}|${kind}|${addressedStat}`;
+}
+
+function markSkipSnapshot(tree) {
+    if (!tree) return;
+    tree._skipSnapshot = true;
+    if (tree.walk) {
+        tree.walk((item) => { item._skipSnapshot = true; });
+    }
+}
+
+/**
+ * Rewrite caster `FightProp` stat nodes in `featureTree` to read their
+ * cast-time SSA `CVar`s plus any live `dynamic: true` flat/PostEffect
+ * contributions at `hitState` (zero double-counting).
+ *
+ * @param {CBlock} featureTree
+ * @param {Object} hit
+ * @param {number} viewerSlot
+ * @param {BuildData} viewerStateData viewer's BuildData at hitState
+ * @param {Object} opts
+ */
+function substituteAbilitySnapshot(featureTree, hit, viewerSlot, viewerStateData, opts) {
+    let snapId = hit.castSnapshotId;
+    let dynPosts = [];
+    if (viewerStateData) {
+        for (let postItem of viewerStateData.getActivePostEffects()) {
+            if (postItem.getTree && isDynamicPostEffect(postItem)) {
+                dynPosts.push(postItem);
+            }
+        }
+    }
+
+    featureTree.walkReplace((node) => {
+        if (node._skipSnapshot) return node;
+        let type = node.getType ? node.getType() : '';
+        if (type !== 'item_stat' && type !== 'item_stat_total') return node;
+        if (statOwnerSlot(node.stat, viewerSlot) !== hit.slot) return node;
+        let bare = stripMemberPrefix(node.stat);
+        if (!isSnapshottableCasterStat(bare)) return node;
+
+        let kind = type === 'item_stat_total' ? 'total' : 'stat';
+        let castVar = opts.castVars.get(castCaptureKey(snapId, kind, node.stat));
+        if (!castVar) return node;
+
+        if (kind === 'total') {
+            let refNode = new CVarValue({ref: castVar});
+            refNode._skipSnapshot = true;
+            return refNode;
+        }
+
+        let terms = [new CVarValue({ref: castVar})];
+        let dynFlat = hit.hitDynamicFlat ? hit.hitDynamicFlat.get(bare) : 0;
+        if (dynFlat) {
+            terms.push(new CConst({value: dynFlat}));
+        }
+
+        for (let postItem of dynPosts) {
+            for (let pt of postItem.getTree(viewerStateData, opts)) {
+                if (pt.stat === node.stat) {
+                    let expr = new CMulti(pt.items);
+                    terms.push(expr);
+                }
+            }
+        }
+
+        let replacement = terms.length === 1 ? terms[0] : new CSum(terms);
+        markSkipSnapshot(replacement);
+        return replacement;
+    });
 }
 
 /**

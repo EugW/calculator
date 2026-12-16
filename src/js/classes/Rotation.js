@@ -6,6 +6,8 @@ import { Stats } from "./Stats";
 export const MAX_DEPTH = 3;
 
 const VERSION = 5;
+const VERSION_RECORDED = 6;
+const VERSION_SNAPSHOTS = 7;
 /** The last version of one member's rotation; 4 was never released and is not read. */
 const LAST_OWNER_VERSION = 3;
 
@@ -43,7 +45,7 @@ const MEMBER_OBJECT_NAMES = {1: 'char', 2: 'weapon', 3: 'artifacts'};
  * enemy and on the team's toggles name no member.
  *
  * Items:
- * - {type: 'feature', charId, feature, count, reaction}
+ * - {type: 'feature', charId, feature, count, reaction, overrides?, castSnapshotId?, effectSnapshots?}
  * - {type: 'condition', subtype: 'member', charId, object, itemId, conditionId, value, receiverId?}
  *   (object: char, weapon or artifacts; itemId: the character, weapon or set)
  * - {type: 'condition', subtype: 'enemy', itemId, conditionId, value}
@@ -52,6 +54,9 @@ const MEMBER_OBJECT_NAMES = {1: 'char', 2: 'weapon', 3: 'artifacts'};
  * - {type: 'repeat', count, items}
  * - {type: 'uptime', percent, conditions, features}
  *
+ * Snapshots (optional deduplicated state pool):
+ * - {id, overrides: Array, effectSnapshots?: Array}
+ *
  * A rotation saved before rotations belonged to teams has no members
  * (charId 0): it is given to one (assignOwner).
  */
@@ -59,6 +64,7 @@ export class Rotation {
     constructor(data) {
         this.name = data && data.name || '';
         this.items = data && data.items || [];
+        this.snapshots = Array.isArray(data && data.snapshots) ? data.snapshots : [];
     }
 
     addItem(item) {
@@ -67,6 +73,14 @@ export class Rotation {
 
     getItems() {
         return this.items;
+    }
+
+    getSnapshots() {
+        return this.snapshots;
+    }
+
+    getSnapshot(id) {
+        return this.snapshots.find((snap) => snap && snap.id == id) || null;
     }
 
     getfeaturesNames() {
@@ -128,6 +142,15 @@ export class Rotation {
                 item.charId = charId;
             }
         });
+        for (const snap of this.snapshots) {
+            if (snap && Array.isArray(snap.overrides)) {
+                walkItems(snap.overrides, (item) => {
+                    if (isMemberItem(item) && !item.charId) {
+                        item.charId = charId;
+                    }
+                });
+            }
+        }
         return this;
     }
 
@@ -143,13 +166,76 @@ export class Rotation {
      */
     memberPart(charId, sourceIds = []) {
         const kept = new Set([charId].concat(sourceIds));
-        return new Rotation({items: filterItems(this.clone().getItems(), (item) => !isMemberItem(item) || kept.has(item.charId))});
+        const keepStep = (item) => !isMemberItem(item) || kept.has(item.charId);
+        const cloned = this.clone();
+        const items = filterItems(cloned.getItems(), keepStep);
+        const usedSnapshots = new Set();
+        const filterEffectRefs = (refs) => {
+            if (!Array.isArray(refs) || !refs.length) return [];
+            return refs.filter((ref) => ref && kept.has(ref.charId));
+        };
+        walkItems(items, (item) => {
+            if (item.type != 'feature') return;
+            if (Array.isArray(item.overrides)) {
+                item.overrides = filterItems(item.overrides, keepStep);
+                if (!item.overrides.length) delete item.overrides;
+            }
+            if (Array.isArray(item.effectSnapshots)) {
+                item.effectSnapshots = filterEffectRefs(item.effectSnapshots);
+                if (!item.effectSnapshots.length) delete item.effectSnapshots;
+            }
+            if (item.castSnapshotId) usedSnapshots.add(item.castSnapshotId);
+            for (const ref of item.effectSnapshots || []) {
+                if (ref.snapshotId) usedSnapshots.add(ref.snapshotId);
+            }
+        });
+        // Transitive closure for nested snapshots
+        let grew = true;
+        while (grew) {
+            grew = false;
+            for (const snap of cloned.getSnapshots()) {
+                if (!snap || !usedSnapshots.has(snap.id)) continue;
+                for (const ref of filterEffectRefs(snap.effectSnapshots)) {
+                    if (ref.snapshotId && !usedSnapshots.has(ref.snapshotId)) {
+                        usedSnapshots.add(ref.snapshotId);
+                        grew = true;
+                    }
+                }
+            }
+        }
+        const snapshots = cloned.getSnapshots()
+            .filter((snap) => snap && usedSnapshots.has(snap.id))
+            .map((snap) => {
+                let copy = {id: snap.id};
+                if (Array.isArray(snap.overrides)) {
+                    let ov = filterItems(snap.overrides, keepStep);
+                    if (ov.length) copy.overrides = ov;
+                }
+                let eff = filterEffectRefs(snap.effectSnapshots);
+                if (eff.length) copy.effectSnapshots = eff;
+                return copy;
+            });
+        return new Rotation({items, snapshots});
     }
 
     serialize() {
-        let result = serializeItems(this.getItems());
+        let withSnapshots = hasSnapshotsOrOverrides(this.getItems(), this.getSnapshots());
+        let version = withSnapshots
+            ? VERSION_SNAPSHOTS
+            : (hasRecordedDamage(this.getItems()) ? VERSION_RECORDED : VERSION);
+        let result;
+        if (withSnapshots) {
+            let ctx = createV7WriteContext();
+            let snapPart = serializeSnapshots(this.getSnapshots(), version, ctx);
+            let itemPart = serializeItems(this.getItems(), version, ctx);
+            let stepTablePart = serializeItems(ctx.steps, version, null);
+            let listTablePart = serializeOverrideLists(ctx.lists);
+            result = stepTablePart.concat(listTablePart, snapPart, itemPart);
+        } else {
+            result = serializeItems(this.getItems(), version, null);
+        }
         result.unshift(0); // reserved for properties
-        result.unshift(VERSION);
+        result.unshift(version);
 
         return result;
     }
@@ -158,14 +244,25 @@ export class Rotation {
         let version = input.shift();
         let result = null;
 
-        if ((version >= 1 && version <= LAST_OWNER_VERSION) || version == VERSION) {
+        if ((version >= 1 && version <= LAST_OWNER_VERSION) || version == VERSION || version == VERSION_RECORDED || version == VERSION_SNAPSHOTS) {
             if (version >= 2) {
                 input.shift(); // reserved for properties
             }
             let counter = {value: 0};
-            let items = deserializeItems(input, counter, version);
+            let snapshots = [];
+            let v7Ctx = null;
+            if (version >= VERSION_SNAPSHOTS) {
+                let stepTable = deserializeItems(input, counter, version, null);
+                if (!stepTable) return null;
+                let listTable = deserializeOverrideLists(input, stepTable);
+                if (!listTable) return null;
+                v7Ctx = {listTable, counter};
+                snapshots = deserializeSnapshots(input, counter, version, v7Ctx);
+                if (!snapshots) return null;
+            }
+            let items = deserializeItems(input, counter, version, v7Ctx);
             if (!items) return null;
-            result = new Rotation({items: items});
+            result = new Rotation({items: items, snapshots: snapshots});
         }
 
         return result;
@@ -295,7 +392,7 @@ function isMemberItem(item) {
 function walkItems(items, callback) {
     for (const item of items) {
         callback(item);
-        for (let key of ['items', 'conditions', 'features']) {
+        for (let key of ['items', 'conditions', 'features', 'overrides']) {
             if (Array.isArray(item[key])) {
                 walkItems(item[key], callback);
             }
@@ -396,7 +493,187 @@ function memberConditionData(item, team) {
     return result;
 }
 
-function serializeItems(items) {
+function hasRecordedDamage(items) {
+    if (!Array.isArray(items)) return false;
+    for (const item of items) {
+        if (!item) continue;
+        if (item.type == 'feature' && item.recordedDamage > 0) return true;
+        if (item.type == 'repeat' && hasRecordedDamage(item.items)) return true;
+        if (item.type == 'uptime' && hasRecordedDamage(item.features)) return true;
+    }
+    return false;
+}
+
+function hasSnapshotsOrOverrides(items, snapshots) {
+    if (Array.isArray(snapshots) && snapshots.length > 0) return true;
+    if (!Array.isArray(items)) return false;
+    for (const item of items) {
+        if (!item) continue;
+        if (item.type == 'feature') {
+            if (Array.isArray(item.overrides) && item.overrides.length > 0) return true;
+            if (item.castSnapshotId > 0) return true;
+            if (Array.isArray(item.effectSnapshots) && item.effectSnapshots.length > 0) return true;
+        }
+        if (item.type == 'repeat' && hasSnapshotsOrOverrides(item.items)) return true;
+        if (item.type == 'uptime' && hasSnapshotsOrOverrides(item.features)) return true;
+    }
+    return false;
+}
+
+function serializeEffectSnapshots(refs) {
+    let list = Array.isArray(refs) ? refs.filter((r) => r && r.snapshotId > 0) : [];
+    let result = [list.length];
+    for (const ref of list) {
+        let key = typeof ref.effectKey === 'string' ? ref.effectKey : '';
+        result.push(ref.charId || 0);
+        result.push(MEMBER_OBJECTS[ref.object] || 0);
+        result.push(ref.itemId || 0);
+        result.push(key.length);
+        for (let i = 0; i < key.length; ++i) {
+            result.push(key.charCodeAt(i));
+        }
+        result.push(ref.snapshotId || 0);
+    }
+    return result;
+}
+
+function deserializeEffectSnapshots(input) {
+    let count = input.shift();
+    if (!Number.isInteger(count) || count < 0 || count > input.length) return null;
+    let result = [];
+    for (let i = 0; i < count; ++i) {
+        let charId = input.shift();
+        let objId = input.shift();
+        let itemId = input.shift();
+        let keyLen = input.shift();
+        if (!Number.isInteger(charId) || charId < 0 || !MEMBER_OBJECT_NAMES[objId]
+            || !Number.isInteger(itemId) || itemId < 0
+            || !Number.isInteger(keyLen) || keyLen < 0 || keyLen > input.length) {
+            return null;
+        }
+        let chars = [];
+        for (let k = 0; k < keyLen; ++k) {
+            let code = input.shift();
+            if (!Number.isInteger(code) || code < 0 || code > 127) return null;
+            chars.push(String.fromCharCode(code));
+        }
+        let snapshotId = input.shift();
+        if (!Number.isInteger(snapshotId) || snapshotId <= 0) return null;
+        let entry = {
+            charId: charId,
+            object: MEMBER_OBJECT_NAMES[objId],
+            itemId: itemId,
+            snapshotId: snapshotId,
+        };
+        if (chars.length) entry.effectKey = chars.join('');
+        result.push(entry);
+    }
+    return result;
+}
+
+function createV7WriteContext() {
+    return {
+        steps: [],
+        stepMap: new Map(),
+        lists: [],
+        listMap: new Map(),
+    };
+}
+
+function internOverrideList(overrides, ctx) {
+    if (!Array.isArray(overrides) || overrides.length === 0) return 0;
+    let indices = [];
+    for (const step of overrides) {
+        if (!step) continue;
+        let stepKey = step.type === 'action'
+            ? `a:${step.disabled ? 1 : 0}:${step.action}:${step.charId || 0}`
+            : `c:${step.disabled ? 1 : 0}:${step.subtype}:${step.charId || 0}:${step.object || ''}:${step.itemId || 0}:${step.conditionId || 0}:${step.receiverId || 0}:${step.value}`;
+        let idx = ctx.stepMap.get(stepKey);
+        if (idx === undefined) {
+            if (step.type === 'condition' && !Rotation.getConditionData(step).cond) continue;
+            if (step.type !== 'condition' && step.type !== 'action') continue;
+            idx = ctx.steps.length;
+            ctx.steps.push(step);
+            ctx.stepMap.set(stepKey, idx);
+        }
+        indices.push(idx);
+    }
+    if (!indices.length) return 0;
+    let listKey = indices.join(',');
+    let listId = ctx.listMap.get(listKey);
+    if (listId === undefined) {
+        listId = ctx.lists.length + 1;
+        ctx.lists.push(indices);
+        ctx.listMap.set(listKey, listId);
+    }
+    return listId;
+}
+
+function serializeOverrideLists(lists) {
+    let result = [lists.length];
+    for (const indices of lists) {
+        result.push(indices.length);
+        for (const idx of indices) result.push(idx);
+    }
+    return result;
+}
+
+function deserializeOverrideLists(input, stepTable) {
+    let count = input.shift();
+    if (!Number.isInteger(count) || count < 0 || count > input.length) return null;
+    let lists = [];
+    for (let i = 0; i < count; ++i) {
+        let len = input.shift();
+        if (!Number.isInteger(len) || len < 0 || len > input.length) return null;
+        let steps = [];
+        for (let j = 0; j < len; ++j) {
+            let idx = input.shift();
+            if (!Number.isInteger(idx) || idx < 0 || idx >= stepTable.length) return null;
+            steps.push(stepTable[idx]);
+        }
+        lists.push(steps);
+    }
+    return lists;
+}
+
+function cloneOverrideSteps(steps, counter) {
+    return steps.map((step) => Object.assign({}, step, {id: ++counter.value}));
+}
+
+function serializeSnapshots(snapshots, version, v7Ctx) {
+    let list = Array.isArray(snapshots) ? snapshots.filter((s) => s && s.id > 0) : [];
+    let result = [list.length];
+    for (const snap of list) {
+        result.push(snap.id);
+        result.push(internOverrideList(snap.overrides || [], v7Ctx));
+        result = result.concat(serializeEffectSnapshots(snap.effectSnapshots || []));
+    }
+    return result;
+}
+
+function deserializeSnapshots(input, counter, version, v7Ctx) {
+    let count = input.shift();
+    if (!Number.isInteger(count) || count < 0 || count > input.length) return null;
+    let result = [];
+    for (let i = 0; i < count; ++i) {
+        let id = input.shift();
+        if (!Number.isInteger(id) || id <= 0) return null;
+        let listId = input.shift();
+        if (!Number.isInteger(listId) || listId < 0 || listId > v7Ctx.listTable.length) return null;
+        let overrides = listId > 0 ? cloneOverrideSteps(v7Ctx.listTable[listId - 1], counter) : [];
+        let effectSnapshots = deserializeEffectSnapshots(input);
+        if (!effectSnapshots) return null;
+        let snap = {id: id};
+        if (overrides.length) snap.overrides = overrides;
+        if (effectSnapshots.length) snap.effectSnapshots = effectSnapshots;
+        result.push(snap);
+    }
+    return result;
+}
+
+function serializeItems(items, version, v7Ctx) {
+    let withRecorded = version >= VERSION_RECORDED;
+    let withSnapshots = version >= VERSION_SNAPSHOTS && !!v7Ctx;
     let result = [];
     let count = 0;
 
@@ -417,6 +694,18 @@ function serializeItems(items) {
                 result.push(customId);
                 result.push(Math.max(1, item.count));
                 result.push(item.reaction || 0); // reaction
+                if (withRecorded) {
+                    let tenths = item.recordedDamage > 0 ? Math.round(item.recordedDamage * 10) : 0;
+                    result.push(tenths);
+                    if (tenths > 0) {
+                        result.push(item.recordedCrit === 0 || item.recordedCrit === 1 ? item.recordedCrit : 2);
+                    }
+                }
+                if (withSnapshots) {
+                    result.push(internOverrideList(item.overrides || [], v7Ctx));
+                    result.push(item.castSnapshotId > 0 ? item.castSnapshotId : 0);
+                    result = result.concat(serializeEffectSnapshots(item.effectSnapshots || []));
+                }
             } else {
                 let id = DB.Features.Rotation.getByName(item.feature);
 
@@ -427,6 +716,18 @@ function serializeItems(items) {
                     result.push(id);
                     result.push(Math.max(1, item.count));
                     result.push(item.reaction || 0); // reaction
+                    if (withRecorded) {
+                        let tenths = item.recordedDamage > 0 ? Math.round(item.recordedDamage * 10) : 0;
+                        result.push(tenths);
+                        if (tenths > 0) {
+                            result.push(item.recordedCrit === 0 || item.recordedCrit === 1 ? item.recordedCrit : 2);
+                        }
+                    }
+                    if (withSnapshots) {
+                        result.push(internOverrideList(item.overrides || [], v7Ctx));
+                        result.push(item.castSnapshotId > 0 ? item.castSnapshotId : 0);
+                        result = result.concat(serializeEffectSnapshots(item.effectSnapshots || []));
+                    }
                 }
             }
         } else if (item.type == 'condition') {
@@ -458,7 +759,7 @@ function serializeItems(items) {
             result.push(ITEM_TYPE_REPEAT);
             result.push(Math.max(1, item.count));
 
-            let subResult = serializeItems(item.items);
+            let subResult = serializeItems(item.items, version, v7Ctx);
             result = result.concat(subResult);
         } else if (item.type == 'uptime') {
             ++count;
@@ -467,7 +768,7 @@ function serializeItems(items) {
             result.push(Math.min(100, Math.max(0, item.percent)));
 
             let subItems = [].concat(item.conditions, item.features);
-            let subResult = serializeItems(subItems);
+            let subResult = serializeItems(subItems, version, v7Ctx);
             result = result.concat(subResult);
         } else if (item.type == 'action') {
             ++count;
@@ -484,7 +785,7 @@ function serializeItems(items) {
     return result;
 }
 
-function deserializeItems(input, counter, version) {
+function deserializeItems(input, counter, version, v7Ctx) {
     let count = input.shift();
     if (!Number.isInteger(count) || count < 0 || count > input.length) return null;
     let result = [];
@@ -515,6 +816,29 @@ function deserializeItems(input, counter, version) {
 
             item.count = Math.max(1, input.shift());
             item.reaction = input.shift();
+            if (version >= VERSION_RECORDED) {
+                let tenths = input.shift();
+                if (!Number.isInteger(tenths) || tenths < 0) return null;
+                if (tenths > 0) {
+                    let crit = input.shift();
+                    if (crit !== 0 && crit !== 1 && crit !== 2) return null;
+                    item.recordedDamage = tenths / 10;
+                    item.recordedCrit = crit;
+                }
+            }
+            if (version >= VERSION_SNAPSHOTS && v7Ctx) {
+                let listId = input.shift();
+                if (!Number.isInteger(listId) || listId < 0 || listId > v7Ctx.listTable.length) return null;
+                if (listId > 0) item.overrides = cloneOverrideSteps(v7Ctx.listTable[listId - 1], counter);
+
+                let castSnapshotId = input.shift();
+                if (!Number.isInteger(castSnapshotId) || castSnapshotId < 0) return null;
+                if (castSnapshotId > 0) item.castSnapshotId = castSnapshotId;
+
+                let effectSnapshots = deserializeEffectSnapshots(input);
+                if (!effectSnapshots) return null;
+                if (effectSnapshots.length) item.effectSnapshots = effectSnapshots;
+            }
         } else if (type == ITEM_TYPE_CUSTOM_FEATURE) {
             item.type = 'feature';
             item.charId = version > LAST_OWNER_VERSION ? input.shift() : 0;
@@ -525,6 +849,29 @@ function deserializeItems(input, counter, version) {
             item.feature = CUSTOM_HIT_FEATURE_PREFIX + customId;
             item.count = Math.max(1, input.shift());
             item.reaction = input.shift();
+            if (version >= VERSION_RECORDED) {
+                let tenths = input.shift();
+                if (!Number.isInteger(tenths) || tenths < 0) return null;
+                if (tenths > 0) {
+                    let crit = input.shift();
+                    if (crit !== 0 && crit !== 1 && crit !== 2) return null;
+                    item.recordedDamage = tenths / 10;
+                    item.recordedCrit = crit;
+                }
+            }
+            if (version >= VERSION_SNAPSHOTS && v7Ctx) {
+                let listId = input.shift();
+                if (!Number.isInteger(listId) || listId < 0 || listId > v7Ctx.listTable.length) return null;
+                if (listId > 0) item.overrides = cloneOverrideSteps(v7Ctx.listTable[listId - 1], counter);
+
+                let castSnapshotId = input.shift();
+                if (!Number.isInteger(castSnapshotId) || castSnapshotId < 0) return null;
+                if (castSnapshotId > 0) item.castSnapshotId = castSnapshotId;
+
+                let effectSnapshots = deserializeEffectSnapshots(input);
+                if (!effectSnapshots) return null;
+                if (effectSnapshots.length) item.effectSnapshots = effectSnapshots;
+            }
         } else if (type == ITEM_TYPE_CONDITION) {
             item.type = 'condition';
             let typeId = input.shift();
@@ -568,7 +915,7 @@ function deserializeItems(input, counter, version) {
         } else if (type == ITEM_TYPE_REPEAT) {
             item.type = 'repeat';
             item.count = Math.max(1, input.shift());
-            item.items = deserializeItems(input, counter, version);
+            item.items = deserializeItems(input, counter, version, v7Ctx);
             if (!item.items) return null;
         } else if (type == ITEM_TYPE_UPTIME) {
             item.type = 'uptime';
@@ -577,7 +924,7 @@ function deserializeItems(input, counter, version) {
             item.conditions = [];
             item.features = [];
 
-            let subItems = deserializeItems(input, counter, version);
+            let subItems = deserializeItems(input, counter, version, v7Ctx);
             if (!subItems) return null;
 
             for (let subItem of subItems) {

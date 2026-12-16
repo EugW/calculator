@@ -257,6 +257,7 @@ export const Fischl = new DbObjectChar({
         new FeatureDamageSkill({
             name: 'fischl_oz_dmg',
             element: 'electro',
+            snapshots: true,
             multipliers: [
                 new FeatureMultiplier({
                     leveling: 'char_skill_elemental',

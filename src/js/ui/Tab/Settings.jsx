@@ -159,6 +159,11 @@ export class SettingsView extends React.Component {
         this.refresh();
     }
 
+    handleToggleRecordedDamage(value) {
+        this.props.app.setSetting('show_recorded_damage', value ? 1 : 0);
+        this.props.app.refresh();
+    }
+
     handleToggleWorkerValueOutput(value) {
         this.props.app.setSetting('artifact_suggest_worker_value_output', value ? 1 : 0);
         this.refresh();
@@ -183,6 +188,7 @@ export class SettingsView extends React.Component {
 
     render() {
         this.beta_content = this.props.app.showBetaContent();
+        this.show_recorded_damage = this.props.app.showRecordedDamage();
         this.worker_value_output = !!parseInt(this.props.app.getSetting('artifact_suggest_worker_value_output') || 0);
         this.gpu_batch_size = this.getGpuBatchSize();
 
@@ -295,6 +301,13 @@ export class SettingsView extends React.Component {
                                         onChange={value => this.handleArtifactActionWorkers(value)} />
                                 </label>
                                 <div className="settings-gpu-note">{lang.get('settings_view.artifact_action_workers_note')}</div>
+                            </AccordionItem>
+                            <AccordionItem id="gameplay" title={lang.get('settings_view.gameplay')}>
+                                <Checkbox
+                                    title={lang.get('settings_view.show_recorded_damage')}
+                                    checked={this.show_recorded_damage}
+                                    onChange={(value) => this.handleToggleRecordedDamage(value)}
+                                />
                             </AccordionItem>
                             <AccordionItem id="beta" title={lang.get('settings_view.beta')}>
                                 <Checkbox

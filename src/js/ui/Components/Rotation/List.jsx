@@ -134,6 +134,7 @@ export class RotationList extends React.Component {
                 <SortableItems
                     items={this.buffer}
                     settings={this.props.settings}
+                    showRecordedDamage={this.props.showRecordedDamage}
                     onCopy={this.props.onCopy}
                     onEnable={this.props.onEnable}
                     onEdit={this.props.onEdit}
@@ -155,6 +156,7 @@ function SortableItems(props) {
                 key={item.id}
                 {...item}
                 settings={props.settings}
+                showRecordedDamage={props.showRecordedDamage}
                 onCopy={props.onCopy}
                 onEnable={props.onEnable}
                 onEdit={props.onEdit}
@@ -254,11 +256,127 @@ function RotationListFeature(props) {
                 count={props.feature.count}
                 result={props.feature.result}
             />
+            {props.showRecordedDamage ? (
+                <RotationRecordedLine
+                    item={props.item}
+                    feature={props.feature}
+                />
+            ) : null}
             <RotationFeatureSubLine
                 data={props.feature.subLine}
             />
+            <RotationOverridesLine
+                item={props.item}
+                build={props.build}
+            />
         </div>
     );
+}
+
+function RotationOverridesLine(props) {
+    let item = props.item || {};
+    let overrides = Array.isArray(item.overrides) ? item.overrides : [];
+    let effectSnapshots = Array.isArray(item.effectSnapshots) ? item.effectSnapshots : [];
+    let castSnapshotId = item.castSnapshotId || 0;
+    if (!overrides.length && !effectSnapshots.length && !castSnapshotId) {
+        return null;
+    }
+
+    let team = props.build && props.build.team;
+    let chips = [];
+
+    // On-field character chip (when switched in per-hit overrides)
+    let switchStep = overrides.find((s) => s && !s.disabled && s.type === 'action' && s.action === 'switch' && s.charId);
+    if (switchStep) {
+        let swChar = DB.Chars.getById(switchStep.charId);
+        if (swChar) {
+            chips.push(
+                <span key="sw" className="override-chip">
+                    <span className={'chip-icon sprite sprite-24 sprite-char ' + swChar.getIcon()} />
+                    <span>{lang.get('rotation_view.on_field_short')}</span>
+                </span>
+            );
+        }
+    }
+
+    // Active (non-zero) condition override chips; hide explicit-0 resets to keep rows clean.
+    // Collapse receiver-specific overrides that merely echo or mute a condition for another member.
+    let seenCond = new Set();
+    for (let i = 0; i < overrides.length; ++i) {
+        let step = overrides[i];
+        if (!step || step.disabled || step.type !== 'condition') continue;
+        if (!step.value || Number(step.value) === 0) continue;
+        if (step.receiverId && step.receiverId != item.charId) continue;
+
+        let condData = Rotation.getConditionData(step, team);
+        if (!condData || !condData.cond || condData.invalid) continue;
+        let dedupKey = `${step.subtype}|${step.charId || 0}|${step.object || ''}|${step.itemId || 0}|${step.conditionId}`;
+        if (seenCond.has(dedupKey)) continue;
+        seenCond.add(dedupKey);
+
+        let cond = condData.cond;
+        let title = cond.getTitle() || cond.getName();
+        let valText = '';
+        let type = cond.getType();
+        if (type === 'dropdown_multiple') {
+            let selected = cond.getValueById ? String(cond.getValueById(step.value) || '').split(';').filter(Boolean) : [];
+            let labels = selected.map((v) => {
+                let opt = (cond.params && cond.params.values || []).find((o) => String(o.value) === v);
+                if (opt && opt.title_str) return lang.get(opt.title_str);
+                return lang.get('elements.' + v) || v;
+            });
+            valText = labels.join('/');
+        } else if (type === 'dropdown') {
+            let opt = (cond.params && cond.params.values || []).find((v) => v.serializeId == step.value);
+            if (opt && opt.title_str) valText = lang.get(opt.title_str);
+        } else if (type !== 'checkbox') {
+            valText = String(step.value);
+        }
+
+        chips.push(
+            <span key={'c_' + i} className="override-chip">
+                {condData.icon ? <span className={'chip-icon sprite sprite-24 ' + condData.icon} /> : null}
+                <span>{title}</span>
+                {valText ? <span className="chip-val">{valText}</span> : null}
+            </span>
+        );
+    }
+
+    if (castSnapshotId) {
+        chips.push(
+            <span key="cast_snap" className="override-chip snapshot">
+                {lang.get('rotation_view.cast_snapshot').replace('{x}', castSnapshotId)}
+            </span>
+        );
+    }
+
+    for (let i = 0; i < effectSnapshots.length; ++i) {
+        let ref = effectSnapshots[i];
+        if (!ref || !ref.snapshotId) continue;
+        let label = '';
+        if (ref.object === 'weapon') {
+            let w = DB.Weapons.getById(ref.itemId);
+            if (w) label = lang.get(w.getName());
+        } else if (ref.object === 'char') {
+            let c = DB.Chars.getById(ref.itemId);
+            if (c) label = lang.get(c.getName());
+        } else if (ref.object === 'artifacts') {
+            let a = DB.Artifacts.Sets.getById(ref.itemId);
+            if (a) label = lang.get(a.getName());
+        }
+        chips.push(
+            <span key={'es_' + i} className="override-chip snapshot">
+                <span>{label}{ref.effectKey ? ` (${ref.effectKey})` : ''}</span>
+                <span className="chip-val">{lang.get('rotation_view.effect_snapshot').replace('{x}', ref.snapshotId)}</span>
+            </span>
+        );
+    }
+
+    if (!chips.length) {
+        return null;
+    }
+
+    return <div className="overrides-line">{chips}</div>;
 }
 
 function RotationFeatureSubLine(props) {
@@ -341,6 +459,131 @@ function RotationLineValues(props) {
         <div className="line">
             <div className="flex-spacer"></div>
             {items}
+        </div>
+    );
+}
+
+/**
+ * Compares a hit's recorded in-game damage against its calculated value.
+ *
+ * @param {Object} item rotation feature item
+ * @param {Object} [feature] compiled editor feature entry ({count, result})
+ * @returns {{recorded: number, calc: number, diffPct: number|null, critLabel: string|null}|null}
+ */
+export function recordedComparison(item, feature) {
+    if (!item || !(item.recordedDamage > 0)) {
+        return null;
+    }
+
+    let res = feature && feature.result;
+    let count = feature && feature.count !== undefined ? feature.count : (item.count || 1);
+    let calc = 0;
+    let critLabel = null;
+
+    if (res) {
+        if (!res.crit) {
+            calc = count * (res.normal || res.average || 0);
+        } else if (item.recordedCrit === 1) {
+            calc = count * res.crit;
+            critLabel = 'crit';
+        } else if (item.recordedCrit === 0) {
+            calc = count * res.normal;
+            critLabel = 'normal';
+        } else {
+            calc = count * (res.average || res.normal || 0);
+        }
+    }
+
+    let diffPct = calc > 0 ? ((calc - item.recordedDamage) / item.recordedDamage) * 100 : null;
+    return {
+        recorded: item.recordedDamage,
+        calc: calc,
+        diffPct: diffPct,
+        critLabel: critLabel,
+    };
+}
+
+/**
+ * Sums recorded damage and matched calculated damage across enabled hits in a rotation.
+ *
+ * @param {Array.<Object>} items rotation items
+ * @param {Array.<Object>} featureItems results from `FeatureRotation.getResultForEditor()`
+ * @returns {{count: number, recorded: number, calc: number, diffPct: number|null}|null}
+ */
+export function summarizeRecordedDamage(items, featureItems) {
+    let queue = [].concat(featureItems || []);
+    let count = 0;
+    let recorded = 0;
+    let calc = 0;
+
+    let walk = (list, disabled, mult) => {
+        if (!Array.isArray(list)) return;
+        for (const item of list) {
+            if (!item) continue;
+            let isDisabled = disabled || !!item.disabled;
+            if (item.type == 'feature') {
+                if (!isDisabled) {
+                    let feat = queue.shift();
+                    let cmp = recordedComparison(item, feat);
+                    if (cmp) {
+                        ++count;
+                        recorded += cmp.recorded * mult;
+                        calc += cmp.calc * mult;
+                    }
+                }
+            } else if (item.type == 'repeat') {
+                walk(item.items, isDisabled, mult * Math.max(1, item.count || 1));
+            } else if (item.type == 'uptime') {
+                walk(item.features, isDisabled, mult);
+            }
+        }
+    };
+
+    walk(items, false, 1);
+    if (!count) return null;
+
+    return {
+        count: count,
+        recorded: recorded,
+        calc: calc,
+        diffPct: calc > 0 && recorded > 0 ? ((calc - recorded) / recorded) * 100 : null,
+    };
+}
+
+export function formatRecordedDiff(diffPct) {
+    if (diffPct === null || !Number.isFinite(diffPct)) return '';
+    let abs = Math.abs(diffPct);
+    let sign = diffPct >= 0 ? '+' : '';
+    return sign + diffPct.toFixed(abs < 10 ? 2 : 1) + '%';
+}
+
+export function recordedDiffClass(diffPct) {
+    if (diffPct === null || !Number.isFinite(diffPct)) return '';
+    let abs = Math.abs(diffPct);
+    if (abs <= 0.5) return 'close';
+    if (abs <= 2.0) return 'warn';
+    return 'far';
+}
+
+function RotationRecordedLine(props) {
+    let cmp = recordedComparison(props.item, props.feature);
+    if (!cmp) {
+        return null;
+    }
+
+    return (
+        <div className="line recorded-line">
+            <div className="flex-spacer"></div>
+            <div className="name">{lang.get('rotation_view.recorded_damage')}</div>
+            <div className="value recorded-value">{Stats.format('', cmp.recorded)}</div>
+            {cmp.critLabel ? (
+                <div className="recorded-tag">{lang.get('stat_view.' + cmp.critLabel)}</div>
+            ) : null}
+            {cmp.diffPct !== null ? (
+                <div className={'recorded-diff ' + recordedDiffClass(cmp.diffPct)}>
+                    {formatRecordedDiff(cmp.diffPct)}
+                </div>
+            ) : null}
         </div>
     );
 }
@@ -504,6 +747,7 @@ function RotationRepeat(props) {
                         <SortableItems
                             items={props.list}
                             settings={props.settings}
+                            showRecordedDamage={props.showRecordedDamage}
                             onCopy={props.onCopy}
                             onEnable={props.onEnable}
                             onEdit={props.onEdit}
@@ -581,6 +825,7 @@ function RotationBuffUptime(props) {
                         <SortableItems
                             items={props.features}
                             settings={props.settings}
+                            showRecordedDamage={props.showRecordedDamage}
                             onCopy={props.onCopy}
                             onEnable={props.onEnable}
                             onEdit={props.onEdit}
