@@ -30,6 +30,7 @@ export const EpochalAdvent = new ArtifactSet({
                 new ConditionBoolean({
                     name: 'set.epochal_advent_4',
                     serializeId: 58,
+                    dynamic: true,
                     title: 'set_bonus.epochal_advent_4',
                     description: 'set_descr.epochal_advent_4',
                     stats: {

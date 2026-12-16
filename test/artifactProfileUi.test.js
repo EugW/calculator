@@ -7,6 +7,7 @@ import * as profile from '../src/js/classes/ArtifactSetProfile';
 import * as run from '../src/js/classes/ArtifactSuggestRun';
 import * as inventory from '../src/js/classes/ArtifactTeamInventory';
 import * as utils from '../src/js/Utils';
+import * as featureTitle from '../src/js/ui/FeatureTitle';
 import { Artifact } from '../src/js/classes/Artifact';
 import { Condition } from '../src/js/classes/Condition';
 import { Team } from '../src/js/classes/Team';
@@ -22,6 +23,7 @@ const dependencies = {
     '../../classes/ArtifactTeamInventory': inventory, '../../Utils': utils,
     '../../classes/Artifact': {Artifact}, '../../classes/Condition': {Condition},
     '../Lang': {Lang: class {get(key) {return key;}}},
+    '../FeatureTitle': featureTitle,
     '../Tab': {Tab: class {}},
 };
 

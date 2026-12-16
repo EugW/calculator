@@ -112,6 +112,16 @@ export const ARTIFACT_RULES = {
         init: {'set.disenchantment_in_deep_shadow_4_2': 0},
     },
 
+    EpochalAdvent: {
+        minSetCount: 4,
+        rules: [{
+            kind: 'modBool',
+            ability: 'Relic_7.3_Queen',
+            mod: 'UNIQUE_Relic_7.3_Queen_Buff#2',
+            cond: 'set.epochal_advent_4',
+        }],
+    },
+
     FlowerOfParadiseLost: {
         minSetCount: 4,
         rules: [{
@@ -284,6 +294,8 @@ export const ARTIFACT_RULES = {
             kind: 'modBool',
             ability: 'Relic_TeamAtkupAfterElementalBurst',
             mod: 'UNIQUE_Relic_TeamAtkupAfterElementalBurst#0',
+            target: 'anyMember',
+            perReceiver: true,
             cond: 'set.noblesse_oblige_4',
         }],
     },
@@ -392,6 +404,8 @@ export const ARTIFACT_RULES = {
             kind: 'modBool',
             ability: 'Relic_ShieldCostUpWhenElementalArtHit',
             mod: 'UNIQUE_Relic_ShieldCostUpWhenElementalArtHit_Buff#1',
+            target: 'anyMember',
+            perReceiver: true,
             cond: 'set.tenacity_of_the_millelith_4',
         }],
     },

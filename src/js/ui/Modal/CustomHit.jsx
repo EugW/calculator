@@ -140,6 +140,7 @@ export class CustomHitModal extends React.Component {
 
     show(hitData, saveCallback) {
         let build = this.props.app.currentSet();
+        let view = this.props.app.view();
         let nextId = build.customHits ? build.customHits.getNextId() : 1;
         let isEdit = !!(hitData && hitData.id);
         let hit = isEdit ? new CustomHit(hitData) : new CustomHit({ id: nextId });
@@ -147,7 +148,7 @@ export class CustomHitModal extends React.Component {
         this.saveCallback = saveCallback;
         this.copyFeatureItems = [
             { value: '', text: lang.get('custom_hit.copy_placeholder') },
-            ...Feature2.buildDropdown(build, {
+            ...Feature2.buildDropdown(view, {
                 checkCallback: (feat) => feat.isDamage() && !feat.isRotation(),
             }),
         ];
@@ -204,9 +205,9 @@ export class CustomHitModal extends React.Component {
     handleCopyFeature(featureName) {
         if (!featureName) return;
 
-        let build = this.props.app.currentSet();
-        let buildData = build.getBuildData();
-        let feat = build.getFeatureByName(featureName, buildData);
+        let view = this.props.app.view();
+        let buildData = view.getBuildData();
+        let feat = view.getFeatureByName(featureName, buildData);
         if (!feat) return;
 
         let copied = createCustomHitFromFeature(feat, buildData, this.state.hit.id, lang);
@@ -464,8 +465,7 @@ export class CustomHitModal extends React.Component {
             );
         }
 
-        let build = this.props.app.currentSet();
-        let buildData = build.getBuildData();
+        let buildData = this.props.app.view().getBuildData();
         let hit = this.state.hit;
         let isStandard = hit.formulaType === 'damage';
         let isLunar = isLunarFormulaType(hit.formulaType);

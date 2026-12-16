@@ -5,11 +5,12 @@ import { ConditionBoolean } from "../../classes/Condition/Boolean";
 import { ConditionBooleanDropdownValue } from "../../classes/Condition/Boolean/DropdownValue";
 import { ConditionConstellation } from "../../classes/Condition/Constellation";
 import { ConditionDropdown } from "../../classes/Condition/Dropdown";
+import { ConditionOnField } from "../../classes/Condition/Field";
 import { ConditionNot } from "../../classes/Condition/Not";
-import { ConditionNumber } from "../../classes/Condition/Number";
-import { ConditionNumberTalent } from "../../classes/Condition/Number/Talent";
+import { ConditionReceiver } from "../../classes/Condition/Receiver";
 import { ConditionStacks } from "../../classes/Condition/Stacks";
 import { ConditionStatic } from "../../classes/Condition/Static";
+import { ConditionTeam } from "../../classes/Condition/Team";
 import { DbObjectChar } from "../../classes/DbObject/Char";
 import { DbObjectConstellation } from "../../classes/DbObject/Constellation";
 import { DbObjectTalents } from "../../classes/DbObject/Talents";
@@ -25,10 +26,11 @@ import { FeatureMultiplierList } from "../../classes/Feature2/Multiplier/List";
 import { FeatureMultiplierTarget } from "../../classes/Feature2/Multiplier/Target";
 import { FeaturePostEffectValue } from "../../classes/Feature2/PostEffectValue";
 import { FeatureShield } from "../../classes/Feature2/Shield";
-import { PRIORITIES } from "../../classes/PostEffect";
-import { PostEffectStats } from "../../classes/PostEffect/Stats";
+import { CHANNELS } from "../../classes/PostEffect/Channels";
 import { PostEffectStatsAtk } from "../../classes/PostEffect/Stats/Atk";
 import { StatTable } from "../../classes/StatTable";
+import { RECEIVERS } from "../../classes/Team/Receivers";
+import { teamSettings } from "../../classes/Team/Scope";
 import { ValueTable } from "../../classes/ValueTable";
 import { charTables } from "../generated/CharTables";
 import { charTalentTables } from "../generated/CharTalentTables";
@@ -162,8 +164,7 @@ const c2ChorusName = 'danica_c2_raise_a_chorus';
 const willToPurgeCritRateStat = 'crit_rate_danica_will_to_purge';
 const willToPurgeCritDmgStat = 'crit_dmg_danica_will_to_purge';
 
-const polestarField = () => new ConditionBoolean({name: 'polestar_field'});
-const noPolestarField = () => new ConditionNot([polestarField()]);
+const polestarField = () => new ConditionTeam({condition: new ConditionBoolean({name: 'polestar_field'})});
 const stormAnchorPresent = () => new ConditionBoolean({name: formName});
 const noStormAnchor = () => new ConditionNot([stormAnchorPresent()]);
 const royalGuardForm = () => new ConditionBooleanDropdownValue({name: formName, value: 'royal_guard'});
@@ -174,6 +175,7 @@ const a4RoyalGuardActive = () => new ConditionAnd([
     new ConditionAscensionChar({ascension: 4}),
     royalGuardForm(),
 ]);
+const activeRecipient = () => new ConditionReceiver({condition: new ConditionOnField()});
 
 const stellarConductFlatTarget = () => new FeatureMultiplierTarget({
     damageTypes: ['stellarconduct'],
@@ -186,7 +188,7 @@ class FeatureMultiplierDanicaWillToPurge extends FeatureMultiplier {
 
         if (
             data.settings[burstName]
-            && data.settings.polestar_field
+            && teamSettings(data.settings).polestar_field
             && data.settings[formName] === 'cleaner'
         ) {
             const burstLevel = data.settings.getLevel('char_skill_burst') || 1;
@@ -207,60 +209,96 @@ class FeatureMultiplierDanicaWillToPurge extends FeatureMultiplier {
     }
 }
 
+// Stellar Jubilee: Nothing Overlooked — TEAM base Stellar-Conduct bonus from
+// Danica's total ATK (0.7% per 100 ATK, cap 14%).
 const jubileeBasePost = new PostEffectStatsAtk({
-    priority: PRIORITIES.STAT_DMG_BONUS,
+    receivers: RECEIVERS.TEAM,
+    reads: CHANNELS.TOTAL,
     percent: new StatTable('stellarconduct_multi', [JubileeBasePer100Atk / 100]),
     statCap: new ValueTable([JubileeBaseCap]),
 });
 
-const burstRoyalGuardAtkC0Post = new PostEffectStatsAtk({
+const burstRoyalGuardAtkPercentC0 = Talents.getMulti({
+    name: 'atk',
+    from: 'burst.danica_atk_bonus_ratio',
+    multi: 0.01,
+});
+const burstRoyalGuardAtkPercentC1 = Talents.getMulti({
+    name: 'atk',
+    from: 'burst.danica_atk_bonus_ratio',
+    multi: 0.01 * C1RoyalGuardMultiplier,
+});
+const burstRoyalGuardAtkCapC0 = Talents.get('burst.danica_atk_bonus_max');
+const burstRoyalGuardAtkCapC1 = Talents.getMulti({
+    name: '',
+    from: 'burst.danica_atk_bonus_max',
+    multi: C1RoyalGuardMultiplier,
+});
+
+// Burst Royal Guard ATK buff (C1 doubles both ratio and cap).
+// Game data: UNIQUE_Danica_FormalDress_Guard_TeamBuff reads FIGHT_PROP_CUR_ATTACK
+// (total ATK) on cast (snapshots) and delivers flat ATK to AllPlayerAvatars.
+// Keeping C0/C1 in one post-effect with reads: TOTAL (and default extra write)
+// avoids any stage cycle with premod-reading ATK buffers (Nicole, Iansan).
+class PostEffectDanicaRoyalGuardAtk extends PostEffectStatsAtk {
+    getPercents(data) {
+        return [(data.settings.char_constellation || 0) >= 1
+            ? burstRoyalGuardAtkPercentC1
+            : burstRoyalGuardAtkPercentC0];
+    }
+
+    getTree(data, opts) {
+        const savedCap = this.params.statCap;
+        if ((data.settings.char_constellation || 0) >= 1) {
+            this.params.statCap = burstRoyalGuardAtkCapC1;
+        }
+        try {
+            return super.getTree(data, opts);
+        } finally {
+            this.params.statCap = savedCap;
+        }
+    }
+}
+
+// Royal Guard Burst team ATK buff.
+// Game data: UNIQUE_Danica_FormalDress_Guard_State.onAdded snapshots
+// FIGHT_PROP_CUR_ATTACK (total) once on cast into FormalDress_Guard_AtkBonus,
+// and UNIQUE_Danica_FormalDress_Guard_TeamBuff writes it as Actor_AttackDelta
+// (non-extra / premod; verified live in 7.3 trial capture via Sandrone A4's
+// FIGHT_PROP_NONEXTRA_ATTACK AttackUpCache jumping by the exact bonus).
+// Forms a known real-game cast-order SCC with Nicole/Iansan (premod -> extra).
+const burstRoyalGuardAtkPost = new PostEffectDanicaRoyalGuardAtk({
+    snapshots: true,
+    snapshotKey: 'royal_guard_atk',
+    receivers: RECEIVERS.TEAM,
+    reads: CHANNELS.TOTAL,
+    writes: CHANNELS.PREMOD,
     levelSetting: 'char_skill_burst',
-    percent: Talents.getMulti({
-        name: 'atk',
-        from: 'burst.danica_atk_bonus_ratio',
-        multi: 0.01,
-    }),
-    statCap: Talents.get('burst.danica_atk_bonus_max'),
+    percent: burstRoyalGuardAtkPercentC0,
+    statCap: burstRoyalGuardAtkCapC0,
     conditions: [
         burstActive(),
         polestarField(),
         royalGuardForm(),
-        new ConditionConstellation({constellation: 1, invert: true}),
     ],
 });
 
-const burstRoyalGuardAtkC1Post = new PostEffectStatsAtk({
-    levelSetting: 'char_skill_burst',
-    percent: Talents.getMulti({
-        name: 'atk',
-        from: 'burst.danica_atk_bonus_ratio',
-        multi: 0.01 * C1RoyalGuardMultiplier,
-    }),
-    statCap: Talents.getMulti({
-        name: '',
-        from: 'burst.danica_atk_bonus_max',
-        multi: C1RoyalGuardMultiplier,
-    }),
-    conditions: [
-        burstActive(),
-        polestarField(),
-        royalGuardForm(),
-        new ConditionConstellation({constellation: 1}),
-    ],
-});
-
+// C6 Royal Guard: active party member's Stellar-Conduct DMG from Danica's total ATK.
+// Game data: UNIQUE_Danica_C6_Guard_StarSConductBuff attaches via CurLocalAvatarMixinV2.
 const c6RoyalGuardPost = new PostEffectStatsAtk({
-    priority: PRIORITIES.STAT_DMG_BONUS,
+    receivers: RECEIVERS.TEAM,
+    reads: CHANNELS.TOTAL,
     percent: new StatTable('dmg_stellarconduct', [C6RoyalGuardDmgPer1000Atk / 1000]),
     statCap: new ValueTable([C6RoyalGuardDmgCap]),
     conditions: [
         new ConditionConstellation({constellation: 6}),
         royalGuardForm(),
+        activeRecipient(),
     ],
 });
 
 const c6CleanerCritRatePost = new PostEffectStatsAtk({
-    priority: PRIORITIES.STAT_DMG_BONUS,
+    reads: CHANNELS.TOTAL,
     percent: new StatTable(willToPurgeCritRateStat, [C6CleanerCritRatePer500Atk / 500]),
     statCap: new ValueTable([C6CleanerCritRateCap]),
     conditions: [
@@ -270,7 +308,7 @@ const c6CleanerCritRatePost = new PostEffectStatsAtk({
 });
 
 const c6CleanerCritDmgPost = new PostEffectStatsAtk({
-    priority: PRIORITIES.STAT_DMG_BONUS,
+    reads: CHANNELS.TOTAL,
     percent: new StatTable(willToPurgeCritDmgStat, [C6CleanerCritDmgPer500Atk / 500]),
     statCap: new ValueTable([C6CleanerCritDmgCap]),
     conditions: [
@@ -545,28 +583,17 @@ export const Danica = new DbObjectChar({
         new FeaturePostEffectValue({
             category: 'other',
             name: 'danica_rite_to_cleanse_the_world_atk',
-            postEffect: burstRoyalGuardAtkC0Post,
+            postEffect: burstRoyalGuardAtkPost,
             condition: new ConditionAnd([
                 burstActive(),
                 polestarField(),
                 royalGuardForm(),
-                new ConditionConstellation({constellation: 1, invert: true}),
-            ]),
-        }),
-        new FeaturePostEffectValue({
-            category: 'other',
-            name: 'danica_rite_to_cleanse_the_world_atk',
-            postEffect: burstRoyalGuardAtkC1Post,
-            condition: new ConditionAnd([
-                burstActive(),
-                polestarField(),
-                royalGuardForm(),
-                new ConditionConstellation({constellation: 1}),
             ]),
         }),
     ],
     conditions: [
         new Condition({
+            receivers: RECEIVERS.TEAM,
             settings: {
                 allowed_stellarconduct: 1,
             },
@@ -669,6 +696,17 @@ export const Danica = new DbObjectChar({
     ],
     multipliers: [
         new FeatureMultiplier({
+            receivers: RECEIVERS.OTHERS,
+            scaling: 'atk*',
+            source: 'constellation2',
+            values: new ValueTable([C2ChorusPartyAtk]),
+            condition: new ConditionAnd([
+                new ConditionConstellation({constellation: 2}),
+                new ConditionBoolean({name: c2ChorusName}),
+            ]),
+            target: stellarConductFlatTarget(),
+        }),
+        new FeatureMultiplier({
             scaling: 'atk*',
             source: 'constellation2',
             values: new ValueTable([C2ChorusPartyAtk]),
@@ -692,8 +730,7 @@ export const Danica = new DbObjectChar({
         }),
     ],
     postEffects: [
-        burstRoyalGuardAtkC0Post,
-        burstRoyalGuardAtkC1Post,
+        burstRoyalGuardAtkPost,
         jubileeBasePost,
         c6RoyalGuardPost,
         c6CleanerCritRatePost,
@@ -756,6 +793,7 @@ export const Danica = new DbObjectChar({
         {
             conditions: [
                 new ConditionStatic({
+                    receivers: RECEIVERS.TEAM,
                     title: 'talent_name.danica_the_star_that_wakes_ere_dawn_breaks',
                     description: 'talent_descr.danica_the_star_that_wakes_ere_dawn_breaks_1',
                     stats: {
@@ -776,165 +814,15 @@ export const Danica = new DbObjectChar({
             ],
         },
     ]),
-    partyData: {
-        loadStats: {
-            stats: ['atk_total'],
-            settings: ['char_skill_burst'],
-        },
-        conditions: [
-            new Condition({
-                settings: {
-                    allowed_stellarconduct: 1,
-                },
-            }),
-            new ConditionNumber({
-                name: 'danica_atk_total',
-                serializeId: 1,
-                title: 'talent_name.stats_total_atk',
-                partyStat: 'atk_total',
-                max: 10000,
-            }),
-            new ConditionNumberTalent({
-                name: 'danica_char_skill_burst',
-                serializeId: 2,
-                title: 'talent_name.stats_level_burst',
-                partySetting: 'char_skill_burst',
-            }),
-            new ConditionStatic({
-                title: 'talent_name.danica_nothing_overlooked',
-                description: 'talent_descr.danica_nothing_overlooked',
-            }),
-            new ConditionBoolean({
-                name: 'party.danica_storm_anchor',
-                serializeId: 3,
-                title: 'talent_name.danica_hymn_of_ancient_waves',
-                description: 'talent_descr.danica_hymn_of_ancient_waves',
-                info: {ascension: 1},
-                rotation: 'party',
-                stats: {
-                    enemy_res_electro: A1BaseElectroRes,
-                },
-            }),
-            new Condition({
-                isHidden: true,
-                stats: {
-                    enemy_res_electro: A1RadianceElectroRes,
-                    enemy_res_cryo: A1RadianceCryoRes,
-                },
-                condition: new ConditionAnd([
-                    new ConditionBoolean({name: 'party.danica_storm_anchor'}),
-                    polestarField(),
-                ]),
-            }),
-            new ConditionBoolean({
-                name: 'party.danica_rite_to_cleanse_the_world',
-                serializeId: 4,
-                title: 'talent_name.danica_rite_to_cleanse_the_world',
-                description: 'talent_descr.danica_rite_to_cleanse_the_world',
-                rotation: 'party',
-                condition: polestarField(),
-            }),
-            new ConditionBoolean({
-                name: 'party.danica_constellation_1',
-                serializeId: 5,
-                title: 'talent_name.danica_service_in_the_frozen_palace',
-                description: 'talent_descr.danica_service_in_the_frozen_palace',
-                info: {constellation: 1},
-                rotation: 'party',
-            }),
-            new ConditionBoolean({
-                name: 'party.danica_c2_raise_a_chorus',
-                serializeId: 6,
-                title: 'talent_name.danica_stillness_amid_searing_sands',
-                description: 'talent_descr.danica_stillness_amid_searing_sands_2',
-                info: {constellation: 2},
-                rotation: 'party',
-            }),
-            new ConditionBoolean({
-                name: 'party.danica_constellation_3',
-                serializeId: 7,
-                title: 'talent_name.danica_shadow_in_a_forest_of_blades',
-                description: 'talent_descr.char_constellation_burst',
-                info: {constellation: 3},
-                settings: {
-                    danica_char_skill_burst_bonus: 3,
-                },
-            }),
-            new ConditionBoolean({
-                name: 'party.danica_c6_storm_anchor',
-                serializeId: 8,
-                title: 'talent_name.danica_the_star_that_wakes_ere_dawn_breaks',
-                description: 'talent_descr.danica_the_star_that_wakes_ere_dawn_breaks_1',
-                info: {constellation: 6},
-                rotation: 'party',
-                stats: {
-                    dmg_stellarconduct_special: C6Elevation,
-                },
-            }),
-            new ConditionBoolean({
-                name: 'party.danica_c6_royal_guard',
-                serializeId: 9,
-                title: 'talent_name.danica_form_royal_guard',
-                description: 'talent_descr.danica_the_star_that_wakes_ere_dawn_breaks_2',
-                info: {constellation: 6},
-                rotation: 'party',
-            }),
-        ],
-        multipliers: [
-            new FeatureMultiplier({
-                scaling: 'danica_atk_total',
-                source: 'danica',
-                values: new ValueTable([C2ChorusPartyAtk]),
-                condition: new ConditionBoolean({name: 'party.danica_c2_raise_a_chorus'}),
-                target: stellarConductFlatTarget(),
-            }),
-        ],
-        postEffects: [
-            new PostEffectStats({
-                from: 'danica_atk_total',
-                percent: new StatTable('stellarconduct_multi', [JubileeBasePer100Atk / 100]),
-                statCap: new ValueTable([JubileeBaseCap]),
-            }),
-            new PostEffectStats({
-                from: 'danica_atk_total',
-                levelSetting: 'danica_char_skill_burst',
-                percent: Talents.getMulti({
-                    name: 'atk',
-                    from: 'burst.danica_atk_bonus_ratio',
-                    multi: 0.01,
-                }),
-                statCap: Talents.get('burst.danica_atk_bonus_max'),
-                conditions: [
-                    new ConditionBoolean({name: 'party.danica_rite_to_cleanse_the_world'}),
-                    polestarField(),
-                    new ConditionNot([new ConditionBoolean({name: 'party.danica_constellation_1'})]),
-                ],
-            }),
-            new PostEffectStats({
-                from: 'danica_atk_total',
-                levelSetting: 'danica_char_skill_burst',
-                percent: Talents.getMulti({
-                    name: 'atk',
-                    from: 'burst.danica_atk_bonus_ratio',
-                    multi: 0.01 * C1RoyalGuardMultiplier,
-                }),
-                statCap: Talents.getMulti({
-                    name: '',
-                    from: 'burst.danica_atk_bonus_max',
-                    multi: C1RoyalGuardMultiplier,
-                }),
-                conditions: [
-                    new ConditionBoolean({name: 'party.danica_rite_to_cleanse_the_world'}),
-                    polestarField(),
-                    new ConditionBoolean({name: 'party.danica_constellation_1'}),
-                ],
-            }),
-            new PostEffectStats({
-                from: 'danica_atk_total',
-                percent: new StatTable('dmg_stellarconduct', [C6RoyalGuardDmgPer1000Atk / 1000]),
-                statCap: new ValueTable([C6RoyalGuardDmgCap]),
-                condition: new ConditionBoolean({name: 'party.danica_c6_royal_guard'}),
-            }),
-        ],
-    },
+    retiredParty: [
+        [1, 'number'],
+        [2, 'number'],
+        [3, 'checkbox'],
+        [4, 'checkbox'],
+        [5, 'checkbox'],
+        [6, 'checkbox'],
+        [7, 'checkbox'],
+        [8, 'checkbox'],
+        [9, 'checkbox'],
+    ],
 });

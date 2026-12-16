@@ -576,10 +576,15 @@ export class Team {
                 continue;
             }
 
-            let body = member.serializeMember({rotation: false, artifacts: opts && opts.artifacts && opts.artifacts.get(member)});
+            let hasCustomHits = !!(member.customHits && member.customHits.hasItems());
+            let body = member.serializeMember({
+                rotation: false,
+                customHits: hasCustomHits,
+                artifacts: opts && opts.artifacts && opts.artifacts.get(member),
+            });
             if (!body) return null;
 
-            result.push(1);
+            result.push(hasCustomHits ? 2 : 1);
             result = result.concat(body);
         }
 
@@ -624,9 +629,9 @@ export class Team {
         for (let slot = 0; slot < TEAM_SIZE; ++slot) {
             let flag = input.shift();
             if (flag === 0) continue;
-            if (flag !== 1) return null;
+            if (flag !== 1 && flag !== 2) return null;
 
-            let member = CalcSet.deserializeMember(input);
+            let member = CalcSet.deserializeMember(input, flag === 2);
             if (!member) return null;
             // A member holds no rotation: the team's follows the slots.
             member.savedRotation = null;

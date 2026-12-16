@@ -87,6 +87,17 @@ export const LEGACY_WEAPON_ROWS = [
         },
     },
     {level: 'weapon_other.weapon_breezeborne_refrain', type: 'bow', weapon: 'BreezeborneRefrain', on: {weapon_breezeborne_refrain_points: 3}},
+    {
+        level: 'weapon_other.weapon_torrents_of_spring', type: 'claymore', weapon: 'TorrentsOfSpring',
+        on: {weapon_torrents_of_spring: true},
+        mode: {
+            name: 'weapon_other.weapon_torrents_of_spring_mode',
+            values: {
+                base: {weapon_torrents_of_spring: true},
+                enhanced: {weapon_torrents_of_spring: true, weapon_torrents_of_spring_enhanced: true},
+            },
+        },
+    },
     {level: 'weapon_other.weapon_athame_artis', type: 'sword', weapon: 'AthameArtis', on: {weapon_athame_artis: true}},
 ];
 

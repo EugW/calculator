@@ -29,6 +29,8 @@ const CONDITION_NAMES = {
     iansan_laziness_is_the_enemy: 'iansan_enhanced_resistance_training',
     // The row's stacks were the party's; Odette's own are another count.
     odette_marvelous_splendor: 'odette_marvelous_splendor_others',
+    anastasya_c2_love: 'anastasya_c2',
+    anastasya_c6_love: 'anastasya_c6',
 };
 
 /**
@@ -45,6 +47,12 @@ const IMPLIED = {
     columbina_c2_dominant_lunar: {columbina_lunar_brilliance: true},
     // Her C6 reached the party while it held Marvelous Splendor.
     odette_c6_splendor: {odette_all_party_marvelous_splendor: true},
+    // Danica's Burst party ATK buff applies in Maid: Royal Guard form.
+    danica_rite_to_cleanse_the_world: {danica_attendant_form: 'royal_guard'},
+    // Anastasya's Love-mode party buffs apply under Blessing of Love.
+    anastasya_to_the_new_world: {anastasya_blessing: 'love'},
+    anastasya_c2_love: {anastasya_blessing: 'love'},
+    anastasya_c6_love: {anastasya_blessing: 'love'},
 };
 
 /**
@@ -65,6 +73,26 @@ const CONVERTED = {
     diona_cats_tail_2: (value, inputs) => inputs['party.diona_cats_tail_1'] ? {} : {diona_cats_tail: value},
     // Her fourth ascension passive, which the Abundance Amulet always has.
     traveler_resounding_roar: () => ({}),
+    // Danica's old party controls for Storm Anchor / Royal Guard form.
+    danica_storm_anchor: (value, inputs) => {
+        if (!value) return {};
+        const guard = inputs['party.danica_rite_to_cleanse_the_world'] || inputs['party.danica_c6_royal_guard'];
+        return {danica_attendant_form: guard ? 'royal_guard' : 'cleaner'};
+    },
+    danica_c6_storm_anchor: (value, inputs) => {
+        if (!value) return {};
+        const guard = inputs['party.danica_rite_to_cleanse_the_world'] || inputs['party.danica_c6_royal_guard'];
+        return {danica_attendant_form: guard ? 'royal_guard' : 'cleaner'};
+    },
+    danica_c6_royal_guard: (value) => value ? {danica_attendant_form: 'royal_guard'} : {},
+    // Anastasya's old party sealing dropdown used receiver-relative labels.
+    anastasya_sealing_state: (value) => {
+        if (value === 'anastasya_sealed') return {anastasya_sealing_state: 'self_sealed'};
+        if (value === 'self_sealed') return {anastasya_sealing_state: 'others_sealed'};
+        return {};
+    },
+    // Anastasya's A4 passive is always active at Ascension 4+.
+    anastasya_lament_for_the_lost: () => ({}),
 };
 
 /** A released typed stat (`partyStat`) as the stat kind an entry states (Team/Overrides). */

@@ -25,6 +25,15 @@
 // up to here.
 const MAX_GADGET_SHIFT = 2;
 
+// Local ID layout tags (low 3 bits, matching bin/import/hit_table.py) whose
+// first 6-bit field encodes the sorted modifier index on the source ability.
+const MODIFIER_ACTION = 3;
+const MODIFIER_MIXIN = 4;
+
+// Default AttackAttenuation group (2.5s / 3-hit ICD) when HitTable.attenuations
+// omits an explicit 'default' entry.
+const DEFAULT_ATTENUATION = [2.5, '100100100100100100100100'];
+
 /**
  * The game's 32-bit hash of an ability, GlobalValue, or animation event name.
  *
@@ -155,7 +164,7 @@ export function resolveRecording(json, table) {
 
         join(event.attacker);
         let avatar = avatarOf(event.attacker);
-        let attack = attackOf(table, event, avatar, shifts);
+        let {attack, ability} = hitSource(table, event, avatar, shifts);
         let talents = attack && Array.isArray(attack.talents) ? attack.talents : [];
         let owners = attack && Array.isArray(attack.avatars) ? attack.avatars : [];
         if (attack && !talents.length) talents = tagTalents(table, avatar, attack);
@@ -171,8 +180,32 @@ export function resolveRecording(json, table) {
         };
         if (event.reaction) hit.reaction = event.reaction;
         if (event.server_damage !== undefined) hit.server_damage = event.server_damage;
+        if (ability !== undefined) {
+            hit.ability = ability;
+            if (Number.isInteger(event.local)) {
+                let kind = event.local & 7;
+                if (kind === MODIFIER_ACTION || kind === MODIFIER_MIXIN) {
+                    let modName = modifierName(table, ability, (event.local >>> 3) & 0x3f);
+                    if (modName) hit.modName = modName;
+                }
+            }
+        }
         if (attack && attack.tag) hit.tag = attack.tag;
         if (attack && Array.isArray(attack.tags)) hit.tags = attack.tags;
+        if (attack && attack.app !== undefined) {
+            if (attack.app === 1) {
+                hit.app = {tag: '', cycle: 0, seq: '1'};
+            } else if (typeof attack.app === 'string') {
+                let def = (table.attenuations && table.attenuations.default) || DEFAULT_ATTENUATION;
+                hit.app = {tag: attack.app, cycle: def[0], seq: def[1]};
+            } else if (Array.isArray(attack.app)) {
+                let [attTag, attGroup] = attack.app;
+                let grp = (table.attenuations && table.attenuations[attGroup])
+                    || (table.attenuations && table.attenuations.default)
+                    || DEFAULT_ATTENUATION;
+                hit.app = {tag: attTag || '', cycle: grp[0], seq: grp[1]};
+            }
+        }
         // A talent of one character can make another attack: the hit is the
         // attacker's, the talent that scales it is not.
         if (talents.length && owners.length && !owners.includes(avatar)) hit.talents_of = owners[0];
@@ -319,22 +352,37 @@ function gadgetAttack(table, gadget, shift, instance, local) {
  * @param {Object} event a hit
  * @param {number} avatar ID of the character that dealt it, 0 when unknown
  * @param {Map.<number, number>} shifts gadgetShifts()
- * @returns {Object|null} the hit table's attack: {tag, tags, talents, avatars}
+ * @returns {Object} {attack: Object|null, ability: number|undefined}
  */
-function attackOf(table, event, avatar, shifts) {
+function hitSource(table, event, avatar, shifts) {
     if (event.ability !== undefined) {
-        return abilityAttack(table, event.ability, event.local);
+        return {
+            ability: event.ability,
+            attack: abilityAttack(table, event.ability, event.local),
+        };
     }
     if (event.gadget !== undefined) {
-        return gadgetAttack(table, event.gadget, shifts.get(event.gadget) || 0, event.instance, event.local);
+        let listed = table.gadgets[event.gadget] || [];
+        let ability = listed[event.instance - 1 - (shifts.get(event.gadget) || 0)];
+        return {
+            ability: ability,
+            attack: abilityAttack(table, ability, event.local),
+        };
     }
     if (event.scene !== undefined) {
         let listed = (table.scene || {})[event.scene] || [];
-        return abilityAttack(table, listed[event.instance - 1], event.local);
+        let ability = listed[event.instance - 1];
+        return {
+            ability: ability,
+            attack: abilityAttack(table, ability, event.local),
+        };
     }
     if (event.anim !== undefined) {
         let known = table.avatars[avatar];
-        return (known && known.anim && known.anim[event.anim]) || null;
+        return {
+            ability: undefined,
+            attack: (known && known.anim && known.anim[event.anim]) || null,
+        };
     }
-    return null;
+    return {ability: undefined, attack: null};
 }
