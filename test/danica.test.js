@@ -1,14 +1,16 @@
 import { CalcSet } from "../src/js/classes/CalcSet";
 import { Serializer } from "../src/js/classes/Serializer";
-import { Stats } from "../src/js/classes/Stats";
+import { Team } from "../src/js/classes/Team";
+import { enemyStatName } from "../src/js/classes/Team/EnemyStats";
 import { Danica } from "../src/js/db/Char/Danica";
 import { DB } from "../src/js/db/DB";
 import { Rotation } from "../src/js/db/Features/Rotation";
 import { charTalentTables } from "../src/js/db/generated/CharTalentTables";
+import { makeBuild } from "./support/team";
 
 global.DB = DB;
 
-function makeDanicaBuild(opts = {}) {
+function makeDanicaTeam(opts = {}) {
     const build = new CalcSet();
     build.setChar(Danica);
     build.setCharLevels({
@@ -23,27 +25,32 @@ function makeDanicaBuild(opts = {}) {
     });
     build.setWeapon(DB.Weapons.get('claymore').get('WasterGreatsword'));
     build.setWeaponLevels({level: 1, ascension: 0, refine: 1});
-    build.setEnemy(DB.Enemies.getFirst().getFirst());
-    build.setEnemyLevels({level: 90});
     if (opts.charSettings) {
         build.setCharSettings(opts.charSettings);
     }
     if (opts.buffsSettings) {
         build.setBuffsSettings(opts.buffsSettings);
     }
-    return build;
+    const team = Team.fromMember(build);
+    team.enemy.set(DB.Enemies.getFirst().getFirst());
+    team.enemy.setLevels({level: 90});
+    if (opts.teamSettings) {
+        team.modifySettings(opts.teamSettings);
+    }
+    return {team, build};
 }
 
-function evalBuild(build, bonusStats) {
-    const data = build.getBuildData(bonusStats ? new Stats(bonusStats) : undefined);
-    const features = build.getFeatures(data);
+function evalMember(member) {
+    const view = member.view();
+    const data = view.getBuildData();
+    const features = view.getFeatures(data);
     data.applyPostEffects();
     return {data, features};
 }
 
-function getActiveFeatureNames(build) {
-    const data = build.getBuildData();
-    return Object.keys(build.getFeatures(data));
+function getActiveFeatureNames(member) {
+    const view = member.view();
+    return Object.keys(view.getFeatures(view.getBuildData()));
 }
 
 test('Danica registers identity, L90 stats, and generated skill/rotation IDs', () => {
@@ -58,7 +65,7 @@ test('Danica registers identity, L90 stats, and generated skill/rotation IDs', (
     expect(charTalentTables.Danica.s2_id).toBe(11472);
     expect(charTalentTables.Danica.s3_id).toBe(11475);
 
-    const build = makeDanicaBuild();
+    const {build} = makeDanicaTeam();
     const data = build.getBuildData();
     // L90/A6 Danica base ATK ~337.24 + WasterGreatsword L1 23.25 = ~360.49; +28.8% ATK ascension
     expect(data.stats.get('atk_base')).toBeCloseTo(360.49, 1);
@@ -69,7 +76,7 @@ test('Danica registers identity, L90 stats, and generated skill/rotation IDs', (
 });
 
 test('Storm Anchor replaces Physical NAs with Electro Skill-scaled NAs and hides CA/Plunge in all active states', () => {
-    const idle = makeDanicaBuild();
+    const {build: idle} = makeDanicaTeam();
     const idleFeatures = getActiveFeatureNames(idle);
     expect(idleFeatures).toContain('attack.normal_hit_1');
     expect(idleFeatures).toContain('attack.charged_spin');
@@ -77,7 +84,7 @@ test('Storm Anchor replaces Physical NAs with Electro Skill-scaled NAs and hides
     expect(idle.getFeatureByName('attack.normal_hit_1').element).toBe('phys');
 
     for (const form of ['storm_anchor', 'cleaner', 'royal_guard']) {
-        const active = makeDanicaBuild({
+        const {build: active} = makeDanicaTeam({
             charSettings: {danica_attendant_form: form},
         });
         const activeFeatures = getActiveFeatureNames(active);
@@ -91,13 +98,15 @@ test('Storm Anchor replaces Physical NAs with Electro Skill-scaled NAs and hides
     }
 
     // Pre-form Storm Anchor at C6 grants A1 RES shred + C6 15% Elevation without Royal Guard 40% SC DMG% or Cleaner CR/CD
-    const preFormC6 = makeDanicaBuild({
+    const {build: preFormC6} = makeDanicaTeam({
         constellation: 6,
         charSettings: {danica_attendant_form: 'storm_anchor'},
-        buffsSettings: {polestar_field: true},
+        buffsSettings: {'custom_buffs.atk': 4000},
+        teamSettings: {polestar_field: true},
     });
-    const {data: preFormData} = evalBuild(preFormC6, {atk: 4000});
-    expect(preFormData.stats.get('enemy_res_electro')).toBeCloseTo(-0.30, 5);
+    const {data: preFormData} = evalMember(preFormC6);
+    // Base Hilichurl RES 10% - 30% A1 shred = -20%
+    expect(preFormData.stats.get(enemyStatName('enemy_res_electro'))).toBeCloseTo(-0.20, 5);
     expect(preFormData.stats.get('dmg_stellarconduct_special')).toBeCloseTo(0.15, 5);
     expect(preFormData.stats.get('dmg_stellarconduct')).toBeCloseTo(0, 5);
     expect(preFormData.stats.get('crit_rate_danica_will_to_purge')).toBeCloseTo(0, 5);
@@ -105,14 +114,14 @@ test('Storm Anchor replaces Physical NAs with Electro Skill-scaled NAs and hides
 });
 
 test('Burst deals unconditional 1-Hit & 5-Hit Electro DMG plus additional Stellar-Conduct in Polestar Field', () => {
-    const noField = makeDanicaBuild();
+    const {build: noField} = makeDanicaTeam();
     const noFieldNames = getActiveFeatureNames(noField);
     expect(noFieldNames).toContain('burst.danica_burst_hit_1');
     expect(noFieldNames).toContain('burst.danica_burst_hit_5');
     expect(noFieldNames).not.toContain('burst.danica_burst_hit_1_stellarconduct');
     expect(noFieldNames).not.toContain('burst.danica_burst_hit_5_stellarconduct');
 
-    const inField = makeDanicaBuild({buffsSettings: {polestar_field: true}});
+    const {build: inField} = makeDanicaTeam({teamSettings: {polestar_field: true}});
     const inFieldNames = getActiveFeatureNames(inField);
     expect(inFieldNames).toContain('burst.danica_burst_hit_1');
     expect(inFieldNames).toContain('burst.danica_burst_hit_5');
@@ -121,41 +130,41 @@ test('Burst deals unconditional 1-Hit & 5-Hit Electro DMG plus additional Stella
 });
 
 test('Will to Purge multiplies Burst (×1 / ×2.2 at C1) and C2 Cleansing Edict (×1.5) multiplicatively', () => {
-    const baseBuild = makeDanicaBuild({
+    const {build: baseBuild} = makeDanicaTeam({
         constellation: 0,
         charSettings: {danica_attendant_form: 'cleaner'},
-        buffsSettings: {polestar_field: true, polestar_included_hits: 0},
+        teamSettings: {polestar_field: true, polestar_included_hits: 0},
     });
-    const burstC0Build = makeDanicaBuild({
+    const {build: burstC0Build} = makeDanicaTeam({
         constellation: 0,
         charSettings: {
             danica_attendant_form: 'cleaner',
             danica_rite_to_cleanse_the_world: true,
         },
-        buffsSettings: {polestar_field: true, polestar_included_hits: 0},
+        teamSettings: {polestar_field: true, polestar_included_hits: 0},
     });
-    const burstC1Build = makeDanicaBuild({
+    const {build: burstC1Build} = makeDanicaTeam({
         constellation: 1,
         charSettings: {
             danica_attendant_form: 'cleaner',
             danica_rite_to_cleanse_the_world: true,
         },
-        buffsSettings: {polestar_field: true, polestar_included_hits: 0},
+        teamSettings: {polestar_field: true, polestar_included_hits: 0},
     });
-    const burstC2EdictBuild = makeDanicaBuild({
+    const {build: burstC2EdictBuild} = makeDanicaTeam({
         constellation: 2,
         charSettings: {
             danica_attendant_form: 'cleaner',
             danica_rite_to_cleanse_the_world: true,
             danica_c2_cleansing_edict: true,
         },
-        buffsSettings: {polestar_field: true, polestar_included_hits: 0},
+        teamSettings: {polestar_field: true, polestar_included_hits: 0},
     });
 
-    const baseDmg = evalBuild(baseBuild).features['skill.danica_will_to_purge'].normal;
-    const burstC0Dmg = evalBuild(burstC0Build).features['skill.danica_will_to_purge'].normal;
-    const burstC1Dmg = evalBuild(burstC1Build).features['skill.danica_will_to_purge'].normal;
-    const burstC2Dmg = evalBuild(burstC2EdictBuild).features['skill.danica_will_to_purge'].normal;
+    const baseDmg = evalMember(baseBuild).features['skill.danica_will_to_purge'].normal;
+    const burstC0Dmg = evalMember(burstC0Build).features['skill.danica_will_to_purge'].normal;
+    const burstC1Dmg = evalMember(burstC1Build).features['skill.danica_will_to_purge'].normal;
+    const burstC2Dmg = evalMember(burstC2EdictBuild).features['skill.danica_will_to_purge'].normal;
 
     const p8Lv10 = charTalentTables.Danica.s3.p8[9] / 100; // 0.70272
     expect(burstC0Dmg / baseDmg).toBeCloseTo(1 + p8Lv10, 5);
@@ -164,24 +173,24 @@ test('Will to Purge multiplies Burst (×1 / ×2.2 at C1) and C2 Cleansing Edict 
 });
 
 test('Burst Maid: Royal Guard grants flat ATK scaled by ratio and cap, doubled at C1 and raised by C3', () => {
-    const c0Low = makeDanicaBuild({
+    const {build: c0Low} = makeDanicaTeam({
         constellation: 0,
         charSettings: {
             danica_attendant_form: 'royal_guard',
             danica_rite_to_cleanse_the_world: true,
         },
-        buffsSettings: {polestar_field: true},
+        teamSettings: {polestar_field: true},
     });
-    const c1Low = makeDanicaBuild({
+    const {build: c1Low} = makeDanicaTeam({
         constellation: 1,
         charSettings: {
             danica_attendant_form: 'royal_guard',
             danica_rite_to_cleanse_the_world: true,
         },
-        buffsSettings: {polestar_field: true},
+        teamSettings: {polestar_field: true},
     });
-    const c0Eval = evalBuild(c0Low);
-    const c1Eval = evalBuild(c1Low);
+    const c0Eval = evalMember(c0Low);
+    const c1Eval = evalMember(c1Low);
     const c0AtkVal = c0Eval.features['other.danica_rite_to_cleanse_the_world_atk'].normal;
     const c1AtkVal = c1Eval.features['other.danica_rite_to_cleanse_the_world_atk'].normal;
     expect(c1AtkVal).toBeCloseTo(c0AtkVal * 2, 4);
@@ -195,32 +204,35 @@ test('Burst Maid: Royal Guard grants flat ATK scaled by ratio and cap, doubled a
     );
 
     // High ATK (hits cap): Lv10 cap = 400 (C0), 800 (C1), Lv13 C3 cap = 472 * 2 = 944
-    const makeHighAtk = (constellation) => makeDanicaBuild({
+    const makeHighAtk = (constellation) => makeDanicaTeam({
         constellation,
         charSettings: {
             danica_attendant_form: 'royal_guard',
             danica_rite_to_cleanse_the_world: true,
         },
-        buffsSettings: {polestar_field: true},
-    });
-    expect(evalBuild(makeHighAtk(0), {atk: 6000}).features['other.danica_rite_to_cleanse_the_world_atk'].normal).toBeCloseTo(400, 4);
-    expect(evalBuild(makeHighAtk(1), {atk: 6000}).features['other.danica_rite_to_cleanse_the_world_atk'].normal).toBeCloseTo(800, 4);
-    expect(evalBuild(makeHighAtk(3), {atk: 6000}).features['other.danica_rite_to_cleanse_the_world_atk'].normal).toBeCloseTo(944, 4);
+        buffsSettings: {'custom_buffs.atk': 6000},
+        teamSettings: {polestar_field: true},
+    }).build;
+    expect(evalMember(makeHighAtk(0)).features['other.danica_rite_to_cleanse_the_world_atk'].normal).toBeCloseTo(400, 4);
+    expect(evalMember(makeHighAtk(1)).features['other.danica_rite_to_cleanse_the_world_atk'].normal).toBeCloseTo(800, 4);
+    expect(evalMember(makeHighAtk(3)).features['other.danica_rite_to_cleanse_the_world_atk'].normal).toBeCloseTo(944, 4);
 });
 
 test('A1 RES shred, A4 ATK SPD / ATK%, A0 Jubilee, C2 Raise a Chorus (80% vs 500%), and C6 bonuses work accurately', () => {
-    const cleaner = makeDanicaBuild({
+    const {build: cleaner} = makeDanicaTeam({
         constellation: 6,
         charSettings: {
             danica_attendant_form: 'cleaner',
             danica_a4_cleaner_stacks: 3,
             danica_c2_raise_a_chorus: true,
         },
-        buffsSettings: {polestar_field: true},
+        buffsSettings: {'custom_buffs.atk': 2000},
+        teamSettings: {polestar_field: true},
     });
-    const {data: cleanerData, features: cleanerFeatures} = evalBuild(cleaner, {atk: 2000});
-    expect(cleanerData.stats.get('enemy_res_electro')).toBeCloseTo(-0.30, 5);
-    expect(cleanerData.stats.get('enemy_res_cryo')).toBeCloseTo(-0.30, 5);
+    const {data: cleanerData, features: cleanerFeatures} = evalMember(cleaner);
+    // Base Hilichurl RES 10% - 30% A1 shred = -20%
+    expect(cleanerData.stats.get(enemyStatName('enemy_res_electro'))).toBeCloseTo(-0.20, 5);
+    expect(cleanerData.stats.get(enemyStatName('enemy_res_cryo'))).toBeCloseTo(-0.20, 5);
     expect(cleanerData.stats.get('atk_speed')).toBeCloseTo(0.60, 5);
     expect(cleanerData.stats.get('stellarconduct_multi')).toBeCloseTo(0.14, 5);
     expect(cleanerData.stats.get('dmg_stellarconduct_special')).toBeCloseTo(0.15, 5);
@@ -236,65 +248,72 @@ test('A1 RES shred, A4 ATK SPD / ATK%, A0 Jubilee, C2 Raise a Chorus (80% vs 500
     expect(protect.crit / protect.normal).toBeCloseTo(1.5, 5);
 
     // C2 Raise a Chorus: 500% ATK in Cleaner vs 80% ATK outside Cleaner
-    const cleanerNoChorus = makeDanicaBuild({
+    const {build: cleanerNoChorus} = makeDanicaTeam({
         constellation: 2,
         charSettings: {danica_attendant_form: 'cleaner'},
+        buffsSettings: {'custom_buffs.atk': 1000},
     });
-    const cleanerWithChorus = makeDanicaBuild({
+    const {build: cleanerWithChorus} = makeDanicaTeam({
         constellation: 2,
         charSettings: {danica_attendant_form: 'cleaner', danica_c2_raise_a_chorus: true},
+        buffsSettings: {'custom_buffs.atk': 1000},
     });
-    const stormNoChorus = makeDanicaBuild({
+    const {build: stormNoChorus} = makeDanicaTeam({
         constellation: 2,
         charSettings: {danica_attendant_form: 'storm_anchor'},
+        buffsSettings: {'custom_buffs.atk': 1000},
     });
-    const stormWithChorus = makeDanicaBuild({
+    const {build: stormWithChorus} = makeDanicaTeam({
         constellation: 2,
         charSettings: {danica_attendant_form: 'storm_anchor', danica_c2_raise_a_chorus: true},
+        buffsSettings: {'custom_buffs.atk': 1000},
     });
-    const guardNoChorus = makeDanicaBuild({
+    const {build: guardNoChorus} = makeDanicaTeam({
         constellation: 2,
         charSettings: {danica_attendant_form: 'royal_guard'},
+        buffsSettings: {'custom_buffs.atk': 1000},
     });
-    const guardWithChorus = makeDanicaBuild({
+    const {build: guardWithChorus} = makeDanicaTeam({
         constellation: 2,
         charSettings: {danica_attendant_form: 'royal_guard', danica_c2_raise_a_chorus: true},
+        buffsSettings: {'custom_buffs.atk': 1000},
     });
 
-    const cleanerEval = evalBuild(cleanerWithChorus, {atk: 1000});
+    const cleanerEval = evalMember(cleanerWithChorus);
     const cleanerDelta = cleanerEval.features['skill.danica_will_to_protect'].normal
-        - evalBuild(cleanerNoChorus, {atk: 1000}).features['skill.danica_will_to_protect'].normal;
-    const stormDelta = evalBuild(stormWithChorus, {atk: 1000}).features['skill.danica_will_to_protect'].normal
-        - evalBuild(stormNoChorus, {atk: 1000}).features['skill.danica_will_to_protect'].normal;
-    const guardEval = evalBuild(guardWithChorus, {atk: 1000});
+        - evalMember(cleanerNoChorus).features['skill.danica_will_to_protect'].normal;
+    const stormDelta = evalMember(stormWithChorus).features['skill.danica_will_to_protect'].normal
+        - evalMember(stormNoChorus).features['skill.danica_will_to_protect'].normal;
+    const guardEval = evalMember(guardWithChorus);
     const guardDelta = guardEval.features['skill.danica_will_to_protect'].normal
-        - evalBuild(guardNoChorus, {atk: 1000}).features['skill.danica_will_to_protect'].normal;
+        - evalMember(guardNoChorus).features['skill.danica_will_to_protect'].normal;
     expect(cleanerDelta / stormDelta).toBeCloseTo(500 / 80, 4);
     // Royal Guard includes automatic A4 +20% ATK, so normalize by total ATK
     const cleanerAtk = cleanerEval.data.stats.getTotalPercent('atk');
     const guardAtk = guardEval.data.stats.getTotalPercent('atk');
     expect((cleanerDelta / cleanerAtk) / (guardDelta / guardAtk)).toBeCloseTo(500 / 80, 4);
 
-    // A4 Royal Guard +20% ATK is automatic in Maid: Royal Guard form (at A4+ only) + C6 Royal Guard Stellar-Conduct DMG%
-    const guardC6 = makeDanicaBuild({
+    // A4 Royal Guard +20% ATK is automatic in Maid: Royal Guard form (at A4+ only) + C6 Royal Guard Stellar-Conduct DMG% (on-field)
+    const {build: guardC6} = makeDanicaTeam({
         constellation: 6,
         charSettings: {
             danica_attendant_form: 'royal_guard',
         },
+        buffsSettings: {'custom_buffs.atk': 4000},
     });
-    const {data: guardData} = evalBuild(guardC6, {atk: 4000});
+    const {data: guardData} = evalMember(guardC6);
     expect(guardData.stats.get('atk_percent')).toBeCloseTo(0.288 + 0.20, 5);
     expect(guardData.stats.get('dmg_stellarconduct')).toBeCloseTo(0.40, 5);
 
     // Pre-A4 Royal Guard does not get the A4 +20% ATK bonus
-    const guardPreA4 = makeDanicaBuild({
+    const {build: guardPreA4} = makeDanicaTeam({
         level: 70,
         ascension: 3,
         charSettings: {
             danica_attendant_form: 'royal_guard',
         },
     });
-    expect(evalBuild(guardPreA4).data.stats.get('atk_percent')).toBeCloseTo(0.144, 5);
+    expect(evalMember(guardPreA4).data.stats.get('atk_percent')).toBeCloseTo(0.144, 5);
 
     // Exactly one A4 card is visible in every form and ascension state
     const a4Conds = Danica.getConditions().filter((c) => c.params.info?.ascension === 4);
@@ -311,7 +330,7 @@ test('A1 RES shred, A4 ATK SPD / ATK%, A0 Jubilee, C2 Raise a Chorus (80% vs 500
         }
     }
 
-    // Split C2 and C6 descriptions are distinct on both self and party conditions
+    // Split C2 and C6 descriptions are distinct
     const selfC2Descrs = Danica.constellation.getConditions(2)
         .filter((c) => c.params.info?.constellation === 2)
         .map((c) => c.params.description);
@@ -330,41 +349,116 @@ test('A1 RES shred, A4 ATK SPD / ATK%, A0 Jubilee, C2 Raise a Chorus (80% vs 500
 
     // Self Cleaner + A4 stacks + C2 build round-trips serialization
     const restoredCleaner = CalcSet.deserialize(Serializer.unpack(Serializer.pack(cleaner)));
-    expect(evalBuild(restoredCleaner, {atk: 2000}).data.stats.get('atk_speed')).toBeCloseTo(0.60, 5);
+    Team.fromMember(restoredCleaner);
+    expect(evalMember(restoredCleaner).data.stats.get('atk_speed')).toBeCloseTo(0.60, 5);
 });
 
-test('Danica partyData applies Jubilee, A1 RES shred, Burst ATK (C0/C1/C3), C2 80% Chorus, and C6 buffs + round-trips serialization', () => {
-    const build = new CalcSet();
-    build.setChar(DB.Chars.get('Keqing'));
-    build.setCharLevels({level: 90, ascension: 6, constellation: 0});
-    build.setWeapon(DB.Weapons.get('sword').get('DullBlade'));
-    build.setEnemy(DB.Enemies.getFirst().getFirst());
-    build.setPartyChars([Danica.getId()]);
-    build.setBuffsSettings({
-        polestar_field: true,
-        danica_atk_total: 3000,
-        danica_char_skill_burst: 10,
-        'party.danica_storm_anchor': true,
-        'party.danica_rite_to_cleanse_the_world': true,
-        'party.danica_constellation_1': true,
-        'party.danica_constellation_3': true,
-        'party.danica_c2_raise_a_chorus': true,
-        'party.danica_c6_storm_anchor': true,
-        'party.danica_c6_royal_guard': true,
+test('Danica delivers Jubilee, A1 RES shred, Burst Royal Guard ATK, C2 80% Chorus, and C6 active-only DMG to teammates', () => {
+    const danica = makeBuild('Danica');
+    danica.setCharLevels({level: 90, ascension: 6, constellation: 6});
+    danica.setCharSkills({attack: 10, elemental: 10, burst: 10});
+    danica.setWeapon(DB.Weapons.get('claymore').get('WasterGreatsword'));
+    danica.setWeaponLevels({level: 1, ascension: 0, refine: 1});
+    // Set Danica's pre-burst total ATK to ~3000 via integer custom flat ATK (includes automatic A4 Royal Guard +20% ATK)
+    const baseAtk = danica.char.getStats().stats.get('atk_base') + danica.weapon.getStats().stats.get('atk_base');
+    const preAtk = baseAtk * (1 + 0.288 + 0.20);
+    const customAtk = Math.round(3000 - preAtk);
+    const actualPreAtk = preAtk + customAtk;
+    const expectedBurstAtk = actualPreAtk * 0.236;
+    danica.setBuffsSettings({'custom_buffs.atk': customAtk});
+    danica.setCharSettings({
+        danica_attendant_form: 'royal_guard',
+        danica_rite_to_cleanse_the_world: true,
+        danica_c2_raise_a_chorus: true,
     });
 
-    const {data} = evalBuild(build);
-    expect(data.settings.allowed_stellarconduct).toBe(1);
-    expect(data.stats.get('stellarconduct_multi')).toBeCloseTo(0.14, 5);
-    expect(data.stats.get('enemy_res_electro')).toBeCloseTo(-0.30, 5);
-    expect(data.stats.get('enemy_res_cryo')).toBeCloseTo(-0.30, 5);
-    // Lv13 ratio = 11.8% * 2 = 23.6% * 3000 = 708 (cap 944)
-    expect(data.stats.get('atk')).toBeCloseTo(708, 3);
-    expect(data.stats.get('dmg_stellarconduct_special')).toBeCloseTo(0.15, 5);
-    // 3000 * 10 / 1000 = 30%
-    expect(data.stats.get('dmg_stellarconduct')).toBeCloseTo(0.30, 5);
+    const teammate = makeBuild('Anastasya');
+    const team = Team.fromMember(teammate);
+    team.setMember(1, danica);
+    team.enemy.set(DB.Enemies.getFirst().getFirst());
+    team.enemy.setLevels({level: 90});
+    team.modifySettings({polestar_field: true});
 
-    const packed = Serializer.pack(build);
-    const restored = CalcSet.deserialize(Serializer.unpack(packed));
-    expect(evalBuild(restored).data.stats.get('atk')).toBeCloseTo(708, 3);
+    // Teammate is on-field
+    team.setOnFieldMember(teammate);
+    const {data: mateData} = evalMember(teammate);
+    expect(mateData.settings.allowed_stellarconduct).toBe(1);
+    expect(mateData.stats.get('stellarconduct_multi')).toBeCloseTo(0.14, 5);
+    expect(mateData.stats.get(enemyStatName('enemy_res_electro'))).toBeCloseTo(-0.20, 5);
+    expect(mateData.stats.get(enemyStatName('enemy_res_cryo'))).toBeCloseTo(-0.20, 5);
+    // Lv13 (10 + C3) ratio = 11.8% * 2 (C1) = 23.6% * actualPreAtk (cap 944)
+    expect(mateData.stats.get('atk')).toBeCloseTo(expectedBurstAtk, 3);
+    expect(mateData.stats.get('dmg_stellarconduct_special')).toBeCloseTo(0.15, 5);
+    // C6 Royal Guard: active character receives 10% per 1000 ATK (after Burst Royal Guard self-ATK)
+    expect(mateData.stats.get('dmg_stellarconduct')).toBeCloseTo((actualPreAtk + expectedBurstAtk) * 0.0001, 4);
+    // Danica off-field does NOT get C6 Royal Guard active-only DMG
+    expect(evalMember(danica).data.stats.get('dmg_stellarconduct')).toBeCloseTo(0, 5);
+
+    // Switch Danica on-field: teammate loses active-only C6 Royal Guard DMG, Danica gains it
+    team.setOnFieldMember(danica);
+    expect(evalMember(teammate).data.stats.get('dmg_stellarconduct')).toBeCloseTo(0, 5);
+    expect(evalMember(danica).data.stats.get('dmg_stellarconduct')).toBeCloseTo((actualPreAtk + expectedBurstAtk) * 0.0001, 4);
+
+    // Team round-trip serialization preserves Danica's deliveries
+    team.setOnFieldMember(teammate);
+    const restored = Team.deserialize(Serializer.unpack(Serializer.pack(team)));
+    expect(restored).not.toBeNull();
+    expect(evalMember(restored.getMember(0)).data.stats.get('atk')).toBeCloseTo(expectedBurstAtk, 3);
+});
+
+test('Danica Burst Royal Guard writes PREMOD ATK (feeds Sandrone A4) and reads TOTAL ATK (counts Bennett)', () => {
+    const danica = makeBuild('Danica');
+    danica.setCharLevels({level: 90, ascension: 6, constellation: 0});
+    danica.setCharSkills({attack: 8, elemental: 8, burst: 8});
+    danica.setWeapon(DB.Weapons.get('claymore').get('WasterGreatsword'));
+    danica.setWeaponLevels({level: 1, ascension: 0, refine: 1});
+    danica.setBuffsSettings({'custom_buffs.atk': 2000});
+
+    const sandrone = makeBuild('Sandrone');
+    sandrone.setCharLevels({level: 90, ascension: 6, constellation: 0});
+    sandrone.setWeapon(DB.Weapons.get('polearm').get('BeginnersProtector'));
+    sandrone.setWeaponLevels({level: 1, ascension: 0, refine: 1});
+    sandrone.setCharSettings({sandrone_a4_mastery: true});
+
+    const bennett = makeBuild('Bennet');
+    bennett.setCharLevels({level: 90, ascension: 6, constellation: 0});
+    bennett.setCharSkills({attack: 8, elemental: 8, burst: 10});
+    bennett.setWeapon(DB.Weapons.get('sword').get('AquilaFavonia'));
+    bennett.setWeaponLevels({level: 90, ascension: 6, refine: 1});
+
+    const team = Team.fromMember(sandrone);
+    team.setMember(1, danica);
+    team.setMember(2, bennett);
+    team.setOnFieldMember(sandrone);
+    team.modifySettings({polestar_field: true});
+
+    const processedAtk = (stats) => stats.get('atk_base') * (1 + stats.get('atk_percent')) + stats.get('atk');
+
+    // Baseline: Royal Guard form (includes automatic A4 +20% ATK), neither Danica Burst nor Bennett Burst active
+    danica.setCharSettings({
+        danica_attendant_form: 'royal_guard',
+    });
+    const baseEm = evalMember(sandrone).data.stats.get('mastery');
+    const baseAtk = processedAtk(evalMember(sandrone).data.stats);
+    const danicaPreAtk = processedAtk(evalMember(danica).data.stats);
+
+    // Danica Burst Royal Guard ON (writes PREMOD ATK) -> Sandrone A4 EM rises by 8% of Danica's bonus
+    danica.setCharSettings({
+        danica_attendant_form: 'royal_guard',
+        danica_rite_to_cleanse_the_world: true,
+    });
+    const guardBonusNoBennett = processedAtk(evalMember(sandrone).data.stats) - baseAtk;
+    expect(guardBonusNoBennett).toBeCloseTo(danicaPreAtk * 0.09, 2);
+    expect(evalMember(sandrone).data.stats.get('mastery') - baseEm).toBeCloseTo(guardBonusNoBennett * 0.08, 3);
+
+    // Add Bennett Burst ON:
+    // Bennett writes EXTRA ATK -> Danica reads TOTAL ATK (her Royal Guard bonus grows by 9% of Bennett's ATK),
+    // and Sandrone A4 reads PREMOD ATK -> counts Danica's grown PREMOD ATK, NOT Bennett's EXTRA ATK directly!
+    bennett.setCharSettings({bennet_fantastic_voyage: true});
+    const sandroneStats = evalMember(sandrone).data.stats;
+    const bennettExtraAtk = sandroneStats.get('atk_extra');
+    const danicaGuardWithBennett = processedAtk(sandroneStats) - bennettExtraAtk - baseAtk;
+    expect(bennettExtraAtk).toBeGreaterThan(800);
+    expect(danicaGuardWithBennett).toBeCloseTo(guardBonusNoBennett + bennettExtraAtk * 0.09, 2);
+    expect(sandroneStats.get('mastery') - baseEm).toBeCloseTo(danicaGuardWithBennett * 0.08, 3);
 });

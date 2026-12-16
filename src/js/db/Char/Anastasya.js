@@ -7,14 +7,13 @@ import { ConditionBooleanLevels } from "../../classes/Condition/Boolean/Levels";
 import { ConditionConstellation } from "../../classes/Condition/Constellation";
 import { ConditionDropdown } from "../../classes/Condition/Dropdown";
 import { ConditionNot } from "../../classes/Condition/Not";
-import { ConditionNumber } from "../../classes/Condition/Number";
-import { ConditionNumberTalent } from "../../classes/Condition/Number/Talent";
 import {
     ConditionRadianceStellarGlimmer,
     RADIANCE_STELLARCONDUCT,
     RADIANCE_STELLARSWIRL,
 } from "../../classes/Condition/RadianceStellarGlimmer";
 import { ConditionStatic } from "../../classes/Condition/Static";
+import { ConditionTeam } from "../../classes/Condition/Team";
 import { DbObjectChar } from "../../classes/DbObject/Char";
 import { DbObjectConstellation } from "../../classes/DbObject/Constellation";
 import { DbObjectTalents } from "../../classes/DbObject/Talents";
@@ -28,10 +27,13 @@ import { FeatureDamageStellarConduct } from "../../classes/Feature2/Damage/Stell
 import { FeatureDamageStellarSwirl } from "../../classes/Feature2/Damage/StellarSwirl";
 import { FeatureMultiplier } from "../../classes/Feature2/Multiplier";
 import { FeaturePostEffectValue } from "../../classes/Feature2/PostEffectValue";
-import { PostEffectStats } from "../../classes/PostEffect/Stats";
+import { CHANNELS } from "../../classes/PostEffect/Channels";
 import { PostEffectStatsAtk } from "../../classes/PostEffect/Stats/Atk";
 import { StatTable } from "../../classes/StatTable";
 import { Stats } from "../../classes/Stats";
+import { teammateElements } from "../../classes/Team/Party";
+import { RECEIVERS } from "../../classes/Team/Receivers";
+import { receiverSettings } from "../../classes/Team/Scope";
 import { ValueTable } from "../../classes/ValueTable";
 import { charTables } from "../generated/CharTables";
 import { charTalentTables } from "../generated/CharTalentTables";
@@ -234,7 +236,9 @@ class ConditionAnastasyaLoveBurst extends ConditionBooleanLevels {
     }
 }
 
-class ConditionAnastasyaAccoladesSelf extends Condition {
+// A1/C1/C4 Accolades: all CRIT DMG, ATK%, and EM bonuses write premod Actor
+// properties (UNIQUE_Avatar_Anastasya_PermanentSkill_1 / Constellation_1_*).
+class ConditionAnastasyaAccolades extends Condition {
     getData(settings) {
         const result = {
             settings: {},
@@ -244,79 +248,52 @@ class ConditionAnastasyaAccoladesSelf extends Condition {
             return result;
         }
 
+        const receiver = receiverSettings(settings);
+        const isSelf = receiver === settings || receiver.char_id === settings.char_id;
+        const isReceiverCryo = receiver.char_element === 'cryo';
         const c1 = (settings.char_constellation || 0) >= 1;
         const c4Mult = (settings.char_constellation || 0) >= 4 ? C4AccoladesMultiplier : 1;
         const sealing = settings[sealingName] || '';
 
-        const others = [
-            settings.resonance_element_1,
-            settings.resonance_element_2,
-            settings.resonance_element_3,
-        ].filter(Boolean);
+        const others = teammateElements(settings);
         const partySize = 1 + others.length;
-        const otherCryo = others.filter((el) => el === 'cryo').length;
-        const otherNonCryo = others.length - otherCryo;
 
-        if (sealing === 'self_sealed') {
-            if (c1) {
+        if (isSelf) {
+            const otherCryo = others.filter((el) => el === 'cryo').length;
+            const otherNonCryo = others.length - otherCryo;
+
+            if (sealing === 'self_sealed') {
+                if (c1) {
+                    result.stats.add('crit_dmg', A1BaseCritDmg * c4Mult);
+                    result.stats.add('atk_percent', C1CryoAtkPercent * c4Mult);
+                }
+            } else if (sealing === 'others_sealed') {
+                result.stats.add('crit_dmg', A1BaseCritDmg * partySize * c4Mult);
+                if (c1) {
+                    result.stats.add('atk_percent', C1CryoAtkPercent * (1 + otherCryo) * c4Mult);
+                    result.stats.add('mastery', C1OtherMastery * otherNonCryo * c4Mult);
+                }
+            } else {
                 result.stats.add('crit_dmg', A1BaseCritDmg * c4Mult);
-                result.stats.add('atk_percent', C1CryoAtkPercent * c4Mult);
+                if (c1) {
+                    result.stats.add('atk_percent', C1CryoAtkPercent * c4Mult);
+                }
             }
-        } else if (sealing === 'others_sealed') {
-            result.stats.add('crit_dmg', A1BaseCritDmg * partySize * c4Mult);
-            if (c1) {
-                result.stats.add('atk_percent', C1CryoAtkPercent * (1 + otherCryo) * c4Mult);
-                result.stats.add('mastery', C1OtherMastery * otherNonCryo * c4Mult);
-            }
-        } else {
-            result.stats.add('crit_dmg', A1BaseCritDmg * c4Mult);
-            if (c1) {
-                result.stats.add('atk_percent', C1CryoAtkPercent * c4Mult);
-            }
-        }
-
-        return result;
-    }
-}
-
-class ConditionAnastasyaAccoladesParty extends Condition {
-    getData(settings) {
-        const result = {
-            settings: {},
-            stats: new Stats(),
-        };
-        if (!this.isActive(settings)) {
-            return result;
-        }
-
-        const c1 = Boolean(settings['party.anastasya_constellation_1']);
-        const c4Mult = settings['party.anastasya_constellation_4'] ? C4AccoladesMultiplier : 1;
-        const sealing = settings['party.anastasya_sealing_state'] || '';
-        const isTargetCryo = settings.char_element === 'cryo';
-
-        const teammates = [
-            settings.resonance_element_1,
-            settings.resonance_element_2,
-            settings.resonance_element_3,
-        ].filter(Boolean);
-        // At least 2 members exist in party when Anastasya's party buff is active.
-        const partySize = Math.max(2, 1 + teammates.length);
-
-        if (sealing === 'anastasya_sealed') {
+        } else if (sealing === 'self_sealed') {
             const unsealed = Math.max(1, partySize - 1);
             const shareBonus = c1 ? C1CasterShareMultiplier : 1;
             result.stats.add('crit_dmg', (A1BaseCritDmg + (A1BaseCritDmg * shareBonus) / unsealed) * c4Mult);
             if (c1) {
                 const atkShare = (C1CryoAtkPercent * shareBonus) / unsealed;
-                result.stats.add('atk_percent', ((isTargetCryo ? C1CryoAtkPercent : 0) + atkShare) * c4Mult);
-                if (!isTargetCryo) {
+                result.stats.add('atk_percent', ((isReceiverCryo ? C1CryoAtkPercent : 0) + atkShare) * c4Mult);
+                if (!isReceiverCryo) {
                     result.stats.add('mastery', C1OtherMastery * c4Mult);
                 }
             }
-        } else if (sealing === 'self_sealed') {
+        } else if (sealing === 'others_sealed') {
             if (c1) {
                 result.stats.add('crit_dmg', A1BaseCritDmg * c4Mult);
-                if (isTargetCryo) {
+                if (isReceiverCryo) {
                     result.stats.add('atk_percent', C1CryoAtkPercent * c4Mult);
                 } else {
                     result.stats.add('mastery', C1OtherMastery * c4Mult);
@@ -325,7 +302,7 @@ class ConditionAnastasyaAccoladesParty extends Condition {
         } else {
             result.stats.add('crit_dmg', A1BaseCritDmg * c4Mult);
             if (c1) {
-                if (isTargetCryo) {
+                if (isReceiverCryo) {
                     result.stats.add('atk_percent', C1CryoAtkPercent * c4Mult);
                 } else {
                     result.stats.add('mastery', C1OtherMastery * c4Mult);
@@ -337,7 +314,11 @@ class ConditionAnastasyaAccoladesParty extends Condition {
     }
 }
 
+// Stellar Jubilee: Immaculate Return — TEAM base Stellar Glimmer bonus from
+// Anastasya's total ATK (0.7% per 100 ATK, cap 14%).
 const jubileeBasePost = new PostEffectStatsAtk({
+    receivers: RECEIVERS.TEAM,
+    reads: CHANNELS.TOTAL,
     percent: new StatTable('stellarglimmer_multi', [JubileeBasePer100Atk / 100]),
     statCap: new ValueTable([JubileeBaseCap]),
 });
@@ -805,6 +786,7 @@ export const Anastasya = new DbObjectChar({
     ],
     conditions: [
         new Condition({
+            receivers: RECEIVERS.TEAM,
             settings: {
                 allowed_stellarconduct: 1,
                 allowed_stellarswirl: 1,
@@ -816,7 +798,7 @@ export const Anastasya = new DbObjectChar({
             title: 'talent_name.radiance_stellarswirl',
             description: 'talent_descr.anastasya_immaculate_return',
             rotation: 'self',
-            condition: new ConditionNot([new ConditionBoolean({name: 'polestar_field'})]),
+            condition: new ConditionNot([new ConditionTeam({condition: new ConditionBoolean({name: 'polestar_field'})})]),
         }),
         new ConditionDropdown({
             name: blessingName,
@@ -846,6 +828,7 @@ export const Anastasya = new DbObjectChar({
         new ConditionAnastasyaLoveBurst({
             name: loveBurstName,
             serializeId: 3,
+            receivers: RECEIVERS.TEAM,
             title: 'talent_name.anastasya_to_the_new_world',
             description: 'talent_descr.anastasya_to_the_new_world',
             levelSetting: 'char_skill_burst',
@@ -893,14 +876,16 @@ export const Anastasya = new DbObjectChar({
                 new ConditionBoolean({name: accoladesName}),
             ]),
         }),
-        new ConditionAnastasyaAccoladesSelf({
+        new ConditionAnastasyaAccolades({
             isHidden: true,
+            receivers: RECEIVERS.TEAM,
             condition: new ConditionAnd([
                 new ConditionAscensionChar({ascension: 1}),
                 new ConditionBoolean({name: accoladesName}),
             ]),
         }),
         new ConditionStatic({
+            receivers: RECEIVERS.TEAM,
             title: 'talent_name.anastasya_lament_for_the_lost',
             description: 'talent_descr.anastasya_lament_for_the_lost',
             info: {ascension: 4},
@@ -931,10 +916,13 @@ export const Anastasya = new DbObjectChar({
             conditions: [
                 new Condition({
                     isHidden: true,
+                    receivers: RECEIVERS.TEAM,
                     stats: {
                         dmg_stellarglimmer_special: C2Elevation,
                     },
                 }),
+                // Game data: UNIQUE_Avatar_Anastasya_Constellation_2_MercyTeamBuff
+                // uses ModifyNewElementReactionDamageMixin (hit-time CRIT DMG).
                 new ConditionBoolean({
                     name: c2Name,
                     serializeId: 6,
@@ -944,6 +932,8 @@ export const Anastasya = new DbObjectChar({
                 }),
                 new Condition({
                     isHidden: true,
+                    receivers: RECEIVERS.TEAM,
+                    dynamic: true,
                     stats: {
                         crit_dmg_stellarglimmer: C2LoveCritDmg,
                     },
@@ -991,6 +981,7 @@ export const Anastasya = new DbObjectChar({
                 }),
                 new Condition({
                     isHidden: true,
+                    receivers: RECEIVERS.TEAM,
                     stats: {
                         dmg_stellarglimmer_special: C6LoveElevation,
                     },
@@ -1012,162 +1003,18 @@ export const Anastasya = new DbObjectChar({
             ],
         },
     ]),
-    partyData: {
-        loadStats: {
-            stats: ['atk_total'],
-            settings: ['char_skill_burst'],
-        },
-        conditions: [
-            new Condition({
-                settings: {
-                    allowed_stellarconduct: 1,
-                    allowed_stellarswirl: 1,
-                },
-            }),
-            new ConditionNumber({
-                name: 'anastasya_atk_total',
-                serializeId: 1,
-                title: 'talent_name.stats_total_atk',
-                partyStat: 'atk_total',
-                max: 10000,
-            }),
-            new ConditionNumberTalent({
-                name: 'anastasya_char_skill_burst',
-                serializeId: 2,
-                title: 'talent_name.stats_level_burst',
-                partySetting: 'char_skill_burst',
-            }),
-            new ConditionBoolean({
-                name: 'party.anastasya_constellation_3',
-                serializeId: 10,
-                title: 'talent_name.anastasya_to_white_nights_set_our_grief_afire',
-                description: 'talent_descr.char_constellation_burst',
-                info: {constellation: 3},
-                settings: {
-                    anastasya_char_skill_burst_bonus: 3,
-                },
-            }),
-            new ConditionStatic({
-                title: 'talent_name.anastasya_immaculate_return',
-                description: 'talent_descr.anastasya_immaculate_return',
-            }),
-            new ConditionBooleanLevels({
-                name: 'party.anastasya_to_the_new_world',
-                serializeId: 3,
-                title: 'talent_name.anastasya_to_the_new_world',
-                description: 'talent_descr.anastasya_to_the_new_world',
-                levelSetting: 'anastasya_char_skill_burst',
-                rotation: 'party',
-                stats: [
-                    Talents.getAlias('burst.anastasya_to_the_new_world_dmg_bonus', 'dmg_stellarglimmer'),
-                ],
-            }),
-            new ConditionBoolean({
-                name: 'party.anastasya_accolades',
-                serializeId: 4,
-                title: 'talent_name.anastasya_the_radiant_reign_of_night',
-                description: 'talent_descr.anastasya_the_radiant_reign_of_night',
-                info: {ascension: 1},
-                rotation: 'party',
-            }),
-            new ConditionDropdown({
-                name: 'party.anastasya_sealing_state',
-                serializeId: 5,
-                title: 'talent_name.anastasya_sealing_state',
-                description: 'talent_descr.n11490002',
-                info: {ascension: 1},
-                rotation: 'party',
-                dropdownClass: 'medium-text',
-                separateControlLine: true,
-                hideInactive: true,
-                values: [
-                    {
-                        title_str: 'talent_name.anastasya_sealing_anastasya',
-                        value: 'anastasya_sealed',
-                        serializeId: 1,
-                        conditions: [],
-                    },
-                    {
-                        title_str: 'talent_name.anastasya_sealing_self',
-                        value: 'self_sealed',
-                        serializeId: 2,
-                        conditions: [],
-                    },
-                ],
-                condition: new ConditionBoolean({name: 'party.anastasya_accolades'}),
-            }),
-            new ConditionAnastasyaAccoladesParty({
-                isHidden: true,
-                condition: new ConditionBoolean({name: 'party.anastasya_accolades'}),
-            }),
-            new ConditionBoolean({
-                name: 'party.anastasya_lament_for_the_lost',
-                serializeId: 6,
-                title: 'talent_name.anastasya_lament_for_the_lost',
-                description: 'talent_descr.anastasya_lament_for_the_lost',
-                info: {ascension: 4},
-                rotation: 'party',
-                settings: {
-                    stellarswirl_base_factor_bonus: A4StellarSwirlBaseFactorBonus,
-                    stellarswirl_vortex_min_level: 2,
-                },
-            }),
-            new ConditionBoolean({
-                name: 'party.anastasya_constellation_1',
-                serializeId: 7,
-                title: 'talent_name.anastasya_to_years_past_to_hearts_still_alight',
-                description: 'talent_descr.anastasya_to_years_past_to_hearts_still_alight',
-                info: {constellation: 1},
-                rotation: 'party',
-            }),
-            new ConditionBoolean({
-                name: 'party.anastasya_constellation_2',
-                serializeId: 8,
-                title: 'talent_name.anastasya_to_winter_all_who_taste_its_bite',
-                description: 'talent_descr.anastasya_to_winter_all_who_taste_its_bite',
-                info: {constellation: 2},
-                rotation: 'party',
-                stats: {
-                    dmg_stellarglimmer_special: C2Elevation,
-                },
-            }),
-            new ConditionBoolean({
-                name: 'party.anastasya_c2_love',
-                serializeId: 9,
-                title: 'talent_name.anastasya_blessing_love',
-                description: 'talent_descr.anastasya_to_winter_all_who_taste_its_bite',
-                info: {constellation: 2},
-                rotation: 'party',
-                stats: {
-                    crit_dmg_stellarglimmer: C2LoveCritDmg,
-                },
-            }),
-            new ConditionBoolean({
-                name: 'party.anastasya_constellation_4',
-                serializeId: 11,
-                title: 'talent_name.anastasya_to_tyrants_sing_the_rebels_choir',
-                description: 'talent_descr.anastasya_to_tyrants_sing_the_rebels_choir',
-                info: {constellation: 4},
-                rotation: 'party',
-            }),
-            new ConditionBoolean({
-                name: 'party.anastasya_c6_love',
-                serializeId: 12,
-                title: 'talent_name.anastasya_look_up_a_dawn_unstained_shall_rise',
-                description: 'talent_descr.anastasya_look_up_a_dawn_unstained_shall_rise',
-                info: {constellation: 6},
-                rotation: 'party',
-                stats: {
-                    dmg_stellarglimmer_special: C6LoveElevation,
-                },
-            }),
-        ],
-        postEffects: [
-            new PostEffectStats({
-                from: 'anastasya_atk_total',
-                percent: new StatTable('stellarglimmer_multi', [JubileeBasePer100Atk / 100]),
-                statCap: new ValueTable([JubileeBaseCap]),
-            }),
-        ],
-    },
+    retiredParty: [
+        [1, 'number'],
+        [2, 'number'],
+        [3, 'checkbox'],
+        [4, 'checkbox'],
+        [5, 'dropdown'],
+        [6, 'checkbox'],
+        [7, 'checkbox'],
+        [8, 'checkbox'],
+        [9, 'checkbox'],
+        [10, 'checkbox'],
+        [11, 'checkbox'],
+        [12, 'checkbox'],
+    ],
 });

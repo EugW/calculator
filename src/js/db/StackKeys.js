@@ -43,6 +43,7 @@ export const STACK_KEYS = {
     angelos_heptades: 37,
     thrilling_tales: 38,
     key_of_khaj_nisut: 39,
+    torrents_of_spring: 40,
 };
 
 let keysById = {};

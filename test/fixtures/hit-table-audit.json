@@ -1,5 +1,7 @@
 {
  "unmapped": [
+  "Anastasya c6.p3 StarSuperconductorIceDamage",
+  "Anastasya c6.p3 StarSwirlIceDamage",
   "Clorinde s1.p8 NormalAttack_05",
   "Clorinde s1.p9 NormalAttack_05",
   "Freminet c1.p1 Elemental_Art",
@@ -27,6 +29,10 @@
   "Amber attack.second_aimed",
   "Amber attack.second_charged_aimed",
   "Amber skill.amber_explosion_dmg",
+  "Anastasya burst.anastasya_c6_doom_3_stellarconduct",
+  "Anastasya burst.anastasya_c6_doom_3_stellarswirl",
+  "Anastasya burst.anastasya_c6_triumph_stellarconduct",
+  "Anastasya burst.anastasya_c6_triumph_stellarswirl",
   "Ayaka burst.ayaka_add_bladestorm_dmg",
   "Ayaka burst.ayaka_add_slashing_dmg",
   "Beidou skill.beidou_damage_2_hit",

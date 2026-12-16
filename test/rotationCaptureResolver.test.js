@@ -159,6 +159,28 @@ describe('working out what the hits of a recording are', () => {
             contributors: [NICOLE, SANDRONE, 0],
         });
     });
+
+    test('modifier-triggered hits expose source ability hash and modifier name', () => {
+        const ANASTASYA = 10000149;
+        const ANA_ENTITY = 134217749;
+        const breakingDescender = nameHash('Avatar_Anastasya_Breaking_Descender');
+        const anaC6 = nameHash('Avatar_Anastasya_Constellation_6');
+        const resolved = resolveRecording(recording([
+            {entity: ANA_ENTITY, skills: [11492], abilities: [breakingDescender, anaC6]},
+        ], [
+            hit(ANA_ENTITY, {ability: breakingDescender, local: 98427}, {element: 'Cryo'}), // C6 Doom 3 SC (mod #15)
+            hit(ANA_ENTITY, {ability: breakingDescender, local: 98451}, {element: 'Cryo'}), // Normal Doom 3 SC (mod #18)
+            hit(ANA_ENTITY, {ability: anaC6, local: 100867}, {element: 'Cryo'}),            // C6 Triumph SC (mod #0)
+            hit(ANA_ENTITY, {ability: anaC6, local: 68099}, {element: 'Cryo'}),             // C6 Triumph SS (mod #0)
+        ]), table);
+
+        expect(resolved.events.map((ev) => [ev.ability, ev.modName, ev.talents, ev.tag])).toEqual([
+            [breakingDescender, 'Anastasya_Breaking_Descender03_C6_Damage', ['s3.p14'], 'StarSuperconductorIceDamage'],
+            [breakingDescender, 'Anastasya_Breaking_Descender03_Normal_Damage', ['s3.p14'], 'StarSuperconductorIceDamage'],
+            [anaC6, 'Avatar_Anastasya_Constellation_6_Mercy_Attack', ['c6.p3'], 'StarSuperconductorIceDamage'],
+            [anaC6, 'Avatar_Anastasya_Constellation_6_Mercy_Attack', ['c6.p3'], 'StarSwirlIceDamage'],
+        ]);
+    });
 });
 
 describe('importing a recording that says only what the game said', () => {

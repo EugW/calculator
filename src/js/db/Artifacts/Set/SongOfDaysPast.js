@@ -1,6 +1,9 @@
 import { ArtifactSet } from "../../../classes/ArtifactSet";
+import { ConditionAnd } from "../../../classes/Condition/And";
 import { ConditionBoolean } from "../../../classes/Condition/Boolean";
+import { ConditionOnField } from "../../../classes/Condition/Field";
 import { ConditionNumber } from "../../../classes/Condition/Number";
+import { ConditionReceiver } from "../../../classes/Condition/Receiver";
 import { ConditionStatic } from "../../../classes/Condition/Static";
 import { FeatureMultiplier } from "../../../classes/Feature2/Multiplier";
 import { FeatureMultiplierTarget } from "../../../classes/Feature2/Multiplier/Target";
@@ -66,7 +69,12 @@ export const SongOfDaysPast = new ArtifactSet({
                     target: new FeatureMultiplierTarget({
                         damageTypes: ['normal', 'charged', 'plunge', 'skill', 'burst'],
                     }),
-                    condition: new ConditionBoolean({name: 'set.song_of_days_past_4'}),
+                    condition: new ConditionAnd([
+                        new ConditionBoolean({name: 'set.song_of_days_past_4'}),
+                        new ConditionReceiver({
+                            condition: new ConditionOnField(),
+                        }),
+                    ]),
                 }),
             ],
         },

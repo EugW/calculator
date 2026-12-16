@@ -139,18 +139,31 @@ def is_action_list(value):
     )
 
 
+def is_predicate_list(key, value):
+    if 'predicate' in key.lower():
+        return True
+    return any(
+        isinstance(item, dict) and str(item.get('$type', '')).startswith('By')
+        for item in value
+    )
+
+
 def action_lists(node):
     """The lists of actions directly inside a mixin, in file order. Their keys
     are obfuscated in some dumps, so they are told by what they hold. A list
     of such lists (the actionQueues of a mixin) counts as its lists, one after
-    another."""
+    another. Predicate lists are skipped so dump key ordering cannot shift
+    mixin event-list indices."""
     lists = []
-    for value in node.values():
+    for (key, value) in node.items():
         if is_action_list(value):
-            lists.append(value)
+            if not is_predicate_list(key, value):
+                lists.append(value)
         elif isinstance(value, list) and any(is_action_list(item) for item in value):
             # An empty queue keeps its place in the numbering.
-            lists.extend(item for item in value if isinstance(item, list))
+            flattened = [x for item in value if isinstance(item, list) for x in item]
+            if not is_predicate_list(key, flattened):
+                lists.extend(item for item in value if isinstance(item, list))
     return lists
 
 
@@ -248,8 +261,65 @@ BUFF_ABILITY_PREFIXES = (
     'Weapon_',
     'Relic_',
     'TeamResonance_',
+    'TeamAbility_',
     'ActivityAbility_RoleCombat_OutsiderBuff',
 )
+
+
+def attack_app(info, specials=None):
+    """Elemental application metadata for an attackInfo, or None when it
+    cannot apply an elemental aura (elementDurability <= 0 or absent).
+
+    Returns:
+        1               applies on every hit (no attenuationTag)
+        attenuationTag  applies under the default attenuation group
+        [tag, group]    applies under a named custom attenuation group
+    """
+    prop = info.get('attackProperty')
+    if not isinstance(prop, dict):
+        return None
+    dur = prop.get('elementDurability')
+    if isinstance(dur, str) and specials:
+        dur = specials.get(dur.lstrip('%'))
+    if not isinstance(dur, (int, float)) or dur <= 0:
+        return None
+    att_tag = info.get('attenuationTag') or ''
+    att_group = info.get('attenuationGroup') or ''
+    if not att_tag:
+        return 1
+    if not att_group or att_group == 'default':
+        return att_tag
+    return [att_tag, att_group]
+
+
+def load_attenuations():
+    """{group: [resetCycle, durabilityBits]} from AttackAttenuationExcelConfigData."""
+    result = {}
+    for row in load_excel('AttackAttenuationExcelConfigData.json'):
+        group = row.get('group')
+        seq = row.get('durabilitySequence')
+        if not group or not isinstance(seq, list) or not seq:
+            continue
+        cycle = round(float(row.get('resetCycle') or 0), 4)
+        bits = ''.join('1' if (isinstance(v, (int, float)) and v > 0) else '0' for v in seq)
+        result[group] = [cycle, bits]
+    return result
+
+
+def used_attenuation_groups(avatars, abilities):
+    """Set of attenuation group names referenced by attacks in avatars/abilities."""
+    groups = {'default'}
+    for entry in (avatars or {}).values():
+        for attack in (entry.get('anim') or {}).values():
+            app = attack.get('app')
+            if isinstance(app, list) and len(app) >= 2:
+                groups.add(app[1])
+    for attacks in (abilities or {}).values():
+        for attack in (attacks or {}).values():
+            app = attack.get('app')
+            if isinstance(app, list) and len(app) >= 2:
+                groups.add(app[1])
+    return groups
 
 # Scene / reaction attack tags kept even when no talent parameter scales them
 # (mirrors TEAM_HITS and REACTION_HITS in src/js/classes/Importer/Capture.js).
@@ -344,6 +414,11 @@ def slim_table(table):
     }
     if table.get('modifiers'):
         slim['modifiers'] = table['modifiers']
+    if table.get('attenuations'):
+        used = used_attenuation_groups(slim_avatars, slim_abilities)
+        slim_att = {g: v for (g, v) in table['attenuations'].items() if g in used}
+        if slim_att:
+            slim['attenuations'] = slim_att
     slim['revision'] = table_revision(slim)
     return slim
 
@@ -359,6 +434,9 @@ def ability_attacks(ability, feeds, feeders=None):
         tags = further_tags(info)
         if tags:
             attack['tags'] = tags
+        app = attack_app(info, specials)
+        if app is not None:
+            attack['app'] = app
         return attack
 
     def scan(actions, kind, *position):
@@ -450,6 +528,9 @@ def anim_event_attacks(avatar_config, abilities, feeds, gadget_configs=None, ext
         ftags = further_tags(info)
         if ftags:
             record['tags'] = ftags
+        app = attack_app(info)
+        if app is not None:
+            record['app'] = app
         result[ability_hash(event_name)] = record
 
     if not gadget_configs:
@@ -527,6 +608,9 @@ def anim_event_attacks(avatar_config, abilities, feeds, gadget_configs=None, ext
                 record['tags'] = ftags
             if not record:
                 continue
+            app = attack_app(info)
+            if app is not None:
+                record['app'] = app
             gadget_candidates.setdefault(event_name, []).append(record)
 
     for (event_name, records) in gadget_candidates.items():
@@ -795,6 +879,10 @@ def build_table():
         if any(value in ability_table for value in hashes):
             gadgets[gadget_id] = hashes
 
+    all_attenuations = load_attenuations()
+    used_groups = used_attenuation_groups(avatars, ability_table)
+    attenuations = {g: all_attenuations[g] for g in sorted(used_groups) if g in all_attenuations}
+
     table = {
         'format': FORMAT,
         'version': VERSION,
@@ -804,6 +892,7 @@ def build_table():
         'gadgets': gadgets,
         'owners': owners,
         'modifiers': modifier_table,
+        'attenuations': attenuations,
         'scene': {
             key: [ability_hash(name) for name in names]
             for (key, names) in scene_abilities().items()

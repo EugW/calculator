@@ -25,10 +25,13 @@ ensureTestGlobals();
 
 const FILE = "solo.json";
 const RECORD = process.env.RECORD_BASELINE === "1";
+// Characters added after the frozen 7.2 pre-team baseline recording.
+const POST_BASELINE_CHARS = new Set(["Danica", "Anastasya"]);
 
 function buildDefinitions() {
     const result = [];
     for (const charKey of getCharKeys()) {
+        if (!RECORD && POST_BASELINE_CHARS.has(charKey)) continue;
         for (const constellation of [0, 6]) {
             const id = charKey + "_c" + constellation;
             result.push({id, charKey, constellation});

@@ -17,6 +17,7 @@ from hit_table import (
     ability_hash,
     ability_modifiers,
     anim_event_attacks,
+    attack_app,
     block_labels,
     block_names,
     is_buff_ability,
@@ -149,6 +150,34 @@ class AbilityAttackTests(unittest.TestCase):
             # The empty queue keeps its number.
             local_id(MODIFIER_MIXIN, 0, 0, 2, 1): {'tag': 'Second'},
         })
+
+    def test_predicate_lists_in_a_mixin_do_not_shift_action_list_numbers(self):
+        # Release dumps sort mixin keys alphabetically (`actionQueues` before
+        # `predicates`), while beta dumps keep C# field order (`predicates`
+        # before `actionQueues`). Predicate lists (named or obfuscated `By*`)
+        # must never take an event-list index.
+        ability_pred_first = {
+            'abilityName': 'Avatar_Test_Skill',
+            'abilitySpecials': {'Damage_1': 0.0},
+            'modifiers': {'Strike': {'modifierMixins': [{
+                '$type': 'DoActionByTargetsCountMixin',
+                'predicates': [{'$type': 'ByEntityTypes', 'entityTypes': ['Monster']}],
+                'OBFPREDKEY': [{'$type': 'ByTargetIsSelf'}],
+                'actionQueues': [[attack('Hit', {'damagePercentage': 'Damage_1'})]],
+            }]}},
+        }
+        ability_pred_last = {
+            'abilityName': 'Avatar_Test_Skill',
+            'abilitySpecials': {'Damage_1': 0.0},
+            'modifiers': {'Strike': {'modifierMixins': [{
+                '$type': 'DoActionByTargetsCountMixin',
+                'actionQueues': [[attack('Hit', {'damagePercentage': 'Damage_1'})]],
+                'predicates': [{'$type': 'ByEntityTypes', 'entityTypes': ['Monster']}],
+            }]}},
+        }
+        expected = {local_id(MODIFIER_MIXIN, 0, 0, 0, 1): {'tag': 'Hit', 'talents': ['s2.p1']}}
+        self.assertEqual(ability_attacks(ability_pred_first, self.FEEDS), expected)
+        self.assertEqual(ability_attacks(ability_pred_last, self.FEEDS), expected)
 
     def test_a_mixin_that_deals_a_hit_itself_has_no_list_and_no_action(self):
         # The shock of electrified water, as recorded (7.2): the second mixin
@@ -373,6 +402,7 @@ class ModifierAndSlimTests(unittest.TestCase):
         self.assertTrue(is_buff_ability('Weapon_Sword_Deshret', owned, feeds))
         self.assertTrue(is_buff_ability('Relic_6.6_Nicole', owned, feeds))
         self.assertTrue(is_buff_ability('TeamResonance_Fire', owned, feeds))
+        self.assertTrue(is_buff_ability('TeamAbility_StarSuperconductor', owned, feeds))
         self.assertTrue(is_buff_ability('CustomOwnedAbility', owned, feeds))
         self.assertTrue(is_buff_ability('FedAbility', owned, feeds))
         self.assertFalse(is_buff_ability('Monster_Hilichurl_Attack', owned, feeds))
@@ -421,6 +451,40 @@ class ModifierAndSlimTests(unittest.TestCase):
         self.assertNotIn(49999999, slim['gadgets'])
         self.assertEqual(slim['modifiers'], {player_ab: ['Buff_A', 'Buff_B']})
         self.assertEqual(slim['revision'], table_revision(slim))
+
+    def test_attack_app_and_slim_table_attenuations(self):
+        self.assertIsNone(attack_app({'attackProperty': {}}))
+        self.assertIsNone(attack_app({'attackProperty': {'elementDurability': 0}}))
+        self.assertEqual(attack_app({'attackProperty': {'elementDurability': 25}}), 1)
+        self.assertEqual(
+            attack_app({'attenuationTag': 'NormalAttack', 'attenuationGroup': 'default', 'attackProperty': {'elementDurability': 25}}),
+            'NormalAttack',
+        )
+        self.assertEqual(
+            attack_app({'attenuationTag': 'DuoDance', 'attenuationGroup': 'Odette_Duo', 'attackProperty': {'elementDurability': 25}}),
+            ['DuoDance', 'Odette_Duo'],
+        )
+        player_ab = ability_hash('Avatar_Odette_E')
+        monster_ab = ability_hash('Monster_Slime_E')
+        slim = slim_table({
+            'format': 'gi-hit-table',
+            'version': 1,
+            'avatars': {},
+            'skills': {},
+            'abilities': {
+                player_ab: {1553: {'tag': 'Elemental_Art', 'talents': ['s2.p1'], 'app': ['DuoDance', 'Odette_Duo']}},
+                monster_ab: {529: {'tag': 'Monster_Melee', 'app': ['SlimeTag', 'Monster_Group']}},
+            },
+            'gadgets': {},
+            'owners': {},
+            'attenuations': {
+                'default': [2.5, '100100'],
+                'Odette_Duo': [3.0, '1000'],
+                'Monster_Group': [1.0, '10'],
+            },
+            'scene': {'elements': [], 'level': []},
+        })
+        self.assertEqual(slim['attenuations'], {'default': [2.5, '100100'], 'Odette_Duo': [3.0, '1000']})
 
 
 if __name__ == '__main__':
