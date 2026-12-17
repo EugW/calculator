@@ -24,6 +24,7 @@ import {
     createOptimizationPlanConstraints,
 } from "./OptimizationPlan";
 import { compileOptimizationPlanCPU } from "./OptimizationPlanCPU";
+import { ROTATION_SELF, ROTATION_TEAM } from "./RotationCompiler";
 
 const DYNAMIC_STATS = ['crit_value'];
 
@@ -522,6 +523,21 @@ export class ArtifactsSuggest {
      * combination violates complete-set/stat constraints or has no variation
      */
     evaluateArtifactCombination(artifacts, transientArtifact = null) {
+        const input = this.combinationInput(artifacts, transientArtifact);
+        return input && this.cpuOptimizationProgram.evaluate(input.variationId, input.stats);
+    }
+
+    // Score the winners in double precision for all three display columns.
+    // The worker already compiled this rotation for each reachable set variant.
+    rotationResult(artifacts) {
+        if (this.featureName !== ROTATION_TEAM && this.featureName !== ROTATION_SELF) return;
+        const input = this.combinationInput(artifacts);
+        if (!input) return;
+        const [normal, crit, average] = this.featureVariants[input.variationId].execute(input);
+        if ([normal, crit, average].every(Number.isFinite)) return {normal, crit, average};
+    }
+
+    combinationInput(artifacts, transientArtifact = null) {
         if (
             !this.cpuOptimizationProgram ||
             !this.buildData ||
@@ -597,7 +613,7 @@ export class ArtifactsSuggest {
             }
         }
 
-        return this.cpuOptimizationProgram.evaluate(variationId, artStats);
+        return {variationId, stats: artStats};
     }
 
     /**

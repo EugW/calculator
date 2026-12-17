@@ -33,6 +33,7 @@ export function artifactSuggestResultBuild(snapshot, result) {
     member.suggesterWorkerValue = result.value;
     member.suggesterWorkerFeature = snapshot.feature;
     member.suggesterWorkerFeatureType = snapshot.featureType;
+    member.suggesterRotationResult = result.rotationResult;
     return member;
 }
 

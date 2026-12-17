@@ -199,18 +199,29 @@ test('applying a result keeps the other results applicable until the context cha
     expect(view.resultsAreStale()).toBe(true);
 });
 
-test('re-rendering the result list does not recompute its frozen rows', () => {
-    const items = [1, 2, 3].map(() => ({calcFeatures: jest.fn(() => ({'burst.dmg': {}})), getArtifacts: () => ({})}));
-    const renderRows = () => {
-        const list = SuggestResult({result: {feature: 'burst.dmg', items}, otherFeatures: [], savedHashes: {}});
+test('frozen rows reuse the prepared rotation and evaluate only new columns on demand', () => {
+    const items = [1, 2, 3].map(() => ({
+        suggesterWorkerFeature: 'rotation.total',
+        suggesterRotationResult: {normal: 1, crit: 3, average: 2},
+        getFeatureResultByName: jest.fn(() => ({})),
+        getArtifacts: () => ({}),
+    }));
+    const renderRows = (otherFeatures = []) => {
+        const list = SuggestResult({result: {feature: 'rotation.total', items}, otherFeatures, savedHashes: {}});
         for (const row of elements(list, node => items.includes(node.props.item))) {
             elements(new row.type(row.props).render(), node => node.type.name === 'SuggesterFeatures')
-                .forEach(node => node.type(node.props));
+                .forEach(node => {
+                    const values = elements(node.type(node.props), child => child.type.name === 'SuggesterFeaturesValues');
+                    expect(values[0].props.item).toBe(row.props.item.suggesterRotationResult);
+                    expect(values[0].props.base).toBe(items[0].suggesterRotationResult);
+                });
         }
     };
     renderRows();
-    renderRows();
-    for (const item of items) expect(item.calcFeatures).toHaveBeenCalledTimes(1);
+    for (const item of items) expect(item.getFeatureResultByName).not.toHaveBeenCalled();
+    renderRows(['burst.dmg']);
+    renderRows(['burst.dmg']);
+    for (const item of items) expect(item.getFeatureResultByName.mock.calls).toEqual([['burst.dmg']]);
 });
 
 test('the mismatch dialog shows the compared pieces and exclusions and delegates each choice separately', () => {
