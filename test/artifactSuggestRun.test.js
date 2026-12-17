@@ -1,5 +1,6 @@
 import { Artifact } from '../src/js/classes/Artifact';
 import { ArtifactsSuggest } from '../src/js/classes/ArtifactsSuggest';
+import { Rotation } from '../src/js/classes/Rotation';
 import { Team, deserializeWorkerMember } from '../src/js/classes/Team';
 import { captureArtifactSuggestRun, artifactSuggestRunKey, artifactSuggestResultBuild, equipArtifactPieces } from '../src/js/classes/ArtifactSuggestRun';
 import { DB } from '../src/js/db/DB';
@@ -114,6 +115,36 @@ test('reconstructing and applying a loadout retains Nightsoul member state acros
     member.clearArtifacts();
     expect(member.artifacts.getSettings()).not.toHaveProperty('common.nightsoul_blessing_state');
     expect(member.artifacts.getProfileSettings()).toEqual({accumulated_healing: 0});
+});
+
+test('the worker sends the complete rotation result separately from its ranking score', async () => {
+    const {member, team, input} = setup();
+    team.setRotation(new Rotation({items: [
+        {type: 'feature', charId: member.char.getId(), feature: 'burst.burst_dmg', count: 1, reaction: 0},
+    ]}));
+    const snapshot = captureArtifactSuggestRun({...input, feature: 'rotation.total', featureType: 'crit'});
+    const previous = global.self;
+    const messages = [];
+    try {
+        global.self = {postMessage: message => messages.push(message)};
+        require('../src/js/workers/ArtifactsSuggest');
+        await self.onmessage({data: {
+            calcset: snapshot.build, artifacts: snapshot.inventory, settings: snapshot.settings,
+            feature: snapshot.feature, featureType: snapshot.featureType, limit: 1, useGPU: false,
+        }});
+    } finally {
+        global.self = previous;
+    }
+
+    const response = messages.at(-1);
+    expect(response.error).toBeUndefined();
+    const [row] = response.result;
+    const result = artifactSuggestResultBuild(snapshot, {...row, artifacts: row.artifacts.map(a => Artifact.deserialize(a))});
+    const direct = result.getFeatureResultByName(snapshot.feature);
+    expect(result.suggesterWorkerValue).toBeCloseTo(direct.crit, 7);
+    for (const field of ['normal', 'crit', 'average']) {
+        expect(result.suggesterRotationResult[field]).toBeCloseTo(direct[field], 7);
+    }
 });
 
 test('a CPU optimizer result scores identically when rebuilt and equipped without writing profile settings', () => {

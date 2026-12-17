@@ -2,7 +2,7 @@ import { Artifact } from "../src/js/classes/Artifact";
 import { ArtifactsSuggest } from "../src/js/classes/ArtifactsSuggest";
 import { Condition } from "../src/js/classes/Condition";
 import { Rotation } from "../src/js/classes/Rotation";
-import { ROTATION_TEAM } from "../src/js/classes/RotationCompiler";
+import { ROTATION_SELF, ROTATION_TEAM } from "../src/js/classes/RotationCompiler";
 import { Team } from "../src/js/classes/Team";
 import { DB } from "../src/js/db/DB";
 import { ensureDawnNavigator } from "./support/gpuNode";
@@ -110,6 +110,22 @@ const NOBLESSE_CASES = [
 ];
 
 describe("a set control a rotation step changes", () => {
+    test.each([ROTATION_TEAM, ROTATION_SELF])('%s result columns match freshly equipped builds', featureName => {
+        const member = noblesse(false, 1);
+        const pieces = pool(['NoblesseOblige', 'GladiatorFinale']);
+        const optimizer = suggest(member, featureName, pieces);
+        for (const set of ['NoblesseOblige', 'GladiatorFinale']) {
+            const artifacts = SLOTS.map(slot => pieces.find(art => art.slot === slot && art.set === set));
+            const build = member.clone();
+            build.replaceArtifacts(artifacts);
+            const expected = build.getFeatureResultByName(featureName);
+            const result = optimizer.rotationResult(artifacts);
+            for (const field of ['normal', 'crit', 'average']) {
+                expect(result[field]).toBeCloseTo(expected[field], 7);
+            }
+        }
+    });
+
     test.each(NOBLESSE_CASES)("%s scores as the calculator does", (label, profileValue, stepValue) => {
         const bennett = noblesse(profileValue, stepValue);
         const results = suggest(bennett, ROTATION_TEAM, pool(['NoblesseOblige', 'GladiatorFinale'])).getResult(() => {});

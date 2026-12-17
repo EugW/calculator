@@ -15,17 +15,21 @@ import { FeatureTableValues } from "./FeatureTable";
 import { FeatureName } from "./FeatureName";
 import { getFeatureTitleInfo } from "../FeatureTitle";
 
-// A row is the frozen build of a finished run: its features are computed
-// once, not on every refresh of the tab.
+// Each row is a frozen build. Only resolve the columns the user requested:
+// calculating every feature would compile the entire team rotation per row.
 const rowFeatures = new WeakMap();
 
-function featuresOf(item) {
+function featureOf(item, name) {
     let features = rowFeatures.get(item);
     if (!features) {
-        features = item.calcFeatures();
+        features = new Map();
+        if (item.suggesterRotationResult) {
+            features.set(item.suggesterWorkerFeature, item.suggesterRotationResult);
+        }
         rowFeatures.set(item, features);
     }
-    return features;
+    if (!features.has(name)) features.set(name, item.getFeatureResultByName(name));
+    return features.get(name);
 }
 
 export function SuggestResult(props) {
@@ -41,7 +45,7 @@ export function SuggestResult(props) {
     let lines = [];
     let index = 0;
     let maxItem = props.result.items[0];
-    let maxFeatures = featuresOf(maxItem);
+    let maxFeature = featureOf(maxItem, props.result.feature);
 
     for (let item of props.result.items) {
         index++;
@@ -51,7 +55,7 @@ export function SuggestResult(props) {
                 mainFeature={props.result.feature}
                 otherFeatures={props.otherFeatures}
                 item={item}
-                maxFeatures={maxFeatures}
+                maxFeature={maxFeature}
                 even={index % 2 == 0}
                 onApply={props.onApply}
                 stale={props.stale}
@@ -142,7 +146,7 @@ export class SuggestResultItem extends React.Component {
                     </div>
                     <SuggesterFeatures
                         item={this.props.item}
-                        maxFeatures={this.props.maxFeatures}
+                        maxFeature={this.props.maxFeature}
                         mainFeature={this.props.mainFeature}
                         otherFeatures={this.props.otherFeatures}
                         displayMode={this.props.displayMode}
@@ -174,7 +178,7 @@ function SuggestSetIcon(props) {
 
 function SuggesterFeatures(props) {
     let lang = new Lang();
-    let features = featuresOf(props.item);
+    let mainFeature = featureOf(props.item, props.mainFeature);
     let workerValues = {};
 
     if (props.showWorkerValues &&
@@ -186,34 +190,33 @@ function SuggesterFeatures(props) {
 
     let items = [];
     for (let feat of props.otherFeatures) {
-        if (feat == props.mainFeature || !features[feat]) {
-            continue;
-        }
-
-        let subTitleInfo = getFeatureTitleInfo(feat, features[feat], lang);
+        if (feat == props.mainFeature) continue;
+        const feature = featureOf(props.item, feat);
+        if (!feature) continue;
+        let subTitleInfo = getFeatureTitleInfo(feat, feature, lang);
         items.push(
             <div className="value-line sub" key={feat}>
                 <div className="value-name">
-                    <FeatureName text={subTitleInfo.text} isRawText={subTitleInfo.isRaw} result={features[feat]} />
+                    <FeatureName text={subTitleInfo.text} isRawText={subTitleInfo.isRaw} result={feature} />
                 </div>
                 <SuggesterFeaturesValues
-                    item={features[feat]}
+                    item={feature}
                 />
             </div>
         );
     }
 
-    let mainTitleInfo = getFeatureTitleInfo(props.mainFeature, features[props.mainFeature], lang);
+    let mainTitleInfo = getFeatureTitleInfo(props.mainFeature, mainFeature, lang);
 
     return (
         <div className="values">
             <div className="value-line">
                 <div className="value-name">
-                    <FeatureName text={mainTitleInfo.text} isRawText={mainTitleInfo.isRaw} result={features[props.mainFeature]} />
+                    <FeatureName text={mainTitleInfo.text} isRawText={mainTitleInfo.isRaw} result={mainFeature} />
                 </div>
                 <SuggesterFeaturesValues
-                    item={features[props.mainFeature]}
-                    base={props.maxFeatures[props.mainFeature]}
+                    item={mainFeature}
+                    base={props.maxFeature}
                     displayMode={props.displayMode}
                     workerValues={workerValues}
                 />

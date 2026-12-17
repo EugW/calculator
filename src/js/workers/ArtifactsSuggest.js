@@ -46,6 +46,8 @@ self.onmessage = async function(input) {
         }
 
         for (let item of results) {
+            const rotation = suggester.rotationResult(item.artifacts);
+            if (rotation) item.rotationResult = rotation;
             let arts = [];
             for (let art of item.artifacts) {
                 arts.push(art ? art.serialize() : null);
