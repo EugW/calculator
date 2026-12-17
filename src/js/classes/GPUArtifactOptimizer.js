@@ -283,8 +283,17 @@ export class GPUArtifactOptimizer {
         };
 
         stageStart = this.now();
-        this.pipeline = this.device.createComputePipeline(pipelineDescriptor);
-        profile.pipelineMode = 'sync';
+        // A synchronous handle can return while the driver is still compiling.
+        // Wait for readiness even when the reduction pipelines are cached.
+        if (this.device.createComputePipelineAsync) {
+            this.pipeline = await this.context.waitFor(
+                this.device.createComputePipelineAsync(pipelineDescriptor), prepared.device
+            );
+            profile.pipelineMode = 'async';
+        } else {
+            this.pipeline = this.device.createComputePipeline(pipelineDescriptor);
+            profile.pipelineMode = 'sync';
+        }
         profile.createPipelineMs = this.now() - stageStart;
         profile.totalMs = this.now() - prepareStart;
         this.prepared = prepared;
@@ -452,11 +461,6 @@ export class GPUArtifactOptimizer {
         inputs.validateSetBonusModel(setData, slots, variationSource);
         addStageTime('setModelValidationMs', stageStart);
 
-        if (callback) {
-            callback(0, totalCombinations, 0);
-        }
-        let lastProgressCallbackAt = this.now();
-
         // Compile the feature-independent reduction before allocating any
         // per-run buffers so a shader/pipeline failure cannot leak them.
         stageStart = this.now();
@@ -464,6 +468,10 @@ export class GPUArtifactOptimizer {
         profile.topKPipelineReused = topKPrepareProfile.reused;
         profile.topKPipelinePrepareMs = topKPrepareProfile.totalMs;
         addStageTime('topKPipelinePrepareMs', stageStart);
+
+        // Keep the UI in preparation until shader compilation has finished.
+        if (callback) callback(0, totalCombinations, 0);
+        let lastProgressCallbackAt = this.now();
 
         // Pre-build set ID mapping before any buffer encodes set names.
         stageStart = this.now();

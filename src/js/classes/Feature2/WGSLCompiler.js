@@ -106,6 +106,29 @@ fn eval_v${this.variationId}(stats: ptr<function, array<f32, ${statCount}>>) -> 
     }
 }
 
+// All variations use the same stat layout. Group by exact code after lowering
+// so the shader has one call site per body, while lookups keep their plan IDs.
+function emitVariationFunctions(prefix, statCount, returnType, bodies) {
+    const groups = new Map();
+    for (const [index, body] of bodies.entries()) {
+        if (!groups.has(body)) groups.set(body, []);
+        groups.get(body).push(index);
+    }
+
+    const functions = [];
+    const cases = [];
+    for (const [body, indices] of groups) {
+        const name = `${prefix}${indices[0]}`;
+        const selectors = indices.map(index => `${index}u`).join(', ');
+        functions.push(`
+fn ${name}(stats: ptr<function, array<f32, ${statCount}>>) -> ${returnType} {
+${body}
+}`);
+        cases.push(`        case ${selectors}: { return ${name}(stats); }`);
+    }
+    return {functions, cases};
+}
+
 /**
  * Compile multiple feature variations to a mega-kernel
  */
@@ -232,10 +255,8 @@ export class WGSLMegaKernelCompiler {
             this.statCount = 1;
         }
 
-        const functions = [];
-        const switchCases = [];
-        const constraintFunctions = [];
-        const constraintSwitchCases = [];
+        const objectiveBodies = [];
+        const constraintBodies = [];
         const variations = [...this.variations.values()]
             .sort((left, right) => left.index - right.index);
 
@@ -248,7 +269,7 @@ export class WGSLMegaKernelCompiler {
                 variableNames: new Map(),
             });
 
-            const bodyCode = variation.objectiveAst.compileWGSL(wgslOpts);
+            objectiveBodies[varIdx] = `    ${variation.objectiveAst.compileWGSL(wgslOpts)}`;
 
             // Build a fresh assignment tree from the CPU constraint metadata.
             // The companion function snapshots the exact lanes it writes,
@@ -281,28 +302,20 @@ export class WGSLMegaKernelCompiler {
                 return `    (*stats)[${index}u] = constraint_original_${index};`;
             }).join('\n');
 
-            functions.push(`
-fn eval_v${varIdx}(stats: ptr<function, array<f32, ${this.statCount}>>) -> vec3<f32> {
-    ${bodyCode}
-}`);
-
-            constraintFunctions.push(`
-fn check_stat_constraints_v${varIdx}(stats: ptr<function, array<f32, ${this.statCount}>>) -> bool {
-${constraintSaveCode}${constraintSaveCode ? '\n' : ''}
+            constraintBodies[varIdx] = `${constraintSaveCode}${constraintSaveCode ? '\n' : ''}
     ${constraintAssignCode}${constraintAssignCode ? ';' : ''}
     let constraint_accepted = check_stat_constraints(stats);
 ${constraintRestoreCode}${constraintRestoreCode ? '\n' : ''}
-    return constraint_accepted;
-}`);
-
-            switchCases.push(`        case ${varIdx}u: { return eval_v${varIdx}(stats); }`);
-            constraintSwitchCases.push(`        case ${varIdx}u: { return check_stat_constraints_v${varIdx}(stats); }`);
+    return constraint_accepted;`;
         }
 
+        // Different objectives can share a constraint check and vice versa.
+        const objectives = emitVariationFunctions('eval_v', this.statCount, 'vec3<f32>', objectiveBodies);
+        const constraints = emitVariationFunctions('check_stat_constraints_v', this.statCount, 'bool', constraintBodies);
         const dispatchSwitch = `
 fn dispatch_variation(variation: u32, stats: ptr<function, array<f32, ${this.statCount}>>) -> vec3<f32> {
     switch (variation) {
-${switchCases.join('\n')}
+${objectives.cases.join('\n')}
         default: {
             let invalid = bitcast<f32>(0x7fc00000u | (variation & 0x003fffffu));
             return vec3<f32>(invalid, invalid, invalid);
@@ -313,15 +326,15 @@ ${switchCases.join('\n')}
         const constraintDispatchSwitch = `
 fn dispatch_stat_constraints(variation: u32, stats: ptr<function, array<f32, ${this.statCount}>>) -> bool {
     switch (variation) {
-${constraintSwitchCases.join('\n')}
+${constraints.cases.join('\n')}
         default: { return false; }
     }
 }`;
 
         return {
-            functions,
+            functions: objectives.functions,
             dispatchSwitch,
-            constraintFunctions,
+            constraintFunctions: constraints.functions,
             constraintDispatchSwitch,
             statIndexMap: this.globalStatIndexMap,
             statCount: this.statCount,

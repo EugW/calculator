@@ -59,6 +59,30 @@ test('fused-only preparation and execution compile no normal evaluator or top-20
     expect(Object.isFrozen(fused.prepared.statIndexMap)).toBe(true);
 });
 
+test('GPU search reports progress only after shader and reduction preparation', async () => {
+    const {device} = makePreparedOptimizer();
+    const context = new GPUDeviceContext();
+    context.device = device;
+    const optimizer = new GPUArtifactOptimizer({context});
+    const compiling = deferred(), ready = deferred();
+    device.createComputePipelineAsync = jest.fn(() => {
+        compiling.resolve();
+        return ready.promise;
+    });
+    const progress = jest.fn(() => expect(optimizer.topKScorePipeline).toBeTruthy());
+    const search = optimizer.preparePipeline(source()).then(() =>
+        optimizer.optimize({...searchOptions(), callback: progress}));
+
+    await compiling.promise;
+    expect(optimizer.pipeline).toBeNull();
+    expect(progress).not.toHaveBeenCalled();
+    const pipeline = {};
+    ready.resolve(pipeline);
+    await search;
+    expect(optimizer.pipeline).toBe(pipeline);
+    expect(progress).toHaveBeenCalledWith(0, 1, 0);
+});
+
 test('normal and fused programs coexist without overwriting each other on one device', async () => {
     const {device} = makePreparedOptimizer();
     const context = new GPUDeviceContext();

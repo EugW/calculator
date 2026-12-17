@@ -37,6 +37,7 @@ export class SuggestProgressModal extends React.Component {
             total: 0,
             skipped: 0,
             isVisible: true,
+            useGPU: data.useGPU,
             threads: threads,
             started: performance.now(),
             error: null,
@@ -84,6 +85,9 @@ export class SuggestProgressModal extends React.Component {
 
     render() {
         let threads = [];
+        const {count, total, useGPU, error} = this.state;
+        const preparing = !total && !error;
+        const finishing = total > 0 && count === total && this.state.threads.every(thread => thread.total > 0);
 
         for (let data of this.state.threads) {
             let content;
@@ -105,8 +109,14 @@ export class SuggestProgressModal extends React.Component {
                 isVisible={this.state.isVisible}
                 title={lang.get('modal_window.suggest_artifact')}
             >
-                <ProgressBar count={this.state.count} total={this.state.total} />
-                <ElapsedTime started={this.state.started} />
+                {preparing && (
+                    <div className="preparing" role="status">
+                        {lang.get(useGPU ? 'artifacts_suggest.preparing_shaders' : 'artifacts_suggest.preparing')}
+                    </div>
+                )}
+                {total > 0 && <ProgressBar count={count} total={total} />}
+                {finishing && !error && <div role="status">{lang.get('artifacts_suggest.preparing_results')}</div>}
+                <ElapsedTime started={this.state.started} running={this.state.isVisible && !error} />
                 {this.state.error && (
                     <div className="error-message" style={{ color: '#ff6b6b', padding: '10px', background: 'rgba(255,107,107,0.1)', borderRadius: '4px', margin: '10px 0' }}>
                         <strong>Error:</strong> {this.state.error}
@@ -132,10 +142,19 @@ export class SuggestProgressModal extends React.Component {
 }
 
 
-function ElapsedTime(props) {
+function ElapsedTime({started, running}) {
+    // Shader preparation can take several seconds without a progress message.
+    const [now, setNow] = React.useState(() => performance.now());
+    React.useEffect(() => {
+        if (!running) return;
+        setNow(performance.now());
+        const timer = setInterval(() => setNow(performance.now()), 1000);
+        return () => clearInterval(timer);
+    }, [started, running]);
+
     return (
         <div className="info-line">
-            <span className="rem">{lang.get('artifacts_suggest.elapsed_time')}</span> {formatSeconds(performance.now() - props.started)}
+            <span className="rem">{lang.get('artifacts_suggest.elapsed_time')}</span> {formatSeconds(Math.max(0, now - started))}
         </div>
     );
 }

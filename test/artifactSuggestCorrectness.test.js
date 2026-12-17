@@ -60,6 +60,28 @@ function makeSuggester(build, artifacts, overrides = {}) {
     });
 }
 
+test.each([
+    [2, []],
+    [4, ['obsidiancodex2']],
+    [5, ['obsidiancodex2', 'obsidiancodex4']],
+])('an exclusive set limit of %i prunes only unreachable variations', (limit, expected) => {
+    const codex = makeArtifacts('ObsidianCodex');
+    const other = makeArtifacts();
+    const suggester = makeSuggester(makeBuild(), [...codex, ...other], {
+        settings: {setMaxValues: {ObsidianCodex: limit}},
+    });
+    suggester.prepare();
+
+    const ids = suggester.optimizationPlan.variations.map(v => v.id);
+    expect(ids).toContain('default');
+    expect(ids.filter(id => id.startsWith('obsidiancodex'))).toEqual(expected);
+
+    // Individual pieces remain available up to the exclusive limit.
+    const loadout = count => [...codex.slice(0, count), ...other.slice(count)];
+    expect(suggester.evaluateArtifactCombination(loadout(limit - 1))).toBeDefined();
+    expect(suggester.evaluateArtifactCombination(loadout(limit))).toBeUndefined();
+});
+
 test('post-effect stat closure follows dependencies through earlier priority groups only', () => {
     const masteryFromAtk = new CPostEffect([
         new CStat({stat: 'atk'}),

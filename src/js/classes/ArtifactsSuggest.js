@@ -234,7 +234,11 @@ export class ArtifactsSuggest {
         let variations = [];
 
         for (let setId of Object.keys(this.setData)) {
+            // Disabled bonuses impose an exclusive piece limit. Keep the pieces
+            // as candidates, but never compile a rotation for a rejected count.
+            const maxExclusive = this.settings.setMaxValues[setId] ?? Infinity;
             for (let pieces of Object.keys(this.setData[setId])) {
+                if (Number(pieces) >= maxExclusive) continue;
                 let data = this.setData[setId][pieces];
                 if (data.variation && !usedVariations[data.variation]) {
                     usedVariations[data.variation] = 1;

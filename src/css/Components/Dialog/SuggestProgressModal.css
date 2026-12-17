@@ -25,3 +25,30 @@
 .artifact-progress-modal .rem {
     color: #BEAEA9;
 }
+
+.artifact-progress-modal .preparing {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 24px;
+}
+
+.artifact-progress-modal .preparing::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    border: 2px solid #BEAEA9;
+    border-right-color: transparent;
+    border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .artifact-progress-modal .preparing::before {
+        animation: artifact-progress-spin 0.8s linear infinite;
+    }
+}
+
+@keyframes artifact-progress-spin {
+    to { transform: rotate(360deg); }
+}

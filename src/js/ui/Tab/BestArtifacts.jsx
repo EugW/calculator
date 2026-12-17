@@ -615,6 +615,7 @@ class BestArtifact extends React.Component {
 
         this.progressModal.show({
             threads: data.workers,
+            useGPU: this.state.gpuAvailable && this.state.useGPU,
             closeCallback: () => {
                 this.progressModal.hide();
                 this.factory.terminate();

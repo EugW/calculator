@@ -85,6 +85,27 @@ test('WGSL lowering uses plan indices for objective, constraints, and the expose
     );
 });
 
+test('WGSL shares identical objectives and constraints independently without renumbering variations', () => {
+    const compiler = new WGSLMegaKernelCompiler();
+    const effect = new CPostEffect([new CStat({stat: 'mastery'})], {stat: 'recharge', priority: 1});
+    compiler.addOptimizationPlan(plan([
+        variation({id: 'same-score', index: 2, objective: objectiveAst(10),
+            postEffects: [effect], constraintStats: ['mastery', 'recharge']}),
+        variation({id: 'default', index: 0, objective: objectiveAst(10)}),
+        variation({id: 'other', index: 1, objective: objectiveAst(20)}),
+    ]));
+
+    const kernel = compiler.getMegaKernel({});
+    expect([...compiler.buildVariationMap()]).toEqual([['default', 0], ['other', 1], ['same-score', 2]]);
+    expect(kernel.match(/fn eval_v\d+\(/g)).toHaveLength(2);
+    expect(kernel.match(/fn check_stat_constraints_v\d+\(/g)).toHaveLength(2);
+    expect(kernel).toContain('case 0u, 2u: { return eval_v0(stats); }');
+    expect(kernel).toContain('case 1u: { return eval_v1(stats); }');
+    expect(kernel).toContain('case 0u, 1u: { return check_stat_constraints_v0(stats); }');
+    expect(kernel).toContain('case 2u: { return check_stat_constraints_v2(stats); }');
+    expect(functionBody(kernel, 'check_stat_constraints_v2')).toContain('constraint_original_');
+});
+
 test('WGSL plan lowering has a canonical stat layout and does not mutate shared AST nodes', () => {
     const effectInput = new CStat({stat: 'z_input'});
     const effect = new CPostEffect([effectInput], {stat: 'm_target', priority: 2});
@@ -189,13 +210,12 @@ test('WGSL variable names are independent of AST allocation history and preserve
         expect(objective.compile({})).toBe(originalCPUCode);
         expect([first.name, second.name]).toEqual(variableNames[iteration]);
         expect(Function('stats', originalCPUCode)({})).toEqual([5, 3, 5]);
-        for (const name of ['eval_v0', 'eval_v1']) {
-            const body = functionBody(kernel, name);
-            expect(body).toContain('var local_0 = 2.0');
-            expect(body).toContain('var local_1 = 3.0');
-            expect(body).toContain('local_0 += local_1');
-            expect(body).toContain('return vec3<f32>(local_0, local_1, local_0)');
-        }
+        expect(kernel).toContain('case 0u, 1u: { return eval_v0(stats); }');
+        const body = functionBody(kernel, 'eval_v0');
+        expect(body).toContain('var local_0 = 2.0');
+        expect(body).toContain('var local_1 = 3.0');
+        expect(body).toContain('local_0 += local_1');
+        expect(body).toContain('return vec3<f32>(local_0, local_1, local_0)');
         expect(functionBody(kernel, 'check_stat_constraints_v0')).toContain('var local_0 =');
     }
     expect(variableNames[0]).not.toEqual(variableNames[1]);

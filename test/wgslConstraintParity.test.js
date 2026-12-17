@@ -129,10 +129,8 @@ test('WGSL constraint dispatch uses the same indices as objective dispatch', () 
     const objectiveDispatch = functionBody(kernel, 'dispatch_variation');
     const constraintDispatch = functionBody(kernel, 'dispatch_stat_constraints');
 
-    expect(objectiveDispatch).toContain('case 0u: { return eval_v0(stats); }');
-    expect(objectiveDispatch).toContain('case 1u: { return eval_v1(stats); }');
-    expect(constraintDispatch).toContain('case 0u: { return check_stat_constraints_v0(stats); }');
-    expect(constraintDispatch).toContain('case 1u: { return check_stat_constraints_v1(stats); }');
+    expect(objectiveDispatch).toContain('case 0u, 1u: { return eval_v0(stats); }');
+    expect(constraintDispatch).toContain('case 0u, 1u: { return check_stat_constraints_v0(stats); }');
 });
 
 test('Hu Tao active skill metadata compiles HP-dependent ATK constraint adjustment', () => {
