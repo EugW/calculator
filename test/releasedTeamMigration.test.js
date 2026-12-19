@@ -126,16 +126,28 @@ describe("a released link reproduces the released results", () => {
         // Nahida's old row had her C2 DEF reduction on and its CRIT part off.
         // The CRIT of Burning and the Bloom reactions is her second
         // constellation itself now, as the game has it: their CRIT values differ.
+        // Also, the frozen 7.2 fixture predates fixing Superconduct/Burning
+        // reaction bonus stats: Crimson Witch's +40% dmg_reaction_overloaded no
+        // longer leaks into Superconduct and its +40% dmg_reaction_burning now
+        // applies to Burning.
         const nahidaC2 = ['reaction.burgeon', 'reaction.burning'];
-        expect(compareFeatures(build, fixture.features, nahidaC2)).toEqual([]);
-        const features = build.getFeatures(build.getBuildData());
-        for (const name of nahidaC2) {
-            expect(features[name].normal).toBeCloseTo(fixture.features[name].normal, 6);
-            expect(features[name].crit).toBeCloseTo(fixture.features[name].normal * 2, 6);
-        }
+        const ignored = [...nahidaC2, 'reaction.superconduct'];
+        expect(compareFeatures(build, fixture.features, ignored)).toEqual([]);
+        const data = build.getBuildData();
+        data.applyPostEffects();
+        const em = data.stats.get('mastery_base') + data.stats.get('mastery');
+        const emBonus = (16 * em) / (em + 2000);
+        const features = build.getFeatures(data);
+        expect(features['reaction.burgeon'].normal).toBeCloseTo(fixture.features['reaction.burgeon'].normal, 6);
+        expect(features['reaction.burgeon'].crit).toBeCloseTo(features['reaction.burgeon'].normal * 2, 6);
+        const expectedBurning = fixture.features['reaction.burning'].normal * (1 + emBonus + 0.4) / (1 + emBonus);
+        expect(features['reaction.burning'].normal).toBeCloseTo(expectedBurning, 6);
+        expect(features['reaction.burning'].crit).toBeCloseTo(expectedBurning * 2, 6);
+        const expectedSuperconduct = fixture.features['reaction.superconduct'].normal * (1 + emBonus) / (1 + emBonus + 0.4);
+        expect(features['reaction.superconduct'].normal).toBeCloseTo(expectedSuperconduct, 6);
 
         const copy = Team.deserialize(team.serialize()).getMember(0);
-        expect(compareFeatures(copy, fixture.features, nahidaC2)).toEqual([]);
+        expect(compareFeatures(copy, fixture.features, ignored)).toEqual([]);
     });
 
     test("sandroneOdette: Odette's row gives the party its Marvelous Splendor and her C6", () => {
@@ -163,14 +175,26 @@ describe("a released link reproduces the released results", () => {
 
         // Stellar-Swirl as the team deals it is a feature of this version;
         // the released engine had the character's contributions only.
+        // Sandrone's 4pc Disenchantment in Deep Shadow (+80% Superconduct DMG)
+        // also now applies to regular Superconduct (ignored in the frozen 7.2
+        // fixture).
         const teamReactions = ['reaction.stellarswirl_anemo is new', 'reaction.stellarswirl_vortex_1 is new'];
-        expect(compareFeatures(build, fixture.features)).toEqual(teamReactions);
+        const fixedReactions = ['reaction.superconduct'];
+        expect(compareFeatures(build, fixture.features, fixedReactions)).toEqual(teamReactions);
         expect(build.getBuildData().settings.party_size).toBe(fixture.partySize);
-        const features = build.getFeatures(build.getBuildData());
+        const data = build.getBuildData();
+        data.applyPostEffects();
+        const em = data.stats.get('mastery_base') + data.stats.get('mastery');
+        const emBonus = (16 * em) / (em + 2000);
+        const features = build.getFeatures(data);
+        expect(features['reaction.superconduct'].normal).toBeCloseTo(
+            fixture.features['reaction.superconduct'].normal * (1 + emBonus + 0.8) / (1 + emBonus),
+            6,
+        );
         expect(features['burst.sandrone_convective_inhibition_ray_stellarconduct'].crit).toBeCloseTo(523017.7285, 3);
 
         const copy = Team.deserialize(team.serialize()).getMember(0);
-        expect(compareFeatures(copy, fixture.features)).toEqual(teamReactions);
+        expect(compareFeatures(copy, fixture.features, fixedReactions)).toEqual(teamReactions);
     });
 });
 

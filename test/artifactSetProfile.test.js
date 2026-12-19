@@ -178,7 +178,18 @@ describe("builds saved before profiles", () => {
         }
         // The fixture is older than the tables of the released 7.2, whose
         // fourth decimals differ here and there (support/baseline.js, REL_TOL).
-        expectFeatures(features(build), scenario.features[0], name, REL_TOL);
+        // Crimson Witch's +40% dmg_reaction_burning also now applies to Burning
+        // (ignored in the frozen pre-profile fixture).
+        const expected = Object.assign({}, scenario.features[0]);
+        const stats = finalStats(build);
+        const burningBonus = stats.get('dmg_reaction_burning');
+        if (burningBonus && expected['reaction.burning']) {
+            const em = stats.get('mastery_base') + stats.get('mastery');
+            const emBonus = (16 * em) / (em + 2000);
+            const scale = (1 + emBonus + burningBonus) / (1 + emBonus);
+            expected['reaction.burning'] = expected['reaction.burning'].map((value) => value * scale);
+        }
+        expectFeatures(features(build), expected, name, REL_TOL);
     });
 
     test("a worn control the old build did not hold was off, and stays off", () => {
