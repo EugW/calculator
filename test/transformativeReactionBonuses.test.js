@@ -3,6 +3,7 @@ import { BuildData } from "../src/js/classes/Build/Data";
 import { CalcSet } from "../src/js/classes/CalcSet";
 import { FeatureReactionBurning } from "../src/js/classes/Feature2/Reaction/Transformative/Burning";
 import { FeatureReactionSuperConduct } from "../src/js/classes/Feature2/Reaction/Transformative/SuperConduct";
+import { Team } from "../src/js/classes/Team";
 import { DB } from "../src/js/db/DB";
 import { Reactions } from "../src/js/db/Features/Reactions";
 import { reactionDamageValues } from "../src/js/db/generated/ElementScale";
@@ -10,6 +11,11 @@ import { reactionDamageValues } from "../src/js/db/generated/ElementScale";
 global.DB = DB;
 
 const reactionsByName = Object.fromEntries(Reactions.map((feature) => [feature.name, feature]));
+
+const DEFAULT_WEAPONS = {
+    sword: "DullBlade",
+    bow: "HuntersBow",
+};
 
 function makeFourPieceArtifacts(setKey) {
     return [
@@ -20,38 +26,49 @@ function makeFourPieceArtifacts(setKey) {
     ];
 }
 
-function makeBuild(charKey, opts = {}) {
+function makeMember(charKey, opts = {}) {
     const build = new CalcSet();
     const char = DB.Chars.get(charKey);
-    build.setChar(char);
-    build.setCharLevels({level: 90, ascension: 6, constellation: 0});
-    const defaultWeapons = {
-        sword: "DullBlade",
-        bow: "HuntersBow",
-    };
     const weaponType = char.getWeapon();
-    build.setWeapon(DB.Weapons.get(weaponType).get(defaultWeapons[weaponType]));
+
+    build.setChar(char);
+    build.setCharLevels({
+        level: opts.level ?? 90,
+        ascension: opts.ascension ?? 6,
+        constellation: opts.constellation ?? 0,
+    });
+    build.setWeapon(DB.Weapons.get(weaponType).get(DEFAULT_WEAPONS[weaponType]));
     build.setWeaponLevels({level: 1, ascension: 0, refine: 1});
-    build.setEnemy(DB.Enemies.getFirst().getFirst());
-    build.setEnemyLevels({level: 90});
 
     if (opts.setKey) {
         for (const art of makeFourPieceArtifacts(opts.setKey)) {
             build.setArtifact(art);
         }
     }
-    if (opts.partyChars) {
-        build.setPartyChars(opts.partyChars);
-    }
-    if (opts.buffsSettings) {
-        build.setBuffsSettings(opts.buffsSettings);
+    if (opts.charSettings) {
+        build.setCharSettings(opts.charSettings);
     }
 
     return build;
 }
 
-function calcReaction(build, name) {
-    const data = build.getBuildData();
+function makeTeamBuild(charKey, opts = {}) {
+    const member = makeMember(charKey, opts);
+    const team = Team.fromMember(member);
+    team.enemy.set(DB.Enemies.getFirst().getFirst());
+    team.enemy.setLevels({level: 90});
+
+    if (opts.teammates) {
+        opts.teammates.forEach((teammate, index) => {
+            team.setMember(index + 1, teammate);
+        });
+    }
+
+    return member;
+}
+
+function calcReaction(member, name) {
+    const data = member.view().getBuildData();
     data.applyPostEffects();
     return reactionsByName[name].getResult(data)["reaction." + name].normal;
 }
@@ -78,30 +95,43 @@ test("FeatureReactionSuperConduct reads dmg_reaction_superconduct rather than dm
 
 test("Disenchantment in Deep Shadow, Thundering Fury, Qiqi, and Diona buff regular Superconduct; Crimson Witch does not", () => {
     // Kaeya has 0 base EM and Cryo element; first enemy has 10% Cryo/Pyro RES.
-    const baseline = calcReaction(makeBuild("Kaeya"), "superconduct");
+    const baseline = calcReaction(makeTeamBuild("Kaeya"), "superconduct");
     const withDisenchantment = calcReaction(
-        makeBuild("Kaeya", {setKey: "DisenchantmentInDeepShadow"}),
+        makeTeamBuild("Kaeya", {setKey: "DisenchantmentInDeepShadow"}),
         "superconduct",
     );
     const withThunderingFury = calcReaction(
-        makeBuild("Kaeya", {setKey: "ThunderingFury"}),
+        makeTeamBuild("Kaeya", {setKey: "ThunderingFury"}),
         "superconduct",
     );
     const withCrimsonWitch = calcReaction(
-        makeBuild("Kaeya", {setKey: "CrimsonWitch"}),
+        makeTeamBuild("Kaeya", {setKey: "CrimsonWitch"}),
         "superconduct",
     );
-    const withQiqiParty = calcReaction(
-        makeBuild("Kaeya", {
-            partyChars: [DB.Chars.get("Qiqi").getId()],
-            buffsSettings: {"party.qiqi_herald_of_frost_radiance_stellarconduct": true},
+    const withQiqiTeammate = calcReaction(
+        makeTeamBuild("Kaeya", {
+            teammates: [
+                makeMember("Qiqi", {
+                    charSettings: {
+                        qiqi_radiance_stellarconduct: true,
+                        qiqi_herald_of_frost_radiance: true,
+                    },
+                }),
+            ],
         }),
         "superconduct",
     );
-    const withDionaParty = calcReaction(
-        makeBuild("Kaeya", {
-            partyChars: [DB.Chars.get("Diona").getId()],
-            buffsSettings: {"party.diona_cats_tail_radiance_stellarconduct": true},
+    const withDionaTeammate = calcReaction(
+        makeTeamBuild("Kaeya", {
+            teammates: [
+                makeMember("Diona", {
+                    constellation: 6,
+                    charSettings: {
+                        diona_radiance_stellarconduct: true,
+                        diona_cats_tail_radiance: true,
+                    },
+                }),
+            ],
         }),
         "superconduct",
     );
@@ -109,13 +139,13 @@ test("Disenchantment in Deep Shadow, Thundering Fury, Qiqi, and Diona buff regul
     expect(withDisenchantment).toBeCloseTo(baseline * 1.8, 5);
     expect(withThunderingFury).toBeCloseTo(baseline * 1.4, 5);
     expect(withCrimsonWitch).toBeCloseTo(baseline, 5);
-    expect(withQiqiParty).toBeCloseTo(baseline * 1.5, 5);
-    expect(withDionaParty).toBeCloseTo(baseline * 1.4, 5);
+    expect(withQiqiTeammate).toBeCloseTo(baseline * 1.5, 5);
+    expect(withDionaTeammate).toBeCloseTo(baseline * 1.4, 5);
 
     // Sanity check: Crimson Witch still buffs Overloaded by +40%.
-    const overloadedBase = calcReaction(makeBuild("Amber"), "overloaded");
+    const overloadedBase = calcReaction(makeTeamBuild("Amber"), "overloaded");
     const overloadedCrimson = calcReaction(
-        makeBuild("Amber", {setKey: "CrimsonWitch"}),
+        makeTeamBuild("Amber", {setKey: "CrimsonWitch"}),
         "overloaded",
     );
     expect(overloadedCrimson).toBeCloseTo(overloadedBase * 1.4, 5);
@@ -141,24 +171,28 @@ test("FeatureReactionBurning reads dmg_reaction_burning rather than dmg_reaction
     expect(withBloomBonus).toBeCloseTo(baseDamage, 5);
 
     // End-to-end check with Crimson Witch 4pc vs Flower of Paradise Lost 4pc.
-    const burningBase = calcReaction(makeBuild("Amber"), "burning");
+    const burningBase = calcReaction(makeTeamBuild("Amber"), "burning");
     const burningCrimson = calcReaction(
-        makeBuild("Amber", {setKey: "CrimsonWitch"}),
+        makeTeamBuild("Amber", {setKey: "CrimsonWitch"}),
         "burning",
     );
     expect(burningCrimson).toBeCloseTo(burningBase * 1.4, 5);
 
-    const foplBuild = makeBuild("Amber", {setKey: "FlowerOfParadiseLost"});
-    const foplData = foplBuild.getBuildData();
-    foplData.applyPostEffects();
-    expect(foplData.stats.get("dmg_reaction_bloom")).toBeCloseTo(0.4, 5);
-    expect(foplData.stats.get("dmg_reaction_burning")).toBeCloseTo(0, 5);
-    const burningWithFopl = reactionsByName.burning.getResult(foplData)["reaction.burning"].normal;
-    const burningSameEmNoBonus = reactionsByName.burning.getResult(new BuildData(
-        {char_level: 90, char_element: "pyro", enemy_level: 90, enemy_res_pyro: 10},
-        {mastery: foplData.stats.get("mastery")},
-    ))["reaction.burning"].normal;
-    expect(burningWithFopl).toBeCloseTo(burningSameEmNoBonus, 5);
+    const fopl4Member = makeTeamBuild("Amber", {setKey: "FlowerOfParadiseLost"});
+    const fopl4Data = fopl4Member.view().getBuildData();
+    fopl4Data.applyPostEffects();
+    expect(fopl4Data.stats.get("dmg_reaction_bloom")).toBeCloseTo(0.8, 5);
+    expect(fopl4Data.stats.get("dmg_reaction_burning")).toBeCloseTo(0, 5);
+
+    const fopl2Member = makeTeamBuild("Amber");
+    fopl2Member.setArtifact(new Artifact(5, 0, "flower", "FlowerOfParadiseLost", "hp"));
+    fopl2Member.setArtifact(new Artifact(5, 0, "plume", "FlowerOfParadiseLost", "atk"));
+    const fopl2Data = fopl2Member.view().getBuildData();
+    fopl2Data.applyPostEffects();
+    expect(fopl2Data.stats.get("mastery")).toBeCloseTo(fopl4Data.stats.get("mastery"), 5);
+    expect(fopl2Data.stats.get("dmg_reaction_bloom")).toBeCloseTo(0, 5);
+
+    expect(calcReaction(fopl4Member, "burning")).toBeCloseTo(calcReaction(fopl2Member, "burning"), 5);
 });
 
 test("compiled localization tables define Details-tree labels for transformative reaction bonuses", () => {
