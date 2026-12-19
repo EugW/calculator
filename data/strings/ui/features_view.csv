@@ -50,6 +50,13 @@ features_view;stat_dmg_charged;Заряженна атака;Charged Attack
 features_view;stat_dmg_plunge;Атака в падении;Plunge Attack
 
 features_view;stat_dmg_reaction_electrocharged;Заряжен;El-Charged
+features_view;stat_dmg_reaction_overloaded;Перегрузка;Overloaded
+features_view;stat_dmg_reaction_superconduct;Сверхпроводник;Superconduct
+features_view;stat_dmg_reaction_burning;Горение;Burning
+features_view;stat_dmg_reaction_burgeon;Цветение;Burgeon
+features_view;stat_dmg_reaction_hyperbloom;Вегетация;Hyperbloom
+features_view;stat_dmg_reaction_shatter;Разбит;Shattered
+features_view;stat_dmg_reaction_swirl_cryo;Крио рассеивание;Cryo Swirl
 features_view;stat_dmg_reaction_vaporize;Пар;Vaporize
 features_view;stat_dmg_reaction_melt;Таяние;Melt
 features_view;stat_dmg_reaction_quicken;Стимуляция;Quicken
