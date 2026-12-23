@@ -59,6 +59,81 @@ function allOverrides(items) {
 }
 
 describe('v3 capture resolver and modifier name decoding', () => {
+    test('Cryo resonance follows the pre-hit target, including Frozen, after combining and saving', () => {
+        const nicole = makeMember('Nicole');
+        const team = makeTeam([nicole, makeMember('Odette'), makeMember('Sandrone')]);
+        const ability = abilityHash('Avatar_Nicole_Attack01');
+        const hit = {type: 'hit', t: 1, attacker: NICOLE_ENT, damage: 100, element: 'Pyro', ability, local: 529};
+        const rec = {
+            format: 'gi-rotation', version: 3,
+            avatars: [{entity: NICOLE_ENT, skills: [11312], abilities: [ability]}],
+            events: [
+                {...hit, cryoAura: true, frozenAura: false},
+                {...hit, cryoAura: false, frozenAura: false},
+                {...hit, cryoAura: false, frozenAura: true},
+                {...hit, cryoAura: true, frozenAura: false},
+            ],
+        };
+        const options = {table, combine: true, adapters: CAPTURE_ADAPTERS};
+        const capture = new ImporterCapture();
+        const imported = capture.process(JSON.stringify(rec), team, options);
+        expect(imported.items.map(item => item.count)).toEqual([2, 1, 1]);
+        const rotation = new Rotation({items: imported.items});
+        team.setRotation(Rotation.deserialize(rotation.serialize()));
+        const results = compileRotationFeatures(nicole, new RotationCompiler(team).compile())[0].getResultForEditor();
+        const rates = results.map(({result}) => (result.average - result.normal) / (result.crit - result.normal));
+        expect(rates[0] - rates[1]).toBeCloseTo(0.15);
+        expect(rates[2]).toBeCloseTo(rates[0]);
+        expect(team.enemy.getSettings()['common.enemy_status']).toBeFalsy();
+        const plain = capture.process(JSON.stringify(rec), team, {...options, importConditions: false});
+        expect(plain.items).toHaveLength(1);
+        expect(plain.items[0].overrides).toBeUndefined();
+    });
+
+    test('missing target telemetry preserves legacy enemy settings and does not inherit the last hit', () => {
+        const team = makeTeam([makeMember('Nicole')]);
+        team.enemy.modifySettings({'common.enemy_status': 'hydro'});
+        const ability = abilityHash('Avatar_Nicole_Attack01');
+        const hit = {type: 'hit', t: 1, attacker: NICOLE_ENT, damage: 100, element: 'Cryo', ability, local: 529};
+        const rec = {
+            format: 'gi-rotation', version: 3,
+            avatars: [{entity: NICOLE_ENT, skills: [11312], abilities: [ability]}],
+            events: [
+                {...hit, cryoAura: true, frozenAura: false},
+                {...hit, cryoAura: 'false'}, // malformed data is not a positive observation
+                {...hit, cryoAura: false, frozenAura: false},
+            ],
+        };
+        const imported = new ImporterCapture().process(JSON.stringify(rec), team, {table, adapters: CAPTURE_ADAPTERS});
+        const enemy = imported.items.map(it => (it.overrides || []).filter(o => o.subtype === 'enemy'));
+        const status = DB.Conditions.Enemy.find(c => c.getName() === 'common.enemy_status').getId();
+        expect(enemy[0]).toContainEqual(expect.objectContaining({conditionId: status, value: 1}));
+        expect(enemy[1]).toEqual([]);
+        expect(enemy[2].some(o => o.conditionId === status)).toBe(false);
+    });
+
+    test('Yae C1 and Disenchantment follow separate team and monster modifiers', () => {
+        const yae = makeMember('YaeMiko', {setKey: 'DisenchantmentInDeepShadow'});
+        const team = makeTeam([yae]);
+        const hit = {type: 'hit', attacker: YAE_ENT, damage: 10, element: 'Electro', gadget: 41058014, instance: 1, local: 2049};
+        const c1 = {type: 'mod', target: YAE_ENT, ability: abilityHash('Avatar_Yae_PermanentSkill_3'), mod: 10};
+        const debuff = {type: 'mod', target: 'monster', ability: abilityHash('TeamAbility_StarSuperconductor'), mod: 1};
+        const rec = {
+            format: 'gi-rotation', version: 3,
+            avatars: [{entity: YAE_ENT, skills: [10582], abilities: []}],
+            events: [
+                {...debuff, act: 'add'}, hit, {...c1, act: 'add'}, hit,
+                {...debuff, act: 'del'}, hit, {...c1, act: 'del'}, hit,
+            ].map((e, t) => ({...e, t})),
+        };
+        const imported = new ImporterCapture().process(JSON.stringify(rec), team, {table, adapters: CAPTURE_ADAPTERS});
+        const values = (object, id) => imported.items.map(it => it.overrides.find(
+            o => o.object === object && o.conditionId === id
+        )?.value || 0);
+        expect(values('char', 4)).toEqual([0, 1, 1, 0]);
+        expect(values('artifacts', 54)).toEqual([1, 1, 0, 0]);
+    });
+
     test('resolves switch, mod, gfv, initial snapshot, and modifier names from HitTable.modifiers', () => {
         const nicoleAb = abilityHash('Avatar_Nicole_ElementalArt');
         const customTable = Object.assign({}, table, {

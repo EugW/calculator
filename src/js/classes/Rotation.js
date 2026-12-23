@@ -301,7 +301,10 @@ export class Rotation {
             result.typeId = STEP_ENEMY;
             result.object = 'enemy';
 
-            if (item.itemId) {
+            if (item.itemId === 0) {
+                // Custom resistances have no database enemy, only global conditions.
+                validConditions = conditions;
+            } else if (item.itemId) {
                 let enemy = DB.Enemies.getById(item.itemId);
                 if (enemy) {
                     result.icon = 'sprite-enemy '+ enemy.getImage();

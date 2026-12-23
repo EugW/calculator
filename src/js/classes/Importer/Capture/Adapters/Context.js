@@ -592,6 +592,34 @@ export class AdapterRunner {
         return feature;
     }
 
+    // Targets can differ even on consecutive hits at the same timestamp. Keep
+    // these overrides off currentCond so they never leak into a later cast.
+    appendEnemyAuras(hit, overrides) {
+        if (!hit.auras && typeof hit.cryoAura !== 'boolean' && typeof hit.frozenAura !== 'boolean') return;
+        const enemy = this.team.enemy;
+        const add = (name, value) => {
+            const cond = DB.Conditions.Enemy.find(c => c.getName() === name);
+            overrides.push({
+                type: 'condition', subtype: 'enemy', itemId: enemy.object?.getId() || 0,
+                conditionId: cond.getId(), value: normalizeConditionValue(cond, value),
+            });
+        };
+        if (hit.auras) {
+            add('common.enemy_status', hit.auras.elements);
+            add('enemy_frozen', hit.auras.frozen);
+            add('enemy_burning', hit.auras.burning);
+            return;
+        }
+        if (hit.cryoAura === true || hit.frozenAura === true) {
+            add('common.enemy_status', 'cryo');
+        } else if (hit.cryoAura === false && hit.frozenAura === false) {
+            // A negative observation says nothing about other elements.
+            const status = enemy.getSettings()['common.enemy_status'];
+            if (!status || status === 'cryo') add('common.enemy_status', '');
+        }
+        if (typeof hit.frozenAura === 'boolean') add('enemy_frozen', hit.frozenAura);
+    }
+
     /**
      * Flush pending conditions/switches and append the imported hit item, then
      * notify adapters via `onHitAfter`.
@@ -621,6 +649,7 @@ export class AdapterRunner {
             }
 
             let overrides = this.buildCurrentOverrides();
+            this.appendEnemyAuras(hit, overrides);
             if (overrides.length) {
                 item.overrides = overrides;
             }

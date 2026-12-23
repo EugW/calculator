@@ -109,7 +109,13 @@ export const ARTIFACT_RULES = {
 
     DisenchantmentInDeepShadow: {
         minSetCount: 4,
-        init: {'set.disenchantment_in_deep_shadow_4_2': 0},
+        rules: [{
+            kind: 'modBool',
+            ability: 'TeamAbility_StarSuperconductor',
+            mod: 'StarSuperconductor_Debuff#1',
+            target: 'monster',
+            cond: 'set.disenchantment_in_deep_shadow_4_2',
+        }],
     },
 
     EpochalAdvent: {

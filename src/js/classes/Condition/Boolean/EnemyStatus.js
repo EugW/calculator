@@ -15,7 +15,7 @@ export class ConditionEnemyStatus extends Condition {
         let status = enemyScope(settings)['common.enemy_status'];
 
         if (status && this.params.status && Array.isArray(this.params.status)) {
-            result = this.params.status.includes(status);
+            result = String(status).split(';').some(element => this.params.status.includes(element));
         } else {
             result = false;
         }

@@ -4,10 +4,33 @@ import { ConditionEnemyStatus } from "../../classes/Condition/Boolean/EnemyStatu
 import { ConditionBooleanWeaponType } from "../../classes/Condition/Boolean/WeaponType";
 import { ConditionNumber } from "../../classes/Condition/Number";
 
+// Existing teams and rotation overrides use 0 for no aura and 1..7 for a
+// single element. Only combinations use a tagged seven-bit dropdown mask.
+const MULTIPLE_ELEMENTS = 128;
+class EnemyElements extends ConditionDropdownElement {
+    getSelectedId(settings) {
+        const mask = super.getSelectedId(settings);
+        if (!mask) return 0;
+        if ((mask & (mask - 1)) === 0) return Math.log2(mask) + 1;
+        return MULTIPLE_ELEMENTS | mask;
+    }
+
+    getValueById(id) {
+        if (id >= MULTIPLE_ELEMENTS) return super.getValueById(id & (MULTIPLE_ELEMENTS - 1));
+        return this.params.values.find(item => item.serializeId == id)?.value || '';
+    }
+
+    getAllConditionsOn() {
+        // A generic build should not assume every possible aura at once.
+        return {};
+    }
+}
+
 export const Enemy = [
-    new ConditionDropdownElement({
+    new EnemyElements({
         name: 'common.enemy_status',
         serializeId: 16,
+        multiple: true,
         title: 'talent_name.enemy_status',
         description: 'talent_descr.enemy_status',
         values: [
