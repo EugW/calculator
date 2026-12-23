@@ -151,7 +151,8 @@ export class ImporterCapture {
         let combine = !!(opts && opts.combine);
         let adapters = opts && opts.adapters ? opts.adapters : null;
         let hasTelemetryEvents = !!(json.initial || json.events.some((ev) => (
-            ev && (ev.type === 'switch' || ev.type === 'mod' || ev.type === 'gfv')
+            ev && (ev.type === 'switch' || ev.type === 'mod' || ev.type === 'gfv'
+                || (ev.type === 'hit' && (ev.auras || typeof ev.cryoAura === 'boolean' || typeof ev.frozenAura === 'boolean')))
         )));
         let emitSteps = !!adapters && (!opts || opts.importConditions !== false) && hasTelemetryEvents;
         let runner = adapters ? new AdapterRunner(team, adapters, {emitSteps}) : null;

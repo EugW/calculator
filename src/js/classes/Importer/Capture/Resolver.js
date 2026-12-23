@@ -21,6 +21,8 @@
  * corrects every recording made before.
  */
 
+import { TargetAuras } from './Auras';
+
 // Gadget types whose abilities turned out not to be numbered from 1 are tried
 // up to here.
 const MAX_GADGET_SHIFT = 2;
@@ -124,7 +126,14 @@ export function resolveRecording(json, table) {
             ability: event.ability,
             mod: event.mod,
         };
-        let modName = modifierName(table, event.ability, event.mod);
+        if (Number.isSafeInteger(event.targetId)) item.targetId = event.targetId;
+        if (Number.isInteger(event.instance)) item.instance = event.instance;
+        if (event.caster === 'elements' && Number.isInteger(event.sceneInstance)) {
+            item.sceneInstance = event.sceneInstance;
+            // The explicit parent hash survives changes in the scene table order.
+            if (!item.ability) item.ability = table.scene?.elements?.[event.sceneInstance - 1] || 0;
+        }
+        let modName = modifierName(table, item.ability, event.mod);
         if (modName) item.modName = modName;
         if (event.caster !== undefined) item.caster = resolveTarget(event.caster);
         return item;
@@ -144,6 +153,11 @@ export function resolveRecording(json, table) {
         return item;
     };
 
+    const initialMods = Array.isArray(json.initial?.mods)
+        ? json.initial.mods.filter(ev => ev && typeof ev === 'object')
+            .map(ev => resolveMod(Object.assign({act: 'add', t: 0}, ev)))
+        : undefined;
+    const auras = json.auraEvents === true ? new TargetAuras(abilityHash, initialMods) : null;
     let resolved = events.map((event) => {
         if (event.type == 'cast') {
             join(event.entity);
@@ -155,7 +169,9 @@ export function resolveRecording(json, table) {
             return {type: 'switch', t: event.t, avatar: avatarOf(event.entity)};
         }
         if (event.type == 'mod') {
-            return resolveMod(event);
+            const mod = resolveMod(event);
+            auras?.update(mod);
+            return mod;
         }
         if (event.type == 'gfv') {
             return resolveGfv(event);
@@ -178,6 +194,14 @@ export function resolveRecording(json, table) {
             crit: event.crit,
             element: event.element,
         };
+        if (auras && Number.isSafeInteger(event.targetId) && event.targetId > 0) {
+            hit.targetId = event.targetId;
+            hit.auras = auras.at(event.targetId);
+        } else {
+            // Early v3 exports only knew these two flags. Missing means unknown.
+            if (typeof event.cryoAura === 'boolean') hit.cryoAura = event.cryoAura;
+            if (typeof event.frozenAura === 'boolean') hit.frozenAura = event.frozenAura;
+        }
         if (event.reaction) hit.reaction = event.reaction;
         if (event.server_damage !== undefined) hit.server_damage = event.server_damage;
         if (ability !== undefined) {
@@ -221,10 +245,8 @@ export function resolveRecording(json, table) {
             join(json.initial.active);
             initial.active = avatarOf(json.initial.active);
         }
-        if (Array.isArray(json.initial.mods)) {
-            initial.mods = json.initial.mods
-                .filter((ev) => ev && typeof ev === 'object')
-                .map((ev) => resolveMod(Object.assign({act: 'add', t: 0}, ev)));
+        if (initialMods) {
+            initial.mods = initialMods;
             for (const mod of initial.mods) {
                 if ((mod.ability === ROLE_COMBAT_OUTSIDER_BUFF || mod.modName === ROLE_COMBAT_OUTSIDER_BUFF_MOD)
                     && mod.act !== 'del'

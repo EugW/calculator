@@ -2,6 +2,7 @@
  * Yae Miko capture adapter.
  *
  * Tracks:
+ * - C1 Yakan Offering (one team buff, announced separately on each member)
  * - C4 Sakura Channeling (`Avatar_Yae_Constellation_4` `UNIQUE_Yae_Constellation_ElecAddHurt#0`)
  * - C2 Sesshou Sakura Level (`Avatar_Yae_PermanentSkill_3` `UNIQUE_Yae_Constellation2_FoxCountBuff_LocalAvatar_1..4#5..8`)
  * - Edict of Cleansing (`Avatar_Yae_PermanentSkill_3` `UNIQUE_Yae_EnhanceEAReady#12` /
@@ -55,6 +56,9 @@ export default function createYaeMikoAdapter(ctx) {
                 },
             },
             'Avatar_Yae_PermanentSkill_3': {
+                'UNIQUE_Yae_Constellation_1_Buff#10'(act, ev) {
+                    if (ctx.isSelf(ev.target)) ctx.setCondition('yae_miko_yakan_offering_buff', act === 'add' ? 1 : 0);
+                },
                 'UNIQUE_Yae_Constellation2_FoxCountBuff_LocalAvatar_1#5': onFoxCount(1),
                 'UNIQUE_Yae_Constellation2_FoxCountBuff_LocalAvatar_2#6': onFoxCount(2),
                 'UNIQUE_Yae_Constellation2_FoxCountBuff_LocalAvatar_3#7': onFoxCount(3),
