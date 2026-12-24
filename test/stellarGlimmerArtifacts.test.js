@@ -1,6 +1,7 @@
 import { Artifact } from "../src/js/classes/Artifact";
 import { CalcObjectArtifacts } from "../src/js/classes/CalcObject/Artifacts";
 import { CalcObjectBuffs } from "../src/js/classes/CalcObject/Buffs";
+import { CalcSet } from "../src/js/classes/CalcSet";
 import { Artifacts } from "../src/js/db/Buffs/Artifacts";
 import { DB } from "../src/js/db/DB";
 
@@ -95,6 +96,27 @@ test("Heart of the Furnace party bonus works off-field and cannot stack with the
     expect(selfStats.get("dmg_stellarglimmer")).toBe(50);
     expect(partyStats.get("dmg_stellarglimmer")).toBe(0);
     expect(selfStats.get("dmg_stellarglimmer") + partyStats.get("dmg_stellarglimmer")).toBe(50);
+});
+
+test.each([false, true])("clearing artifacts unblocks party Heart of the Furnace (wearer bonus enabled: %s)", (enabled) => {
+    const build = new CalcSet();
+    build.setChar(DB.Chars.get("Anastasya"));
+    const partyBuff = getBuffCondition("set_other.heart_of_the_furnace_4");
+    build.setBuffsSettings({[partyBuff.getName()]: true});
+    for (const [slot, mainStat] of [["flower", "hp"], ["plume", "atk"], ["sands", "atk_percent"], ["goblet", "dmg_cryo"]]) {
+        build.setArtifact(new Artifact(5, 20, slot, "HeartOfTheFurnace", mainStat));
+    }
+    build.setArtifactsSettings({"set.heart_of_the_furnace_4": enabled});
+    build.refreshCommonSettings();
+    expect(partyBuff.checkSubconditions(build.getSettings())).toBe(!enabled);
+
+    build.clearArtifacts();
+    build.refreshCommonSettings();
+    const settings = build.getSettings();
+    expect(settings["set_pieces.heartofthefurnace"]).toBeUndefined();
+    expect(settings["set.heart_of_the_furnace_4"]).toBeUndefined();
+    expect(partyBuff.checkSubconditions(settings)).toBe(true);
+    expect(partyBuff.getData(settings).stats.get("dmg_stellarglimmer")).toBe(50);
 });
 
 test("Viridescent Venerer buffs Stellar Swirl and its Cryo shred does not double-stack", () => {

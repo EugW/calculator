@@ -214,6 +214,8 @@ export class CalcObjectArtifacts extends CalcObject {
             const slot = slots[i];
             this.artifacts[slot] = null;
         }
+
+        this.removeInvalidSettings();
     }
 
     isEquipped(art) {
