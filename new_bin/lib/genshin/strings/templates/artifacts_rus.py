@@ -309,7 +309,7 @@ scarlet_proof_4 = Template(
 
 heart_of_the_furnace_4 = Template(
     sentences=[
-        ['12:ignore', '12:atk_percent', '50:dmg_stellarglimmer'],
+        ['12:ignore', '12:atk_percent|12', '50:dmg_stellarglimmer|50'],
         [],
         [],
     ],

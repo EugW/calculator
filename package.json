@@ -13,6 +13,7 @@
         "watch:draft": "npm run build:draft:lang && webpack --config ./webpack.config.draft.js --mode=development --watch",
         "dev:backend": "cd backend && bun run index.ts",
         "dev": "npm run build:lang && npx concurrently -n webpack,backend -c cyan,green \"webpack --mode=development --watch\" \"npm run dev:backend\"",
+        "pretest": "npm run build:lang",
         "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
         "test:gpu": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js test/gpuFusedNode.test.js"
     },

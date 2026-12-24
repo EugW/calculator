@@ -452,6 +452,7 @@ export const Layla = new DbObjectChar({
                 title: 'talent_name.layla_starry_illumination',
                 description: 'talent_descr.layla_starry_illumination',
                 info: {constellation: 4},
+                stats: {text_percent_dmg: C4NormalBonus},
             }),
         ],
         multipliers: [

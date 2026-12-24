@@ -896,8 +896,8 @@ heart_of_the_furnace_4 = Template(
         'and he DMG bonus': 'and the DMG bonus',
     },
     sentences=[
-        ['12:atk_percent', '12:ignore'],
-        ['50:dmg_stellarglimmer'],
+        ['12:atk_percent|12', '12:ignore'],
+        ['50:dmg_stellarglimmer|50'],
         [],
     ],
 )

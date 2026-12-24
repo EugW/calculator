@@ -499,7 +499,7 @@ mountain_bracing_bolt = Template(
 sturdy_bone = Template(
     sentences=[
         ['15:ignore'],
-        ['16:normal_base_atk_percent'],
+        ['16:text_percent_dmg'],
         ['18:ignore', '7:ignore'],
     ],
 )

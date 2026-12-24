@@ -419,6 +419,10 @@ export const Dahlia = new DbObjectChar({
                 title: 'talent_name.dahlia_prayer_of_well_wrought_joy',
                 description: 'talent_descr.dahlia_prayer_of_well_wrought_joy',
                 info: {ascension: 4},
+                stats: {
+                    text_percent: A4AtkSpd * 1000,
+                    text_percent_max: A4AtkSpdCap,
+                },
             }),
             new ConditionBoolean({
                 name: 'party.dahlia_revelation_of_mercy',

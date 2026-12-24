@@ -1,4 +1,4 @@
-import { Stats } from "../classes/Stats";
+import { isPercent, Stats } from "../classes/Stats";
 
 export class Lang {
     constructor() {
@@ -37,13 +37,13 @@ export class Lang {
         result = result.replace(/(\w+)\{(.*?)\}/g, '<span class="text-$1">$2</span>');
 
         result = result.replace(/(\+)?\%\{(\w+)(?:\|([\d\.]+))?(?:\|(\d+))?\}/g, function(str, signed, stat, def, digits) {
-            let value = Math.abs(stats.get(stat));
-            value ||= def - 0;
+            // An unselected refinement uses its explicit preview value. Otherwise
+            // distinguish a real zero (e.g. R1) from a missing stat.
+            const value = Math.abs(stats.get(stat)) || Number(def);
             if (!value) {
-                if (def === '0') {
-                    return '<span class="text-value">0</span>';
-                }
-                return '?';
+                if (def !== '0' && stats[stat] !== 0) return '?';
+                const zero = (signed || '') + '0' + (isPercent(stat) ? '%' : '');
+                return '<span class="text-value">'+ zero +'</span>';
             }
 
             let result = Stats.format(stat, value, {

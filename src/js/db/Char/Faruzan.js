@@ -429,6 +429,7 @@ export const Faruzan = new DbObjectChar({
                 title: 'talent_name.faruzan_lost_wisdom_of_the_seven_caverns',
                 description: 'talent_descr.faruzan_lost_wisdom_of_the_seven_caverns',
                 info: {ascension: 4},
+                stats: {text_percent_dmg: TalentValues.A4AtkScale},
                 subConditions: [
                     new ConditionBoolean({name: 'party.faruzan_wind_benefit'}),
                 ],

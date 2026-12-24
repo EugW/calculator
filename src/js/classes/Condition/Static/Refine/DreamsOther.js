@@ -12,12 +12,11 @@ export class ConditionStaticRefineDreamsOther extends ConditionStaticRefine {
             dreams_elements_different: stacksCnt,
         });
 
-        if (stacksCnt > 0) {
-            if (this.params.stats) {
-                for (const stat of this.params.stats) {
-                    stats.add('text_' + stat.getName(), stat.getValue(settings.weapon_refine));
-                    stats.add(stat.getName(), stacksCnt * stat.getValue(settings.weapon_refine));
-                }
+        for (const stat of this.params.stats || []) {
+            const value = stat.getValue(settings.weapon_refine);
+            stats.add('text_' + stat.getName(), value);
+            if (stacksCnt > 0) {
+                stats.add(stat.getName(), stacksCnt * value);
             }
         }
 
