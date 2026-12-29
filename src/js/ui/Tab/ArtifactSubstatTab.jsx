@@ -10,7 +10,7 @@ import { ReactTab } from '../Components/Tab';
 import { Tab } from "../Tab";
 import { Stats } from '../../classes/Stats';
 import { FeatureTableHeader, FeatureTableValues } from '../Components/FeatureTable';
-import { Feature2 } from '../../classes/Feature2';
+import { buildDropdown } from '../FeatureTitle';
 
 let lang = new Lang();
 
@@ -56,7 +56,7 @@ class ArtifactSubstatView extends React.Component {
     }
 
     dataFeaturesItems() {
-        return Feature2.buildDropdown(this.props.app.currentSet());
+        return buildDropdown(this.props.app.currentSet());
     }
 
     dataResults() {

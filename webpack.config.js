@@ -10,9 +10,10 @@ const TerserPlugin = require("terser-webpack-plugin");
 module.exports = (env, argv) => {
     return {
         entry: {
-            'app': path.resolve(__dirname, 'src/js/app.js'),
-            'db': path.resolve(__dirname, 'src/js/db.js'),
-            'ui': path.resolve(__dirname, 'src/js/ui.js'),
+            'app': [
+                path.resolve(__dirname, 'src/js/db.js'),
+                path.resolve(__dirname, 'src/js/app.js'),
+            ],
             'cli': path.resolve(__dirname, 'src/js/cli.js'),
         },
         output: {
@@ -109,6 +110,16 @@ module.exports = (env, argv) => {
             extensions: ['', '.js', '.jsx'],
         },
         optimization: {
+            splitChunks: {
+                cacheGroups: {
+                    db: {
+                        test: /[\\/]src[\\/]js[\\/](db|classes)([\\/]|\.js$)/,
+                        name: 'db',
+                        chunks: (chunk) => chunk.name !== 'cli',
+                        enforce: true,
+                    },
+                },
+            },
             minimizer: [
                 new CssMinimizerPlugin(),
                 new TerserPlugin({

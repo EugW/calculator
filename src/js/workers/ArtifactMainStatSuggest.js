@@ -1,6 +1,7 @@
+import "../db.js";
 import { CalcSet } from "../classes/CalcSet";
 
-importScripts('db.js?'+ __VERSION__);
+
 
 self.onmessage = function(input) {
     let original = CalcSet.deserialize(input.data.build);

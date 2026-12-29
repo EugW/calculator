@@ -6,10 +6,10 @@ import { Artifact } from "../../classes/Artifact";
 import { ControlsBar, ControlsBarDivider } from "../Components/ControlsBar";
 import { DialogContainer } from "../Components/Dialog/Container";
 import { Checkbox, FileInput, TextInput } from "../Components/Inputs/Input";
-import { ImporterGood } from "../../classes/Importer/Good";
+import { ImporterGood } from "../classes/Importer/Good";
 import { Lang } from "../Lang";
 import { Modal } from "../Modal";
-import { planArtifactImport, prepareGoodImportAdded } from "../../classes/Importer/Good";
+import { planArtifactImport, prepareGoodImportAdded } from "../classes/Importer/Good";
 import { RoundButton, TitledButton } from "../Components/Inputs/Buttons";
 import { Dropdown } from "../Components/Inputs/Dropdown";
 

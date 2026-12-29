@@ -5,7 +5,7 @@ import { DialogContainer } from "../Components/Dialog/Container";
 import { FullHeight, FullHeightScrollable, FullHeightStatic } from "../Components/FullHeight";
 import { TextInputWithButton } from "../Components/Inputs/Input";
 import { Lang } from "../Lang";
-import { StorageItemSettings } from "../../classes/StorageItem/Settings";
+import { StorageItemSettings } from "../classes/StorageItem/Settings";
 
 let lang = new Lang();
 

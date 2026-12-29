@@ -5,7 +5,7 @@ import '../../../css/Components/Artifact.css';
 import '../../../css/Components/Modal/ArtifactCraft.css';
 import '../../../css/Components/Modal/ArtifactReshape.css';
 import { Artifact } from '../../classes/Artifact';
-import { Feature2 } from '../../classes/Feature2';
+import { buildDropdown } from '../FeatureTitle';
 import { Stats } from '../../classes/Stats';
 import { ACTION_SLOTS, getReshapeInputs, hallowedExegesisTransition, RESHAPE_COST } from '../../classes/ArtifactActionProbability';
 import { artifactReshapeSources } from '../../classes/ArtifactReshapeSources';
@@ -167,7 +167,7 @@ export class ArtifactReshapeModal extends React.Component {
     renderParameters() {
         return <>
             <ControlsBar>
-                <Dropdown barClass="resizable" items={Feature2.buildDropdown(this.props.app.currentSet())}
+                <Dropdown barClass="resizable" items={buildDropdown(this.props.app.currentSet())}
                     selected={this.state.feature} onChange={item => this.change({feature: item.value})} />
                 <Dropdown barClass="feature-type" items={['normal', 'crit', 'average'].map(value => ({value, text: lang.get('pool_view.type_' + value)}))}
                     selected={this.state.featureType} onChange={item => this.change({featureType: item.value})} />

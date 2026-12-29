@@ -1,6 +1,6 @@
 import { Artifact } from '../src/js/classes/Artifact';
-import { planArtifactImport, prepareGoodImportAdded } from '../src/js/classes/Importer/Good';
-import { StorageItemArtifacts } from '../src/js/classes/StorageItem/Artifacts';
+import { planArtifactImport, prepareGoodImportAdded } from '../src/js/ui/classes/Importer/Good';
+import { StorageItemArtifacts } from '../src/js/ui/classes/StorageItem/Artifacts';
 import { DB } from '../src/js/db/DB';
 
 global.DB = DB;

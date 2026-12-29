@@ -5,7 +5,7 @@ import "../../../css/Components/Tab/WeaponSuggest.css"
 import { Condition } from '../../classes/Condition';
 import { ControlsBar, ControlsBarDivider } from '../Components/ControlsBar';
 import { Dropdown } from '../Components/Inputs/Dropdown';
-import { Feature2 } from '../../classes/Feature2';
+import { buildDropdown } from '../FeatureTitle';
 import { FeatureTableHeader } from '../Components/FeatureTable';
 import { FullHeight, FullHeightScrollable, FullHeightStatic } from '../Components/FullHeight';
 import { generatorSettings, getDefaultSettings } from '../Components/ArtifactGenerator';
@@ -142,7 +142,7 @@ export class WeaponSuggestView extends React.Component {
     }
 
     dataFeaturesItems() {
-        return Feature2.buildDropdown(this.props.app.currentSet());
+        return buildDropdown(this.props.app.currentSet());
     }
 
     dataWeaponList() {

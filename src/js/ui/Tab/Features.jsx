@@ -7,14 +7,14 @@ import { Dropdown } from '../Components/Inputs/Dropdown';
 import { Feature } from '../../classes/Feature';
 import { FeatureTableHeader, FeatureTableValues } from '../Components/FeatureTable';
 import { FeatureName } from '../Components/FeatureName';
-import { getFeatureTitleInfo } from '../FeatureTitle';
+import { getFeatureTitleInfo, buildDropdown } from '../FeatureTitle';
+
 import { FeatureViewTree } from './Features/Tree';
 import { FullHeight, FullHeightStatic, FullHeightFloatTitle, FloatTitleBlock, FullHeightScrollable } from '../Components/FullHeight';
 import { Lang } from '../Lang';
 import { CustomHitModal } from '../Modal/CustomHit';
 import { ReactTab } from '../Components/Tab';
 import { Tab } from "../Tab";
-import { Feature2 } from '../../classes/Feature2';
 import { TitledButton } from '../Components/Inputs/Buttons';
 import { BlockRemark } from '../Components/TextBlocks';
 
@@ -70,11 +70,11 @@ class FeaturesView extends React.Component {
     }
 
     getFeaturesDropdown() {
-        return Feature2.buildDropdown(this.props.app.currentSet());
+        return buildDropdown(this.props.app.currentSet());
     }
 
     getFeaturesDetailsDropdown() {
-        return Feature2.buildDropdown(this.props.app.currentSet(), {
+        return buildDropdown(this.props.app.currentSet(), {
             checkCallback: (f) => {return f.hasDetails();},
         });
     }

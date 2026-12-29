@@ -1,5 +1,5 @@
-import { App } from "./classes/App.js"
-// import "./ui.js"
+import { App } from "./ui/App.js"
+import "./ui.js"
 
 document.addEventListener("DOMContentLoaded", function() {
     let app = new App(__VERSION__);

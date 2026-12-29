@@ -16,8 +16,8 @@ import {
     isLunarFormulaType,
     isStellarFormulaType,
 } from "../../classes/CustomHit";
-import { Feature2 } from "../../classes/Feature2";
 import { createCustomHitFeature, createCustomHitFromFeature, evaluateCustomTermPreview } from "../../classes/Feature2/CustomHit";
+import { buildDropdown } from "../FeatureTitle";
 import { Stats } from "../../classes/Stats";
 import { ControlsBar, ControlsBarDivider } from "../Components/ControlsBar";
 import { DialogContainer } from "../Components/Dialog/Container";
@@ -147,7 +147,7 @@ export class CustomHitModal extends React.Component {
         this.saveCallback = saveCallback;
         this.copyFeatureItems = [
             { value: '', text: lang.get('custom_hit.copy_placeholder') },
-            ...Feature2.buildDropdown(build, {
+            ...buildDropdown(build, {
                 checkCallback: (feat) => feat.isDamage() && !feat.isRotation(),
             }),
         ];

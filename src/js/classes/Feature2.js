@@ -4,7 +4,6 @@ import { CCritDmg, CCritRate } from "./Feature2/Compile/Types/Damage";
 import { CConst } from "./Feature2/Compile/Types/Item";
 import { FeatureCompiler } from "./Feature2/Compiler";
 import { FeatureResult } from "./FeatureResult";
-import { getFeatureTitleInfo } from "../ui/FeatureTitle";
 
 const FIELD_NAMES = process.env.NODE_ENV !== 'production' ? [
     'name', 'category', 'element', 'damageType', 'multipliers', 'condition', 'tags',
@@ -284,49 +283,5 @@ export class Feature2 {
         }
 
         return tree;
-    }
-
-    static buildDropdown(build, opts) {
-        opts = Object.assign({}, opts);
-
-        let result = [];
-        let buildData = build.getBuildData();
-        let features = build.getFeaturesHash(buildData, opts);
-        let tree = Feature2.getTree(features);
-
-        for (let section of Object.keys(tree)) {
-            result.push({
-                isCaption: true,
-                value: 'section_' + section,
-                text: UI.Lang.get('feature_section.'+ section),
-            });
-
-            for (let feature of Object.keys(tree[section])) {
-                let featureData = tree[section][feature];
-
-                if (featureData.hidden) {
-                    continue;
-                }
-
-                let value = section +'.'+ feature;
-                let titleInfo = getFeatureTitleInfo(value, featureData, UI.Lang);
-                let title = titleInfo.text;
-                if (featureData.isChild) {
-                    title = '• '+ title;
-                }
-
-                result.push({
-                    value: value,
-                    text: title,
-                    isRawText: titleInfo.isRaw,
-                    nameStyle: featureData.getNameStyle(buildData),
-                    isFeature: true,
-                    isSubitem: true,
-                    isChild: !!featureData.isChild,
-                });
-            }
-        }
-
-        return result;
     }
 }

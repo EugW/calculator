@@ -11,7 +11,7 @@ import { ReactTab } from '../Components/Tab';
 import { CharIcon, WeaponIcon } from '../Components/Icons';
 import { Lang } from '../Lang';
 import { Tab } from "../Tab";
-import { PresetApi } from '../../classes/API/Preset';
+import { PresetApi } from '../classes/API/Preset';
 
 let lang = new Lang();
 let presetApi = new PresetApi();

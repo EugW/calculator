@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 
-import { EnkaApi } from "../src/js/classes/API/Enka";
+import { EnkaApi } from "../src/js/ui/classes/API/Enka";
 import { CalcObjectWeapon } from "../src/js/classes/CalcObject/Weapon";
 import { DB } from "../src/js/db/DB";
 import {
