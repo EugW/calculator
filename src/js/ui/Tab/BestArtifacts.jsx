@@ -13,7 +13,7 @@ import { AccordionSuggesterStats } from '../Components/Accordion/SuggesterStats'
 import { Condition } from '../../classes/Condition';
 import { ControlsBar } from '../Components/ControlsBar';
 import { Dropdown } from '../Components/Inputs/Dropdown';
-import { Feature2 } from '../../classes/Feature2';
+import { buildDropdown } from '../FeatureTitle';
 import { formatNumber } from '../../Utils';
 import { FullHeight, FullHeightStatic, FullHeightScrollable } from '../Components/FullHeight';
 import { GroupBox } from '../Components/Inputs/GroupBox';
@@ -311,7 +311,7 @@ class BestArtifact extends React.Component {
     }
 
     dataFeaturesItems() {
-        return Feature2.buildDropdown(this.props.app.currentSet());
+        return buildDropdown(this.props.app.currentSet());
     }
 
     dataArtifactGroups() {

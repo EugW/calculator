@@ -12,12 +12,12 @@ import { TitledButton } from '../Components/Inputs/Buttons';
 import { Dropdown } from '../Components/Inputs/Dropdown';
 import { Checkbox, CheckboxList, FileInput, NumberInput } from '../Components/Inputs/Input';
 import { normalizePrepWorkers } from '../../classes/ArtifactActionPredictor';
-import { Backup } from '../../classes/Backup';
+import { Backup } from '../classes/Backup';
 import {
     GPU_TOP_K_MAX_BATCH_COMBINATIONS,
     normalizeGPUOptimizerBatchSize,
 } from '../../classes/GPUOptimizerContract';
-import { ImporterGood } from '../../classes/Importer/Good';
+import { ImporterGood } from '../classes/Importer/Good';
 
 let FileSaver = require('file-saver');
 let lang = new Lang();

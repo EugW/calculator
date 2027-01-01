@@ -1,9 +1,10 @@
+import "../db.js";
 import { Artifact } from '../classes/Artifact';
 import { CalcSet } from '../classes/CalcSet';
 import { evaluateArtifactActionPredictions } from '../classes/ArtifactActionPredictor';
 import { artifactOutcomeTransferables } from '../classes/ArtifactActionOutcomes';
 
-importScripts('db.js?' + __VERSION__);
+
 
 self.onmessage = async ({data}) => {
     try {

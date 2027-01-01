@@ -1,4 +1,4 @@
-import { EnkaApi } from "../src/js/classes/API/Enka";
+import { EnkaApi } from "../src/js/ui/classes/API/Enka";
 import { DB } from "../src/js/db/DB";
 
 global.DB = DB;

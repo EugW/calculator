@@ -1,13 +1,13 @@
 import fs from 'fs';
 import { Artifact } from '../src/js/classes/Artifact';
 import { Serializer } from '../src/js/classes/Serializer';
-import { ImporterGood, CODES } from '../src/js/classes/Importer/Good';
-import { planArtifactImport } from '../src/js/classes/Importer/Good';
-import { StorageItemArtifacts } from '../src/js/classes/StorageItem/Artifacts';
-import { StorageItemChar } from '../src/js/classes/StorageItem/Char';
+import { ImporterGood, CODES } from '../src/js/ui/classes/Importer/Good';
+import { planArtifactImport } from '../src/js/ui/classes/Importer/Good';
+import { StorageItemArtifacts } from '../src/js/ui/classes/StorageItem/Artifacts';
+import { StorageItemChar } from '../src/js/ui/classes/StorageItem/Char';
 import { migrateArtifactPersistence } from '../src/js/classes/StorageMigration/Artifacts';
 import { CalcSet } from '../src/js/classes/CalcSet';
-import { importEnkaArtifact, EnkaApi } from '../src/js/classes/API/Enka';
+import { importEnkaArtifact, EnkaApi } from '../src/js/ui/classes/API/Enka';
 import { DB } from '../src/js/db/DB';
 import { visitMaxUpgradeVariants } from '../src/js/classes/ArtifactUpgradePredictor';
 

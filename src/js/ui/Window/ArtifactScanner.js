@@ -6,11 +6,11 @@ const levenshtein = require('js-levenshtein');
 import { Artifact } from "../../classes/Artifact";
 import { ArtifactWidget } from "../Wigdet/Artifact";
 import { ArtifactWidgetSimilar } from "../Wigdet/Artifact/Similar";
-import { Scanner } from "../../classes/Scanner";
+import { Scanner } from "../classes/Scanner";
 import { Window } from "../Window"
 import { Serializer } from "../../classes/Serializer";
-import { ScannerTextSubstat } from "../../classes/Scanner/Text/Substat";
-import { ScannerImageInventory } from "../../classes/Scanner/Image/Inventory";
+import { ScannerTextSubstat } from "../classes/Scanner/Text/Substat";
+import { ScannerImageInventory } from "../classes/Scanner/Image/Inventory";
 
 export class ArtifactScanner extends Window {
     constructor() {

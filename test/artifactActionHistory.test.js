@@ -1,8 +1,8 @@
 import { ARTIFACT_ACTION_HISTORY_LIMIT, StorageItemArtifactActionHistory,
     bestFiniteScore, countScoredRows, estimateHistoryBlobBytes, historyEntryBest,
     historyEntryHasGallery, historyEntryRowCount,
-    stripArtifactActionResultForHistory } from '../src/js/classes/StorageItem/ArtifactActionHistory';
-import { putHistoryGallery } from '../src/js/classes/ActionHistoryGallery';
+    stripArtifactActionResultForHistory } from '../src/js/ui/classes/StorageItem/ArtifactActionHistory';
+import { putHistoryGallery } from '../src/js/ui/classes/ActionHistoryGallery';
 
 class MemoryStorage {
     constructor(data) {

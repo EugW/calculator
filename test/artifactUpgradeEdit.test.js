@@ -6,7 +6,7 @@ import { transformSync } from '@babel/core';
 import { Artifact } from '../src/js/classes/Artifact';
 import { Serializer } from '../src/js/classes/Serializer';
 import { Stats } from '../src/js/classes/Stats';
-import { StorageItemArtifacts } from '../src/js/classes/StorageItem/Artifacts';
+import { StorageItemArtifacts } from '../src/js/ui/classes/StorageItem/Artifacts';
 import { normalizeArtifactRVFilters } from '../src/js/classes/ArtifactUsefulRV';
 import { DB } from '../src/js/db/DB';
 

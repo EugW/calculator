@@ -1,9 +1,10 @@
+import "../db.js";
 import { Artifact } from "../classes/Artifact";
 import { CalcSet } from "../classes/CalcSet";
 import { Condition } from "../classes/Condition";
 import { Serializer } from "../classes/Serializer";
 
-importScripts('db.js?'+ __VERSION__);
+
 
 const slotOrders = {
     flower: 1,

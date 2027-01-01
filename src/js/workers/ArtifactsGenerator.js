@@ -1,8 +1,9 @@
+import "../db.js";
 import { CalcSet } from "../classes/CalcSet";
 import { ArtifactGenerator } from "../classes/Generator/Artifacts";
 import { ArtifactGeneratorKQM } from "../classes/Generator/ArtifactsKQM";
 
-importScripts('db.js?'+ __VERSION__);
+
 
 self.onmessage = function(input) {
     input.data.build = CalcSet.deserialize(input.data.build);

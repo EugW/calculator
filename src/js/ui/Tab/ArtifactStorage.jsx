@@ -3,7 +3,7 @@ import "../../../css/Components/Tab/ArtifactStorage.css"
 
 import { ArtifactStoragePool } from './ArtifactStorage/Pool';
 import { Condition } from '../../classes/Condition';
-import { Feature2 } from '../../classes/Feature2';
+import { buildDropdown } from '../FeatureTitle';
 import { Lang } from '../Lang';
 import { ReactTab } from '../Components/Tab';
 import { Tab } from "../Tab";
@@ -163,7 +163,7 @@ export class ArtifactsPoolView extends React.Component {
     }
 
     dataFeaturesItems() {
-        return Feature2.buildDropdown(this.props.app.currentSet());
+        return buildDropdown(this.props.app.currentSet());
     }
 
     allowedArtifactsList() {

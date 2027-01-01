@@ -2,8 +2,8 @@ import { Artifact } from "../src/js/classes/Artifact";
 import { CalcSet } from "../src/js/classes/CalcSet";
 import { Serializer } from "../src/js/classes/Serializer";
 import { migrateArtifactPersistence } from "../src/js/classes/StorageMigration/Artifacts";
-import { StorageItemArtifacts } from "../src/js/classes/StorageItem/Artifacts";
-import { StorageItemChar } from "../src/js/classes/StorageItem/Char";
+import { StorageItemArtifacts } from "../src/js/ui/classes/StorageItem/Artifacts";
+import { StorageItemChar } from "../src/js/ui/classes/StorageItem/Char";
 import { DB } from "../src/js/db/DB";
 
 global.DB = DB;

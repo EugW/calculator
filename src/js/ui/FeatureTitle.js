@@ -1,4 +1,54 @@
+import { Feature2 } from "../classes/Feature2";
 import { parseCustomHitFeatureName } from "../classes/CustomHit";
+
+/**
+ * Builds the dropdown items list for the feature picker.
+ * Moved out of Feature2 (classes) so the engine stays free of UI imports;
+ * previously Feature2.buildDropdown(build, opts).
+ */
+export function buildDropdown(build, opts) {
+    opts = Object.assign({}, opts);
+
+    let result = [];
+    let buildData = build.getBuildData();
+    let features = build.getFeaturesHash(buildData, opts);
+    let tree = Feature2.getTree(features);
+
+    for (let section of Object.keys(tree)) {
+        result.push({
+            isCaption: true,
+            value: 'section_' + section,
+            text: UI.Lang.get('feature_section.'+ section),
+        });
+
+        for (let feature of Object.keys(tree[section])) {
+            let featureData = tree[section][feature];
+
+            if (featureData.hidden) {
+                continue;
+            }
+
+            let value = section +'.'+ feature;
+            let titleInfo = getFeatureTitleInfo(value, featureData, UI.Lang);
+            let title = titleInfo.text;
+            if (featureData.isChild) {
+                title = '• '+ title;
+            }
+
+            result.push({
+                value: value,
+                text: title,
+                isRawText: titleInfo.isRaw,
+                nameStyle: featureData.getNameStyle(buildData),
+                isFeature: true,
+                isSubitem: true,
+                isChild: !!featureData.isChild,
+            });
+        }
+    }
+
+    return result;
+}
 
 export function getFeatureTitleInfo(featureName, featureOrResult, lang) {
     if (featureOrResult && typeof featureOrResult.getDisplayTitle === 'function') {

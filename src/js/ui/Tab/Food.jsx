@@ -3,7 +3,7 @@ import "../../../css/Components/Tab/Food.css"
 
 import { ControlsBar } from '../Components/ControlsBar';
 import { Dropdown } from '../Components/Inputs/Dropdown';
-import { Feature2 } from '../../classes/Feature2';
+import { buildDropdown } from '../FeatureTitle';
 import { FeatureTableHeader } from '../Components/FeatureTable';
 import { FoodList } from './Food/List';
 import { FoodTypes } from './Food/Types';
@@ -107,7 +107,7 @@ export class FoodView extends React.Component {
     }
 
     dataFeaturesItems() {
-        return Feature2.buildDropdown(this.props.app.currentSet());
+        return buildDropdown(this.props.app.currentSet());
     }
 
     buildFoodList() {

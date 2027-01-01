@@ -1,6 +1,6 @@
 import React from 'react';
 import '../../../css/Components/Modal/ArtifactCraft.css';
-import { historyEntryBest, historyEntryRowCount } from '../../classes/StorageItem/ArtifactActionHistory';
+import { historyEntryBest, historyEntryRowCount } from '../classes/StorageItem/ArtifactActionHistory';
 import { ControlsBar, ControlsBarDivider } from '../Components/ControlsBar';
 import { DialogContainer } from '../Components/Dialog/Container';
 import { FullHeight, FullHeightScrollable, FullHeightStatic } from '../Components/FullHeight';

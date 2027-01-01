@@ -1,5 +1,5 @@
-import { Artifact } from "../Artifact";
-import { CalcSet } from "../CalcSet";
+import { Artifact } from "../../../classes/Artifact";
+import { CalcSet } from "../../../classes/CalcSet";
 import { prepareUid } from "./Uid";
 import { ENKA_AFFIXES } from "./EnkaAffixes";
 

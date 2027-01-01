@@ -13,7 +13,7 @@ import { ResultTableButton } from '../Components/Inputs/Buttons';
 import { Tab } from "../Tab";
 import { WorkerFactorySuggestSet } from '../../classes/WorkerFactory/SuggestSet';
 import { ArtifactSetIcon } from '../Components/Icons';
-import { Feature2 } from '../../classes/Feature2';
+import { buildDropdown } from '../FeatureTitle';
 
 let lang = new Lang();
 
@@ -70,7 +70,7 @@ class ArtifactSetView extends React.Component {
     }
 
     dataFeaturesItems() {
-        return Feature2.buildDropdown(this.props.app.currentSet());
+        return buildDropdown(this.props.app.currentSet());
     }
 
     handleFeature(feature) {

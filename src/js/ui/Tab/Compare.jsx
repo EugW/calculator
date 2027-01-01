@@ -4,10 +4,9 @@ import "../../../css/Components/Tab/Compare.css"
 import { CalcSet } from '../../classes/CalcSet';
 import { ControlsBar, ControlsBarDivider } from '../Components/ControlsBar';
 import { Dropdown } from '../Components/Inputs/Dropdown';
-import { Feature2 } from '../../classes/Feature2';
 import { FeatureTableHeader, FeatureTableValues } from '../Components/FeatureTable';
 import { FeatureName } from '../Components/FeatureName';
-import { getFeatureTitleInfo } from '../FeatureTitle';
+import { getFeatureTitleInfo, buildDropdown } from '../FeatureTitle';
 import { FullHeight, FullHeightScrollable, FullHeightStatic } from '../Components/FullHeight';
 import { Lang } from '../Lang';
 import { Radio } from '../Components/Inputs/Input';
@@ -146,7 +145,7 @@ export class CompareView extends React.Component {
     }
 
     dataFeaturesItems() {
-        return Feature2.buildDropdown(this.props.app.currentSet());
+        return buildDropdown(this.props.app.currentSet());
     }
 
     handleFeature(feature) {

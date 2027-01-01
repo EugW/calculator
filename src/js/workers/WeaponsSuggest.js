@@ -1,3 +1,4 @@
+import "../db.js";
 import { Artifact } from "../classes/Artifact";
 import { CalcSet } from "../classes/CalcSet";
 import { Condition } from "../classes/Condition";
@@ -5,7 +6,7 @@ import { ArtifactGenerator, getMainStatCombinations } from "../classes/Generator
 import { ArtifactGeneratorKQM } from "../classes/Generator/ArtifactsKQM";
 import { sendWorkerProgeressInc, sendWorkerProgeressTotal } from "../classes/WorkerFactory";
 
-importScripts('db.js?'+ __VERSION__);
+
 
 self.onmessage = function(input) {
     let buildBase = CalcSet.deserialize(input.data.build);
